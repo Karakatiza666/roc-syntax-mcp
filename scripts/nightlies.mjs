@@ -13,6 +13,9 @@
 //   prints each nightly that the gates of this repo use, one per line, for CI.
 // Usage: node scripts/nightlies.mjs --fork <plugin-dir>
 //   prints the fork that the plugin names as its `compiler`, or nothing.
+// Usage: node scripts/nightlies.mjs --proof <plugin-dir>
+//   prints why CI cannot validate the plugin, one reason per line, or nothing.
+//   CI then checks the plugin's BUILD-PROOF instead (src/build_proof.ts).
 //
 // A plugin can name a build of a Roc fork as its compiler, in the form of a
 // package's `.roc-version`: `<branch>-<40-hex commit>`. Nobody publishes such a
@@ -91,6 +94,25 @@ export function forkOf(dir) {
   }
 }
 
+/**
+ * Why CI cannot validate the plugin in `dir`: a fork compiler, and a language
+ * that compiles to Roc modules, which are not in git. Empty when CI can.
+ * `proofReasons` in src/build_proof.ts must give the same reasons.
+ */
+export function proofReasons(dir) {
+  let m;
+  try {
+    m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
+  } catch {
+    return [];
+  }
+  const out = [];
+  if (isFork(m.compiler)) out.push(`its compiler is the fork ${m.compiler}, which CI cannot download`);
+  const exts = [...new Set((m.corpora ?? []).flatMap((c) => c.languages ?? []).filter((l) => l.compiles === true).map((l) => l.extension))];
+  if (exts.length > 0) out.push(`its ${exts.join(", ")} files compile to Roc modules that are not in git`);
+  return out;
+}
+
 const PIN = /^\s*roc:\s*"(nightly-[^"]+)"/m;
 
 /** The nightly for a program: its own `roc:` pin, else the nightly of the platform release it pins, else null. */
@@ -119,5 +141,9 @@ export function allNightlies() {
 if (process.argv[1] === import.meta.filename) {
   if (process.argv[2] === "--all") console.log(allNightlies().join("\n"));
   else if (process.argv[2] === "--fork") console.log(forkOf(process.argv[3]) ?? "");
+  else if (process.argv[2] === "--proof") {
+    const reasons = proofReasons(process.argv[3]);
+    if (reasons.length > 0) console.log(reasons.join("\n"));
+  }
   else for (const n of releaseNightlies(process.argv.slice(2))) console.log(`${n.release}|${n.nightly}`);
 }

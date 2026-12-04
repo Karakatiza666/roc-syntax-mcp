@@ -1,0 +1,484 @@
+{
+  "schema": 1,
+  "maintainer": "roc-syntax-mcp, from the Karakatiza666/roc-boink releases",
+  "compiler": "nightly-2026-11-15-f25da45",
+  "corpora": [
+    {
+      "name": "boink",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst",
+      "description": "The Boink desktop platform (Blitz): native x86_64 Linux apps whose HTML/CSS views are boink-html View(Model) values built once, with one Model, Model -> Model handlers, .boink templates, Io tasks, windows, files, processes, timers, the clipboard and WebSockets.",
+      "purpose": "native desktop apps with HTML/CSS views",
+      "overview": "overview.md",
+      "examples": "examples",
+      "scaffold": "scaffold.roc",
+      "sample": "sample.roc",
+      "checks": [
+        "topics",
+        "verify",
+        "templates"
+      ],
+      "languages": [
+        {
+          "extension": ".boink",
+          "fence": "boink",
+          "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module", "compiles": true
+        },
+        {
+          "extension": ".scm",
+          "fence": "scheme",
+          "description": "Boink spec: an s-expression test of an app (steps, locators, expect-*), run by Native.check and the spec runners"
+        },
+        {
+          "extension": ".css",
+          "fence": "css",
+          "description": "A stylesheet, here a Tailwind v4 input file"
+        },
+        {
+          "extension": ".zon",
+          "fence": "zig",
+          "description": "A boink.zon template schema (Zig object notation): the elements, attributes, events and lowering of a Boink frontend"
+        }
+      ],
+      "topics": [
+        {
+          "name": "boink_templates",
+          "file": "templates/boink_templates/Inbox.boink",
+          "files": [
+            "templates/boink_templates/app.roc"
+          ],
+          "description": "How do I write a .boink template: script blocks, holes, bind:, handlers, if/each/key blocks?",
+          "keywords": [
+            "template",
+            ".boink",
+            "boink file",
+            "script",
+            "hole",
+            "markup",
+            "bind:value",
+            "bind:checked",
+            "class:",
+            "style:",
+            "onclick",
+            "each",
+            "if",
+            "else",
+            "key",
+            "const",
+            "animate:flip",
+            "in:fade",
+            "syntax"
+          ]
+        },
+        {
+          "name": "boink_reactivity",
+          "file": "templates/boink_reactivity/Board.boink",
+          "files": [
+            "templates/boink_reactivity/app.roc"
+          ],
+          "description": "Which holes rerun after a handler in a Boink template, and how do I see it?",
+          "keywords": [
+            "reactivity",
+            "reactive",
+            "rerun",
+            "which holes",
+            "holes rerun",
+            "re-render",
+            "rerender",
+            "update",
+            "write set",
+            "read set",
+            "hole calls",
+            "explain",
+            "boink explain",
+            "ops",
+            "flavor",
+            "select",
+            "keep_if",
+            "performance",
+            "slow",
+            "signals",
+            "labels"
+          ]
+        },
+        {
+          "name": "boink_components",
+          "file": "templates/boink_components/Shop.boink",
+          "files": [
+            "templates/boink_components/Stepper.boink",
+            "templates/boink_components/app.roc"
+          ],
+          "description": "How do I write a Boink template component with state and props, or a snippet?",
+          "keywords": [
+            "component",
+            "components",
+            "props",
+            "prop",
+            "state",
+            "snippet",
+            "render",
+            "@render",
+            "reuse",
+            "child component",
+            "nested template"
+          ]
+        },
+        {
+          "name": "boink_handlers",
+          "file": "templates/boink_handlers/Handlers.boink",
+          "files": [
+            "templates/boink_handlers/app.roc"
+          ],
+          "description": "How do I write event handlers in a Boink template: the |e| payload, writes, drop, select, ctx and init!?",
+          "keywords": [
+            "handler",
+            "handlers",
+            "click",
+            "onclick",
+            "oninput",
+            "onkeydown",
+            "onsubmit",
+            "onchange",
+            "event",
+            "payload",
+            "keyboard",
+            "list item",
+            "each item",
+            "drop",
+            "remove item",
+            "select",
+            "selection",
+            "ctx",
+            "init",
+            "write all",
+            "shape"
+          ]
+        },
+        {
+          "name": "boink_tasks",
+          "file": "templates/boink_tasks/Tasks.boink",
+          "files": [
+            "templates/boink_tasks/app.roc"
+          ],
+          "description": "How do I run async Io tasks from a Boink template: HTTP, debounce, latest, cancel, effects, WebSocket?",
+          "keywords": [
+            "task",
+            "tasks",
+            "async",
+            "Io",
+            "ctx.run",
+            "ctx.latest",
+            "latest",
+            "cancel",
+            "cancellation",
+            "Canceled",
+            "debounce",
+            "search as you type",
+            "http",
+            "fetch",
+            "request",
+            "effect",
+            "boink:effect",
+            "writer",
+            "ctx.at",
+            "defer",
+            "WebSocket",
+            "Task.all",
+            "spawn",
+            "timeout",
+            "concurrency"
+          ]
+        },
+        {
+          "name": "boink_await",
+          "file": "templates/boink_await/Lookup.boink",
+          "files": [
+            "templates/boink_await/app.roc"
+          ],
+          "description": "How do I show a pending, result and error part for a task in a .boink template with {#await}, and retry it?",
+          "keywords": [
+            "await",
+            "{#await}",
+            "then",
+            "catch",
+            "promise",
+            "pending",
+            "loading",
+            "loading state",
+            "error state",
+            "spinner",
+            "retry",
+            "result",
+            "AWAIT EACH"
+          ]
+        },
+        {
+          "name": "boink_desktop_app",
+          "file": "templates/boink_desktop_app/Notes.boink",
+          "files": [
+            "templates/boink_desktop_app/app.roc"
+          ],
+          "description": "How do I write, build and run a Boink desktop app: the header, init!, windows, shortcuts, command-line args, the ops flavor?",
+          "keywords": [
+            "boink",
+            "desktop",
+            "app",
+            "start",
+            "new project",
+            "getting started",
+            "header",
+            "init",
+            "window",
+            "windows",
+            "second window",
+            "boink-window",
+            "build",
+            "run",
+            "boink build",
+            "args",
+            "shortcut",
+            "keyboard shortcut",
+            "quit",
+            "headless",
+            "boink-ui",
+            "ops flavor"
+          ]
+        },
+        {
+          "name": "boink_styling",
+          "file": "templates/boink_styling/Theme.boink",
+          "files": [
+            "templates/boink_styling/app.css",
+            "templates/boink_styling/Files.roc",
+            "templates/boink_styling/app.roc"
+          ],
+          "description": "How do I style and animate a Boink desktop app: stylesheets, Tailwind, fonts, images, dark mode, transitions and list animations?",
+          "keywords": [
+            "css",
+            "tailwind",
+            "tailwindcss",
+            "style",
+            "styling",
+            "stylesheet",
+            "dark",
+            "dark mode",
+            "theme",
+            "color scheme",
+            "font",
+            "image",
+            "asset",
+            "animation",
+            "animate",
+            "animate list",
+            "transition",
+            "flip",
+            "fade",
+            "fly",
+            "in:",
+            "out:",
+            "Anim",
+            "blitz",
+            "animate list items"
+          ]
+        },
+        {
+          "name": "boink_desktop_effects",
+          "file": "templates/boink_desktop_effects/Pad.boink",
+          "files": [
+            "templates/boink_desktop_effects/app.roc"
+          ],
+          "description": "How do I read and write files, run processes, use the clipboard, timers, notifications and open URLs from a Boink desktop template?",
+          "keywords": [
+            "file",
+            "read file",
+            "write file",
+            "save",
+            "open",
+            "watch",
+            "chooser",
+            "process",
+            "command",
+            "subprocess",
+            "clipboard",
+            "copy",
+            "paste",
+            "timer",
+            "every",
+            "notify",
+            "notification",
+            "open url",
+            "env",
+            "data dir",
+            "focus window",
+            "read a file",
+            "run a process"
+          ]
+        },
+        {
+          "name": "boink_testhost",
+          "file": "templates/boink_testhost/Groceries.boink",
+          "files": [
+            "templates/boink_testhost/app.roc"
+          ],
+          "description": "How do I unit test a Boink template app, take screenshots, and check which holes ran?",
+          "keywords": [
+            "test",
+            "unit test",
+            "roc test",
+            "expect",
+            "TestHost",
+            "fire_on",
+            "screenshot",
+            "take screenshot",
+            "png",
+            "pixels",
+            "golden",
+            "headless",
+            "boink-ui",
+            "expect calls",
+            "render law",
+            "ci",
+            "take a screenshot"
+          ]
+        },
+        {
+          "name": "boink_specs",
+          "file": "templates/boink_specs/Shopping.boink",
+          "files": [
+            "templates/boink_specs/specs/list.scm",
+            "templates/boink_specs/app.roc"
+          ],
+          "description": "How do I write a .scm spec for a Boink template app and run it in roc test?",
+          "keywords": [
+            "spec",
+            "specs",
+            "scm",
+            ".scm",
+            "spec test",
+            "Native.check",
+            "expect-calls",
+            "expect-writes",
+            "expect-law",
+            "locator",
+            "role",
+            "verdict",
+            "boink-spec"
+          ]
+        },
+        {
+          "name": "boink_playwright",
+          "file": "templates/boink_playwright/app.roc",
+          "description": "How do I test a Boink web app in a real browser with Playwright?",
+          "keywords": [
+            "playwright",
+            "browser",
+            "browser test",
+            "e2e",
+            "end to end",
+            "web",
+            "chromium",
+            "wasm",
+            "boink-signals",
+            "roc-playwright"
+          ]
+        },
+        {
+          "name": "boink_l3",
+          "file": "topics/boink_l3.roc",
+          "description": "How do I write a Boink view directly with Html functions (no .boink template): holes, events, each, show, focus, lenses, shared state, each_window, await, tasks, subscriptions, computed and Anim?",
+          "keywords": [
+            "l3",
+            "no template",
+            "html functions",
+            "el",
+            "text_of",
+            "attr_of",
+            "prop_of",
+            "class_of",
+            "style_of",
+            "each",
+            "each_sel",
+            "show",
+            "switch_on",
+            "lens",
+            "each_with",
+            "focus_shared",
+            "shared state",
+            "each_window",
+            "list_window",
+            "virtual list",
+            "every",
+            "on_frame",
+            "subscription",
+            "computed",
+            "memo",
+            "writes"
+          ]
+        },
+        {
+          "name": "boink_frontend",
+          "file": "templates/boink_frontend/Panel.boink",
+          "files": [
+            "templates/boink_frontend/gauge/Gauge.roc",
+            "templates/boink_frontend/gauge/boink.zon",
+            "templates/boink_frontend/gauge/main.roc",
+            "templates/boink_frontend/app.roc"
+          ],
+          "description": "How do I write my own Boink frontend that .boink templates can target: a vocabulary over core View, a boink.zon schema, a boink build with the new target, Template.lower and ops, and testing with TestHost?",
+          "keywords": [
+            "frontend",
+            "new frontend",
+            "new platform",
+            "own platform",
+            "custom target",
+            "template target",
+            "--target",
+            "vocabulary",
+            "boink.zon",
+            "schema",
+            "closed vocabulary",
+            "typed attribute",
+            "encoder",
+            "View.node",
+            "Hole",
+            "Static",
+            "Template.lower",
+            "ops",
+            "lowering",
+            "label table",
+            "host",
+            "engine",
+            "addSchemas"
+          ]
+        }
+      ],
+      "docs": "docs"
+    },
+    {
+      "name": "boink-core",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst",
+      "description": "The boink core package: the View IR, Ctx, Io tasks, Lens and Lift, Remote, Motion, Template and TestHost, shared by every Boink platform.",
+      "purpose": "Boink's view IR, effects and tasks"
+    },
+    {
+      "name": "boink-html",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst",
+      "description": "The boink-html package: Html (el, holes, handlers, each, show, focus, await, task, effect, load, subscriptions) and the Anim animation engine, over the core View.",
+      "purpose": "HTML views for Boink apps"
+    },
+    {
+      "name": "boink-signals",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/signals-CV127ZocpaCoWPRxzzttb5XCwYFA4vUmTy6PoK7AA7yL.tar.zst",
+      "description": "The Boink web platform (boink-signals): the same Boink app contract in the browser, compiled to wasm32 and mounted by runtime.js.",
+      "purpose": "web apps in the browser, in wasm",
+      "checks": [
+        "verify-web"
+      ]
+    },
+    {
+      "name": "boink-spec",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/spec-41AbAfeNp45STaX5vfeqEhZE2L2QZJGhCZHSfubtsZ4x.tar.zst",
+      "description": "The boink-spec package: the .scm spec language for Boink apps (steps, locators, expect-calls, expect-law) and Native.check, which runs a spec against a view in an expect.",
+      "purpose": "specs for Boink apps"
+    }
+  ]
+}

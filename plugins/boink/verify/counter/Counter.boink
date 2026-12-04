@@ -1,0 +1,20 @@
+<script lang="roc">
+import core.Ctx
+
+Model : { count : I64, draft : Str, todos : List(Str) }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
+</script>
+
+<div class="p-4 flex flex-col gap-2">
+	<button onclick={|_| count = count + 1}>Clicked {count} times</button>
+	<input bind:value={draft} onkeydown={|e| if e == "Enter" { todos = todos.append(draft); draft = "" }} />
+	{#each todos as t, i (t)}
+		<p class:odd={i % 2 == 1}>{t}</p>
+	{:else}
+		<p>Nothing yet</p>
+	{/each}
+</div>

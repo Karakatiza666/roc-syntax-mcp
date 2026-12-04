@@ -532,3 +532,25 @@ test("every topic answers to its own name, with no scope and no app header", asy
     await s.close();
   }
 });
+
+// A topic and an example in a declared language: each file under its path, in
+// its own fence, with the app that checks it.
+test("a plugin topic and example serve their template files in the declared fence", async () => {
+  const s = await inProcess([`--plugin=${path.join(ROOT, "src", "testdata", "plugin-languages")}`]);
+  try {
+    const topic = await s.call("get_roc_syntax", { topic: "tpl_greet" });
+    assert.match(topic, /^## tpl_greet\n/);
+    assert.match(topic, /### checks\/greet\/Greet\.tpl\n\n```tpl\n<section>\n  <p>Hello, \{name\}!<\/p>\n<\/section>\n```\n\n### checks\/greet\/app\.roc\n\n```roc\n## The app/);
+    assert.doesNotMatch(topic, /```roc\n### /);
+    const listed = await s.call("list_roc_index", { kind: "examples", scope: "tpl-demo" });
+    assert.match(listed, /- tpl-demo\/card\n  A card, from a template\./);
+    assert.match(listed, /- tpl-demo\/hello\n/);
+    const card = await s.call("get_roc_syntax", { topic: "tpl-demo/card" });
+    assert.match(card, /^## tpl-demo\/card\n\nA card, from a template\.\n\n### card\/Card\.tpl\n\n```tpl\n<div class="card">\{title\}<\/div>\n```\n\n### card\/app\.roc\n\n```roc\n/);
+    assert.doesNotMatch(card, /notes/);
+    // A one-file example reads as before.
+    assert.match(await s.call("get_roc_syntax", { topic: "tpl-demo/hello" }), /^## tpl-demo\/hello\n\n[^\n]*\n\n```roc\n## A worked/);
+  } finally {
+    await s.close();
+  }
+});

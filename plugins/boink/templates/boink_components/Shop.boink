@@ -1,0 +1,43 @@
+<script lang="roc">
+import core.Ctx
+# A component is a sibling Stepper.boink, imported as a module; its Model is a type.
+import Stepper
+
+Item : { id : U64, name : Str, qty : Stepper.Model }
+
+Model : { items : List(Item), budget : Stepper.Model, note : Str, title : Str }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+	items: [{ id: 1, name: "pears", qty: { value: 0, step: 1 } }, { id: 2, name: "eggs", qty: { value: 6, step: 6 } }],
+	budget: { value: 50, step: 10 },
+	note: "",
+	title: "Shop",
+}
+</script>
+
+<main>
+	<!-- A snippet is expanded where it is rendered. A path argument (title) is an alias: -->
+	<!-- `text = e` writes title. Any other argument is a constant. The body sees only its -->
+	<!-- parameters and the model fields: an {#each} item of the render site (item.name) is -->
+	<!-- not in scope there, and roc crashed (SIGSEGV in boxy_lowering) on that template. -->
+	{#snippet field(label, text)}
+		<label>{label} <input value={text} oninput={|e| text = e} /></label>
+	{/snippet}
+	{@render field("Title", title)}
+	{@render field("Note", note)}
+	<!-- state={path} is required (without it roc fails in the generated code), and must be a -->
+	<!-- path (state={items.first()} is COMPONENT). Every prop of Props is required (COMPONENT -->
+	<!-- PROP); an unknown one is a warning. A component takes no children (COMPONENT). -->
+	<Stepper state={budget} label={title} unit="EUR" />
+	<ul>
+		{#each items as item (item.id)}
+			<li>
+				<!-- In an item: the state is a field of the item, the prop reads the item. -->
+				<Stepper state={item.qty} label={item.name} unit="pcs" />
+			</li>
+		{/each}
+	</ul>
+</main>

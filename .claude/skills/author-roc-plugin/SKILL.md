@@ -127,7 +127,9 @@ repo root as `roc_<compiler>/roc`. `validate` checks every program of the plugin
 with it, whatever each program pins. CI cannot build a fork, so run
 `plugin validate <dir> --attest` before each commit. It writes `BUILD-PROOF`
 (the compiler and a digest of the packed files), which CI checks with
-`validate --offline --proof`. `plugins/surrealdb/` is the worked example.
+`validate --offline --proof`. `plugins/surrealdb/` is the worked example. A
+plugin whose templates compile to Roc modules takes the same path, because the
+modules are not in git; see `compiles` in `reference/manifest.md`.
 
 Then get the release that you document, at a tag, and record its tarball URL.
 Every app that you write pins that URL, so the compiler fetches the real
@@ -182,13 +184,22 @@ outside upstream's checkout. Put each such change in its own patch, and give
 the reason in `UPSTREAM`. `plugins/roc-ray/patches/0001-*.patch` is the worked
 example: it makes two examples read their assets beside the executable.
 
-`validate` compiles `<examples>/*.roc`, one file per app, so `examples/` must
-have that shape. If a release puts each example in `examples/<name>/main.roc`,
-flatten it to `examples/<name>.roc`. An example that imports a sibling module,
+The server serves `<examples>/*.roc`, one file per app, and `<examples>/<name>/`
+directories that hold an `app.roc`. A directory serves its `.roc` files and its
+files in a language that the corpus declares in `languages`
+(`reference/manifest.md`). If a release puts each example in
+`examples/<name>/main.roc`, flatten it to `examples/<name>.roc`. An example that imports a sibling module,
 or that statically imports an asset file, cannot be flattened. Leave it out.
 Record each omission and its reason in the plugin's `UPSTREAM` file.
 `plugins/roc-ray/UPSTREAM` is the worked example, with two omissions and a
 reason for each.
+
+The gate compiles each file with an `app` header in `examples` and `checks`, in
+subdirectories too, and no other file. A module is checked through the app that
+imports it, never alone. So a checked program that needs a module beside it,
+such as a module generated from a template, goes under a `checks` directory as
+`<dir>/<name>/app.roc` with the module next to it. A file with no app header at
+the top of either directory fails the gate.
 
 The exposes list sets the tiers. The `exposes [...]` list in the release's own
 `main.roc` sets which modules are app-facing. Each module that the list omits is
@@ -252,6 +263,10 @@ or by keyword:
   }
 ]
 ```
+
+A topic that teaches a template names it as `file` and the app that imports it
+in `files`, as `"file": "templates/t/Inbox.boink", "files": ["templates/t/app.roc"]`.
+The corpus must declare the template's extension in `languages`.
 
 A topic name is its address. It must be unique across all corpora, and this
 server's own names win a collision. The server matches keywords before the
@@ -331,13 +346,15 @@ three, which start other processes.
 | `topics` | A declared topic is in no `checks` directory, so nothing compiles it. The check also reports how many programs are compiled but served to no caller |
 | `overview` | The page is over 4000 tokens |
 | `snippets` | A fenced Roc block on the overview page is in no app under `checks` |
+| `ci` | Never. Shown when CI cannot validate the plugin (a fork compiler, or a language that `compiles`), and says why, so CI checks `BUILD-PROOF` instead |
+| `compiled` | A file in a language that `compiles` has no module beside it. Run the platform's tool first. Not run with `--offline` |
 | `index current` | `index.json` differs from what its releases parse to today, or a release cannot be fetched |
 | `budget` | The plugin alone does not fit the 180-token growth allowance of some tool, so that tool names part of the plugin only through `list_roc_index`. The check prints the growth of each tool |
 | `roc check` | A `.roc` file in `examples` or `checks` does not type-check |
 | `roc_check` | The sample does not compile when the scaffold wraps it, or detection does not recognize your header |
 
-Two checks never fail, by design. `collisions` and `packages` only report,
-because either result is legitimate, and a count that you can read is more
+Three checks never fail, by design. `collisions`, `packages` and `ci` only report,
+because what they find is legitimate, and a count that you can read is more
 useful than a rule that guesses. Read them anyway. An unexpected collision count
 usually means that a module got the wrong namespace.
 

@@ -1,0 +1,11 @@
+No license yet.
+
+  index.json, examples/   Upstream's text: the signatures and doc comments of the
+                          Karakatiza666/roc-boink bundles, and its examples. The
+                          Boink repository ships no LICENSE file (commit a461e24),
+                          so no rights are granted for these files.
+
+  Every other file        Ours: the overview, the topics, the scaffold and the
+                          verify programs. Copyright 2026 Heorhii Bulakh and
+                          subsequent roc-syntax-mcp authors. A license is chosen
+                          together with upstream's.

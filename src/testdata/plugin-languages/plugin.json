@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "maintainer": "example",
+  "corpora": [
+    {
+      "name": "tpl-demo",
+      "release": "https://github.com/example/frozen-v1/releases/download/1.2.3/FrozenV1Release000000000.tar.zst",
+      "description": "A platform whose views are .tpl templates, compiled to Roc modules by a tool of its own.",
+      "purpose": "templates, served in their own fence",
+      "overview": "overview.md",
+      "examples": "examples",
+      "checks": ["checks", "verify"],
+      "languages": [
+        { "extension": ".tpl", "fence": "tpl", "description": "A template: markup with {expr} holes", "compiles": true }
+      ],
+      "topics": [
+        {
+          "name": "tpl_greet",
+          "file": "checks/greet/Greet.tpl",
+          "files": ["checks/greet/app.roc"],
+          "description": "How do I write a .tpl template and the app that imports it?",
+          "keywords": ["template", "tpl"]
+        },
+        {
+          "name": "tpl_plain",
+          "file": "verify/snippets.roc",
+          "description": "A one-file topic, served as before.",
+          "keywords": ["plain"]
+        }
+      ]
+    }
+  ]
+}

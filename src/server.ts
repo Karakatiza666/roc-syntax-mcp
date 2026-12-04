@@ -34,6 +34,7 @@ import {
   PLUGIN_TOOL_GROWTH,
   ScopeRegistry,
   loadCatalog,
+  renderParts,
   staleness,
   type Catalog,
   type ScopeIndex,
@@ -2356,7 +2357,15 @@ export function createServer(config: ServerConfig): McpServer {
       const names = examples.map((e) => e.name).join(", ");
       return `No example "${name}" in ${corpus}. ${names ? `Its examples: ${names}.` : "It bundles none."}`;
     }
-    return `## ${corpus}/${ex.name}\n\n${ex.title}\n\n\`\`\`roc\n${fs.readFileSync(ex.path, "utf-8").trimEnd()}\n\`\`\``;
+    const body = ex.parts ? renderParts(ex.parts) : `\`\`\`roc\n${fs.readFileSync(ex.path, "utf-8").trimEnd()}\n\`\`\``;
+    return `## ${corpus}/${ex.name}\n\n${ex.title}\n\n${body}`;
+  }
+
+  /** An example as its resource: one program as it is, or a directory's files as one page. */
+  function exampleResource(href: string, ex: ExampleFile) {
+    return ex.parts
+      ? { contents: [{ uri: href, mimeType: "text/markdown", text: renderParts(ex.parts) }] }
+      : { contents: [{ uri: href, mimeType: "text/x-roc", text: fs.readFileSync(ex.path, "utf-8") }] };
   }
 
   // -----------------------------------------------------------------------------
@@ -2623,7 +2632,7 @@ export function createServer(config: ServerConfig): McpServer {
             name: `roc-example-${sc}-${ex.name}`,
             title: ex.name,
             description: ex.title,
-            mimeType: "text/x-roc",
+            mimeType: ex.parts ? "text/markdown" : "text/x-roc",
           }))
         ),
       }),
@@ -2653,9 +2662,7 @@ export function createServer(config: ServerConfig): McpServer {
           `Unknown example: ${platform}/${wanted}. Call list_roc_index with kind='examples' to see available programs.`
         );
       }
-      return {
-        contents: [{ uri: uri.href, mimeType: "text/x-roc", text: fs.readFileSync(ex.path, "utf-8") }],
-      };
+      return exampleResource(uri.href, ex);
     }
   );
 
@@ -2701,7 +2708,7 @@ export function createServer(config: ServerConfig): McpServer {
             name: `roc-package-example-${d.name}-${ex.name}`,
             title: ex.name,
             description: ex.title,
-            mimeType: "text/x-roc",
+            mimeType: ex.parts ? "text/markdown" : "text/x-roc",
           }))
         ),
       }),
@@ -2731,9 +2738,7 @@ export function createServer(config: ServerConfig): McpServer {
           `Unknown example: ${pkg}/${wanted}. Call list_roc_index with kind='examples' to see available programs.`
         );
       }
-      return {
-        contents: [{ uri: uri.href, mimeType: "text/x-roc", text: fs.readFileSync(ex.path, "utf-8") }],
-      };
+      return exampleResource(uri.href, ex);
     }
   );
 

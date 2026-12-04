@@ -1,0 +1,193 @@
+<script lang="roc">
+# `Io` tasks started from a template. A task is direct-style code on its own fiber that
+# waits in place (`io.sleep!`, `io.get_text!`, ...). It never holds the model: it changes
+# it through `io.write!` or its writers. Its waits are the only cancellation points: after
+# a cancel each wait gives `Err(Canceled)` at once and every write is dropped, so a stale
+# answer never lands. For a task whose result the view shows, use `{#await}` (boink_await).
+import core.Ctx
+import core.Io
+import core.Writer
+import pf.Task
+import pf.WebSocket
+
+Row : { id : U64, q : Str, status : Str }
+
+Model : { query : Str, hits : Str, saving : Bool, log : List(Str), open : Bool, ticks : U64, user : Str, rows : List(Row) }
+
+# The error union of a task is closed and checked. `io.get_text!(url)?` in a task
+# annotated `Try({}, [Canceled])` fails: "produces the tag BadUtf8 but the annotated tag
+# union does not list it" (reported in Tasks.roc, not here). `[Canceled, ..e]` fails too.
+# List the tags, as GetErr does, or match the error.
+GetErr : [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8]
+
+api = "https://api.example.com"
+
+# The task of `ctx.at(hits)`: `Io({})` (effects, no model) and the writer of `hits`.
+# Annotating `Io(Model)` here fails at the call: "This argument has the type: Io({})".
+search! : Str, Io({}), Writer(Str) => Try({}, [Canceled])
+search! = |q, io, w| {
+	# Debounce: the next keystroke cancels this task in its sleep.
+	io.sleep!(250)?
+	hits =
+		match io.get_text!("${api}/search?q=${q}") {
+			Ok(body) => body
+			# Pass Canceled on. A loop that swallows it (`_ = io.sleep!(1000)`) spins once
+			# canceled: the host abandons it after 100 more waits and leaks its memory
+			# ("task abandoned by the watchdog").
+			Err(Canceled) => return Err(Canceled)
+			Err(Status(code)) => "error ${code.to_str()}"
+			Err(_) => "network error"
+		}
+	w.write!(|_| hits)
+	Ok({})
+}
+
+# The task of `ctx.run!` with no `ctx.at`: `Io(Model)`, the whole model, and every
+# `io.write!` writes all. TRAP, an upstream bug at 6ae2e2f, on the ops flavor only: a
+# write from a task that a handler or a <boink:effect> starts refreshes only that handler's
+# write set, so holes that read other fields go stale (the plain bundle refreshes every
+# hole; a task that init! starts is not affected). `io.request!` errs only with Canceled and HttpErr: a 4xx or
+# 5xx is an `Ok` response. `io.defer!` applies however the task ends: returned,
+# canceled or crashed.
+save! : Str, Io(Model) => Try({}, [Canceled])
+save! = |text, io| {
+	io.defer!(|m| { ..m, saving: Bool.False })
+	res = io.request!({ url: "${api}/save", method: "POST", body: text.to_utf8(), timeout_ms: 5000 })
+	line =
+		match res {
+			Ok(r) if r.status == 200 => "saved ${text}"
+			Ok(r) => "refused ${r.status.to_str()}"
+			Err(Canceled) => return Err(Canceled)
+			Err(HttpErr(Timeout)) => "timed out"
+			Err(HttpErr(Network(why))) => why
+		}
+	io.write!(|m| { ..m, log: m.log.append(line) })
+	Ok({})
+}
+
+# A task that cannot fail still names Canceled: `Try({}, [])` fails at `ctx.run!`
+# ("run! needs ... Try({}, [Canceled])"). `while True` ends only by `?`, so no
+# `Ok({})` after it (roc warns "unreachable code").
+tick! : Io(Model) => Try({}, [Canceled])
+tick! = |io| {
+	while True {
+		io.sleep!(1000)?
+		io.write!(|m| { ..m, ticks: m.ticks + 1 })
+	}
+}
+
+# Any other `Err` ends the task and prints `task failed [path]: <error>` on stderr;
+# nothing reaches the view. An error the user must see goes into the model.
+greet! : Str, Io(Model) => Try({}, GetErr)
+greet! = |user, io| {
+	name = io.get_text!("${api}/users/${user}")?
+	io.write!(|m| { ..m, log: m.log.append("user ${user} is ${name}") })
+	Ok({})
+}
+
+# The task of an item's `ctx.at(row.status)`: the writer finds this row when it writes,
+# even after other rows moved or went.
+check! : Str, Io({}), Writer(Str) => Try({}, [Canceled])
+check! = |q, io, w| {
+	io.sleep!(300)?
+	w.write!(|_| "checked ${q}")
+	Ok({})
+}
+
+# Structured concurrency. `all!` runs the children at once and gives their results in
+# order; the first error cancels the rest. `spawn!` starts a child that ends with the
+# current scope unless awaited: `fut.await!()` (there is no `Task.await!`).
+fan_out! : Io(Model) => Try({}, GetErr)
+fan_out! = |io| {
+	parts = Task.all!(io, [|c| c.get_text!("${api}/a"), |c| c.get_text!("${api}/b")])?
+	fut = Task.spawn!(io, |c| c.get_text!("${api}/c"))
+	slow = Task.timeout!(io, 500, |c| c.get_text!("${api}/slow"))
+	c = fut.await!()?
+	line =
+		match slow {
+			Ok(s) => s
+			Err(TimedOut) => "slow timed out"
+			Err(Canceled) => return Err(Canceled)
+			# `Err(e) => return Err(e)` fails: `e` still holds TimedOut.
+			Err(_) => "slow failed"
+		}
+	io.write!(|m| { ..m, log: m.log.concat(parts).concat([c, line]) })
+	Ok({})
+}
+
+# A socket lives in a task. `Task.scope!` closes it (code 1001) and cancels the scope's
+# children when the body returns. `connect!` gives a record: send on `opened.conn`;
+# `receive!` gives a pair `(conn, message)`. `WebSocket.Error` holds Canceled, so it
+# is a task's error type.
+chat! : Io(Model) => Try({}, WebSocket.Error)
+chat! = |io|
+	Task.scope!(
+		io,
+		|s| {
+			opened = WebSocket.connect!(s, { url: "wss://chat.example.com/ws" })?
+			_ = opened.conn.send!(Text("hello"))?
+			(_, msg) = opened.conn.receive!()?
+			line =
+				match msg {
+					Text(t) => t
+					Binary(b) => "${b.len().to_str()} bytes"
+				}
+			s.write!(|m| { ..m, log: m.log.append(line) })
+			Ok({})
+		},
+	)
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { query: "", hits: "", saving: Bool.False, log: [], open: Bool.False, ticks: 0, user: "1", rows: [{ id: 1, q: "a", status: "" }, { id: 2, q: "b", status: "" }] }
+</script>
+
+<main>
+	<!-- Search as you type. `.latest!(key, t)` cancels the task running under `key`
+	     first, so a slow old answer never overwrites a newer one. The task text may read
+	     `e` and the model: it reads them when the handler runs. A task starts after the
+	     whole body, so it sees every write of the body wherever `ctx` stands in it.
+	     `bind:value={query}` here as well is PLACE: two `input` handlers on one element,
+	     one with `ctx.at`. Write one handler. -->
+	<input id="q" value={query} oninput={|e| query = e; hits = "searching..."; ctx.at(hits).latest!("search", |io, w| search!(e, io, w))} />
+	<!-- `ctx.cancel!(key)` cancels the task under `key`. Keys live in one table per
+	     {#each} item (and one at the top), so one key in two rows names two tasks. -->
+	<button id="stop" onclick={|_| ctx.cancel!("search"); hits = "stopped"}>stop</button>
+	<p id="hits">{hits}</p>
+	<!-- A run handler: write the pending state, then start the task. -->
+	<form id="save" onsubmit={|e| saving = Bool.True; ctx.run!(|io| save!(e, io))}>
+		<input name="note" />
+		<button type="submit">save</button>
+	</form>
+	<p id="saving">{if saving "saving" else "idle"}</p>
+	<button id="panel" onclick={|_| open = !open}>panel</button>
+	{#if open}
+		<div>
+			<!-- A task node: its task starts when the node mounts and is canceled when its
+			     block goes. Closing the panel cancels `tick!` in its sleep; opening it starts
+			     a new one. -->
+			<boink:effect name="clock" on={|_| ctx.run!(tick!)} />
+			<p id="ticks">{ticks}</p>
+		</div>
+	{/if}
+	<!-- With `key={e}`: a new key cancels the task and starts one for the new key; a
+	     write of the same key starts nothing. The task reads `user` directly. -->
+	<boink:effect key={user} on={|_| ctx.run!(|io| greet!(user, io))} />
+	<button id="user2" onclick={|_| user = "2"}>user 2</button>
+	<button id="fan" onclick={|_| ctx.run!(fan_out!)}>fan out</button>
+	<button id="chat" onclick={|_| ctx.latest!("chat", chat!)}>chat</button>
+	<ul>
+		{#each rows as row (row.id)}
+			<li>
+				<span class="st">{row.q} {row.status}</span>
+				<!-- In an item `ctx` is the item's: `ctx.at` takes paths of `row`, and
+				     `ctx.run!(t!)` would give `t!` an `Io(Row)`. The item owns the task:
+				     drop(row) cancels it and drops its write. -->
+				<button class="check" onclick={|_| row.status = "checking"; ctx.at(row.status).run!(|io, w| check!(row.q, io, w))}>check</button>
+				<button class="drop" onclick={|_| drop(row)}>x</button>
+			</li>
+		{/each}
+	</ul>
+	<p id="log">{Str.join_with(log, ",")}</p>
+</main>

@@ -1,0 +1,57 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+
+# `note` is a refcounted part of the model: a string too long to be small, made at run time
+# (a literal is static and has no refcount). A pending task must not hold it, or a write
+# while the task waits copies it (BOINK_CONSOLIDATE TC1).
+Model : { query : Str, retry : U64, count : U64, note : Str }
+
+# The search task (docs/BOINK_TASK_WRITES.md 4.1, step AW3). The dev server answers
+# `/after/<ms>` after <ms> milliseconds. A query that starts with "slow" takes 2 s; a query
+# "fail" asks a page that is not there (404) until the first retry. The task binds `query`
+# at its start (D3): a long query is a refcounted string that the waiting task holds by
+# design, and a write while it waits keeps the law (BOINK_CONSOLIDATE TC2).
+search! : Str, U64, Io({}) => Try(Str, [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
+search! = |q, retry, io| {
+	path = if q == "fail" and retry == 0 "/none/missing.txt" else if q.starts_with("slow") "/after/2000" else "/after/300"
+	body = io.get_text!(path)?
+	Ok("${q}: ${body}")
+}
+
+# The short form's task gives a list (AW6.4): the `{:then}` part shows it with a read-only
+# `{#each}`, whose keys and items read nothing a write changes.
+words! : Io({}) => Try(List(Str), [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
+words! = |io| {
+	body = io.get_text!("/after/100")?
+	Ok(["got", body])
+}
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |flags, _ctx| { query: "a", retry: 0, count: 0, note: "note ${flags}".repeat(8) }
+</script>
+
+<main>
+	<input id="q" bind:value={query} />
+	<button id="inc" onclick={|_| count = count + 1}>inc</button>
+	<p id="count">count {count}</p>
+	<section id="out">
+		{#await |io| search!(query, retry, io)}
+			<p id="loading">Searching {query}</p>
+		{:then hits}
+			<p id="hits">{hits} n={count}</p>
+		{:catch err}
+			<div id="error">
+				<p id="why">{Str.inspect(err)}</p>
+				<button id="retry" onclick={|_| retry = retry + 1}>Retry</button>
+			</div>
+		{/await}
+	</section>
+	<section id="short">
+		{#await |io| words!(io) then words key={"once"}}
+			<b id="short-got">{#each words as w (w)}<i>{w}</i>{/each}</b>
+		{/await}
+	</section>
+</main>

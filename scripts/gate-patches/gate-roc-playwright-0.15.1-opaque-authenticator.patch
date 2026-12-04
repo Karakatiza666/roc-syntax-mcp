@@ -1,0 +1,11 @@
+--- a/Playwright.roc
++++ b/Playwright.roc
+@@ -222,7 +222,7 @@
+ 	}
+ 
+ 	## A virtual WebAuthn authenticator on a page, from [add_virtual_authenticator!].
+-	VirtualAuthenticator(err) := {
++	VirtualAuthenticator(err) :: {
+ 		page : Page(err),
+ 		session_guid : Str,
+ 		authenticator_id : Str,

@@ -1,0 +1,65 @@
+// The boink schema of the Gauge frontend: the vocabulary of `Gauge.roc` for `.boink`
+// templates. This is Zig data, not Roc, and boink never reads it at run time: boink embeds
+// every schema when boink itself is built. A new frontend is therefore also a change to
+// boink (see app.roc). The names here must be the names that Gauge.roc builds, because the
+// generated module calls `View.node` and never calls `Gauge.dial`.
+.{
+    // The `--target=gauge` name.
+    .name = "gauge",
+    // Target selection when no `--target` is given: an app whose platform file is in this
+    // directory, or whose platform URL names this release. A bundle named only by its hash
+    // matches no release name, and then the target is HTML.
+    .platforms = .{"platforms/gauge"},
+    .releases = .{"boink-gauge"},
+    // The core schema: the subscriptions `<boink:every>`, `<boink:port>` and the task node
+    // `<boink:effect>`.
+    .include = .{"core"},
+    // What the generated code calls for each element. `View.el` would apply the HTML rule
+    // (the rows of a `table` go in a `tbody`).
+    .builder = .{ .call = "View.node" },
+    // A closed vocabulary: an element, attribute or `on<event>` not listed here is a boink
+    // error at its line. An open one (html) passes any name.
+    .closed = true,
+    // `{#await}` is the error AWAIT TARGET until the platform settles await parts.
+    .awaits = false,
+    // `.ops` (the default): the platform requires `ops`, and boink writes the op list with
+    // read and write sets. `.view` (dvui): boink writes the labels into `view`.
+    .lowering = .ops,
+    .elements = .{
+        .{ .name = "panel", .attrs = .{"title"}, .doc = "a titled group of instruments" },
+        .{ .name = "dial", .attrs = .{ "value", "max", "enabled" }, .doc = "a rotary dial; sends turn with the new value" },
+        .{ .name = "meter", .attrs = .{ "level", "color" }, .doc = "a level bar" },
+        .{ .name = "label", .doc = "a line of text" },
+    },
+    // The attributes of every element.
+    .attributes = .{"id"},
+    // The hole kind of an attribute with an expression: any attribute 11, a live value 12,
+    // a flag 13. Kind 14 (style) is for a `style:` directive only.
+    .holes = .{ .attr = 11, .live = 12, .flag = 13 },
+    .flag_attrs = .{"enabled"},
+    // The value the user edits: the host writes it only when it differs from the widget's.
+    .live_value = .{
+        .{ .tag = "dial", .attr = "value" },
+    },
+    // `on<event>`: the events the host sends. The event data is a string; for `turn` it is
+    // the new value in digits.
+    .events = .{ "turn", "press" },
+    // `bind:value={path}` on a dial: hole 12 and a turn handler that writes `decode` of the
+    // event text `{ev}` to the path.
+    .bind = .{
+        .{ .name = "value", .tag = "dial", .hole = 12, .event = "turn", .decode = "U64.from_str({ev}) ?? 0", .doc = "two-way: the value (U64) and a turn handler" },
+    },
+    // Only `bind:`. No `class:` or `style:`: the host has no classes.
+    .directives = .{
+        .{ .prefix = "bind", .form = .bind },
+    },
+    // Typed attributes: `color={Red}` becomes `Gauge.color_word(Red)`, so `roc check` types
+    // the value at its `.boink` line, and the generated module imports `gauge.Gauge`. A
+    // static `color="red"` must be one of `words`, and is sent as it is: keep the words equal
+    // to what the encoder returns.
+    .typed = .{
+        .{ .name = "color", .value = "Gauge.color_word({value})", .module = "gauge.Gauge", .words = .{ "green", "amber", "red" }, .doc = "Gauge.Color: Green, Amber, Red" },
+        .{ .name = "max", .value = "U64.to_str({value})", .doc = "U64" },
+        .{ .name = "level", .value = "U64.to_str({value})", .doc = "U64, 0 to 100" },
+    },
+}

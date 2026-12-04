@@ -1,0 +1,15 @@
+<script lang="roc" component>
+# `component`: this template works on a part of a root model it does not know. `Model` is
+# that part (the use site's `state={path}`), `Props` (optional) its read-only props.
+Model : { value : I64, step : I64 }
+
+Props : { label : Str, unit : Str }
+</script>
+
+<!-- A component's handlers are pure: an effect or `ctx` here is the error COMPONENT. -->
+<!-- A prop cannot be written: `label = "x"` is WRITE ("not a model field or an item"). -->
+<span class="stepper">
+	<button class="dec" onclick={|_| value = value - step}>-</button>
+	<b>{label}: {value} {unit}</b>
+	<button class="inc" onclick={|_| value = value + step}>+</button>
+</span>

@@ -162,6 +162,17 @@ The repository path is the identity. The version is an attribute of the
 provider and is not part of the key. Thus `roc-lang/http` at 1.0.0 and at 1.2.0
 are one namespace with two candidate providers, not two separate namespaces.
 
+One release can hold several bundles. A bundle named `<prefix>-<hash>.tar.zst`
+adds `+<prefix>` to the identity, so Boink's `core-<hash>` and `html-<hash>` in
+one release are `Karakatiza666/roc-boink+core` and
+`Karakatiza666/roc-boink+html`. The compiler agrees: it identifies a URL package
+by the URL without its version and hash (`urlGroupKey` in
+`src/compile/package_resolution.zig`), so an app that pins two bare `<hash>`
+bundles of one release fails with "conflicting package contents". A bare
+`<hash>.tar.zst` keeps the plain repository path. The `+` keeps the id a
+repository path with a qualifier: no GitHub owner or repository name holds a
+`+`, and a `/` would read as a host and two directories.
+
 | Namespace | In the space when |
 |---|---|
 | `builtin`, language | Always |
@@ -453,11 +464,37 @@ A manifest lists corpora, each naming its release:
 }
 ```
 
+A corpus can ship source in a language other than Roc, such as a Boink
+template that a tool compiles to a Roc module. `languages` declares each one by
+its extension, the fence that serves it, and one line of description. A topic
+then serves such a file, with more files in `files`, each under its path in its
+own fence. An `examples/<name>/` directory with an `app.roc` serves its files
+the same way. An overview block in a declared fence must be in a file with that
+extension under `checks`. A language marked `compiles` writes a `.roc` module
+of the same stem beside each file. That module is checked and never served, so
+a reader sees the template and the app, not the compiler's output. It is not in
+git either. CI does not run the tool, so such a plugin is validated on its
+author's machine, and CI checks the `BUILD-PROOF` that `validate --attest`
+writes, as for a plugin built with a Roc fork (`src/build_proof.ts`).
+
+The field is data only. A plugin never names a tool, so no plugin makes the
+host run anything. The compiler checks a template only through the generated
+module and the app that imports it, so each topic must include an app under
+`checks`. An older host ignores the field and serves the first file of the
+topic in a roc fence. `reference/manifest.md` in the author skill has the rules.
+
 Detection is declarative, with no regex. Every Roc platform is pinned by a
 release URL, and a regex from an untrusted manifest adds only the risk of ReDoS
 (regular expression denial of service). The host builds
-`<repo>/releases/download/(version)/` from the repository in the release URL of
-a platform. The captured version is the whole tag, including a prerelease
+`<repo>/releases/download/(version)/<prefix>-` from the repository and the
+bundle prefix in the release URL of a platform, and for a bare `<hash>` bundle
+a pattern that refuses any prefixed file name. So an app on
+`signals-<hash>` is not detected as the platform of `desktop-<hash>` from the
+same release. If no platform matches exactly, and exactly one platform comes
+from the repository, any bundle of that repository names it. An app on
+roc-ray's `wayland-<hash>`, beside the `default-<hash>` that the plugin
+indexes, or on a release from before roc-ray named its bundle, then still reads
+the roc-ray corpus. The captured version is the whole tag, including a prerelease
 suffix. An app that pins `0.10.0-rc3` pins exactly that tag. A prerelease sorts
 below the release that it precedes, so the server reports a pin as older or
 newer by the semver rules.
@@ -468,8 +505,11 @@ URL.
 
 | URL | Namespace | Version |
 |---|---|---|
-| A GitHub release URL | The repository, which is also the name | The tag. Versions are ordered |
-| Any other URL | The host and directory | The first 12 characters of the hash. Versions can only be compared for equality, so a different bundle is reported as different, not older or newer |
+| A GitHub release URL | The repository, and `+<prefix>` for a `<prefix>-<hash>` file. The repository name is the name | The tag. Versions are ordered |
+| Any other URL | The host and directory, and `+<prefix>` in the same way | The first 12 characters of the hash. Versions can only be compared for equality, so a different bundle is reported as different, not older or newer |
+
+Two corpora from one release have the same default name, so each declares
+`name`.
 
 A commit is not a release, because no header can pin a commit. `roc deps`
 refuses a GitHub archive URL, because the file name of that URL is a commit
@@ -510,6 +550,15 @@ repository:
 |---|---|
 | `sample` | Bare source with no header, in the same form that `roc_check` submits. The gate wraps it in `scaffold` and compiles it, so the prelude is verified together with a sample and not alone |
 | `checks` | Directories of complete programs beyond `examples`: topic files, and the app holding every snippet the overview page shows |
+
+In `examples` and `checks`, a program is a file with an `app` header, at any
+depth. The gate compiles each program and no other file. A module is checked
+through the app that imports it, because a module checked alone can fail on
+names that only its app supplies, as a module generated from a template does.
+So a module goes in a subdirectory beside its app, as in
+`templates/<name>/{app.roc, <Name>.roc}`. At the top of the directory, a file
+with no app header is imported by nothing the gate compiles, so the gate and
+`validate` fail it.
 
 `topics` is the complement of `checks`. A `checks` entry makes the gate compile
 a program. A `topics` entry makes a program readable. Each `topics` entry names
@@ -565,7 +614,7 @@ server:
 `validate` checks the mechanical properties:
 
 - the manifest schema and the corpus parse,
-- `roc check` on every `.roc` file, and the scaffold round trip,
+- `roc check` on every program, and the scaffold round trip,
 - the token ceiling of the overview, and that the verify app has every
   overview snippet,
 - the token growth of each tool,

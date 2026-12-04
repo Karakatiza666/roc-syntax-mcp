@@ -60,7 +60,7 @@ if a `topics` entry in the manifest names it. Then `get_roc_syntax(topic:)` can
 return the program. `validate` prints the number of programs and the number of
 topics, so that you can see the difference.
 
-## A plugin built with a Roc fork
+## A plugin that CI cannot validate
 
 A package that needs a fork of the compiler names the fork in `compiler`, in
 the form of the package's `.roc-version`: `<branch>-<40-hex commit>`, e.g.
@@ -77,6 +77,16 @@ When every check is ok, `--attest` writes `BUILD-PROOF`: the compiler, a
 sha256 over the files that npm packs, and the date. Add `BUILD-PROOF` to
 `files`. CI and the publish workflow run `validate --offline --proof`, which
 fails if a packed file or the compiler changed since the proof was written.
+
+A plugin takes the same path when a language of its corpora `compiles` to Roc
+modules, as `.boink` templates do. Those modules are build output: they are
+not in git (the template tool's own `.gitignore` lists them), and CI never
+runs a plugin's tool to write them. Write them with the platform's tool, then
+run `validate --attest`. Its `compiled` row fails while a module is missing.
+The digest leaves the modules out, so it is the same on a checkout that has
+none; `BUILD-PROOF` records their own digest on an `output` line, for a
+reader. `plugins/boink/` is the worked example. `node scripts/nightlies.mjs
+--proof <dir>` prints why a plugin takes this path, or nothing.
 
 ## What a plugin can add
 

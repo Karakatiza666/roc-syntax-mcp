@@ -1,0 +1,50 @@
+<script lang="roc">
+import core.Ctx
+# A typed attribute's module (`.typed` `.module` in boink.zon) is imported by the generated
+# code. Import it here too when the script names its types.
+import gauge.Gauge
+
+Knob : { id : Str, level : U64 }
+
+Model : { knobs : List(Knob), on : Bool, alarm : Gauge.Color, ticks : U64 }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { knobs: [{ id: "a", level: 1 }, { id: "b", level: 2 }], on: Bool.True, alarm: Green, ticks: 0 }
+</script>
+
+<!-- A template for the Gauge frontend (gauge/Gauge.roc, gauge/boink.zon). There is no -->
+<!-- target line: compile it with `boink gen --target=gauge Panel.boink`, using a boink -->
+<!-- built with the gauge schema (app.roc). Without the flag, boink picks the target from -->
+<!-- app.roc's platform line, finds HTML here, and roc check then fails in Panel.roc: -->
+<!-- "boink_str(on)": Bool has no to_str, "boink_str(alarm)": [Amber, Green, Red] has none. -->
+<!-- The generated module calls `View.node("dial", ...)` with the schema's hole kinds. It -->
+<!-- never calls `Gauge.dial`: Gauge.roc is reached only through `.typed` encoders. -->
+<panel title="mixer">
+	{#if on}
+		{#each knobs as k (k.id)}
+			<!-- The vocabulary is closed (`.closed = true`). `<button>` is UNKNOWN ELEMENT, -->
+			<!-- `width="3"` UNKNOWN ATTRIBUTE ("not an attribute of <dial>"), `onclick` -->
+			<!-- UNKNOWN EVENT ("The events are onturn and onpress"), each at its line. -->
+			<!-- `max="100"` is a free Static. `max={100}` would be a hole that every refresh -->
+			<!-- calls. `enabled` is in `.flag_attrs`: hole 13, "1" or "". -->
+			<!-- `bind:value` comes from the `.bind` table, with its tag: on `<meter>` it is -->
+			<!-- the error BIND ("bind:value is on <dial>"). It writes `U64.from_str(ev) ?? 0`, -->
+			<!-- the `.decode` entry, so the host's event text must be digits. -->
+			<dial id="k" max="100" enabled={on} bind:value={k.level} />
+		{/each}
+	{/if}
+	<!-- `color={alarm}` is `Gauge.color_word(alarm)` (`.typed`), so roc check types it -->
+	<!-- as a Gauge.Color at this line. A static `color="purple"` is UNKNOWN VALUE: the -->
+	<!-- static value must be one of `.words`, and it is sent as written, so keep the words -->
+	<!-- equal to what color_word returns. `class:` and `style:` are UNKNOWN DIRECTIVE: the -->
+	<!-- schema lists only `bind:`. -->
+	<meter id="m" level={ticks} color={alarm} />
+	<label onpress={|_| on = !on}>{ticks}</label>
+	<!-- `<boink:every>` comes from `.include = .{"core"}`, so every frontend has it. Your -->
+	<!-- host must answer the subscription kind "every". -->
+	<boink:every ms="1000" on={|_| ticks = ticks + 1} />
+	<!-- `{#await}` here is AWAIT TARGET: `.awaits = false` until the platform settles -->
+	<!-- await parts. -->
+</panel>

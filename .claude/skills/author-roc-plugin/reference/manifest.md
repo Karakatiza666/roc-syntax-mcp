@@ -84,9 +84,74 @@ nothing reads those fields. `reference/package-plugin.md` covers packages.
 | `examples` | path | Optional | Optional | Worked programs, listed by `list_roc_index(kind: "examples")` |
 | `topics` | array | Optional | Optional | Programs served by name. Each one must also be under a `checks` directory |
 | `checks` | array of paths | By the `roc check` check | By the `roc check` check | Directories of complete programs that `validate` compiles, in addition to `examples`. Two corpora can share one directory |
+| `languages` | array | Optional | Optional | Languages other than Roc that the topics and examples ship files in. See below |
 | `docs` | path | Optional | Refused | Prose bundled unchanged. Only a scope serves it |
 | `scaffold` | path | For `roc_check` | Refused | The app that `roc_check` wraps a caller's bare source in |
 | `sample` | path | By the `roc_check` check | Refused | Bare source with no header, which is the input that `roc_check` receives. `validate` compiles it through the scaffold |
+
+A topic entry takes `name`, `file`, `description`, `keywords` and an optional
+`files`:
+
+| Topic field | Is |
+|---|---|
+| `file` | A `.roc` program, a `.md` page, or a file in a declared language |
+| `files` | More files, served after `file` in order. Each is a `.roc` file or a file in a declared language. Not allowed on a `.md` topic |
+
+A topic with `files`, or with a `file` in a declared language, is served as
+one page. Each file has its path as a `###` heading and sits in its own fence:
+`roc` for a `.roc` file, the declared fence otherwise. One file of each topic
+must be an app under a `checks` directory, because the gate checks a template
+through the app that imports it. The `topics` row counts topics by that app.
+
+## Languages other than Roc
+
+A corpus can ship source in another language, such as a template that a tool
+of the platform compiles to a Roc module:
+
+```json
+"languages": [
+  { "extension": ".boink", "fence": "boink", "description": "Boink template: HTML markup with {expr} holes and <script lang=\"roc\"> blocks", "compiles": true }
+]
+```
+
+| Field | Rule |
+|---|---|
+| `extension` | A dot and lowercase words, as `.boink`. Not `.roc` or `.md`. Unique in the corpus |
+| `fence` | Matches `[a-z0-9-]+`, and is not `roc` |
+| `description` | One line that tells a reader what such a file is |
+| `compiles` | Optional. `true` when a file in this language compiles to the `.roc` module of the same stem beside it (`Board.boink` to `Board.roc`) |
+
+This field is data only. A manifest never names a tool to run, so the host
+runs nothing for these files. The generated `.roc` module and the app that
+imports it are what `roc check` compiles. A declared language allows three
+things:
+
+1. A topic serves files in that language.
+2. An example directory `examples/<name>/` with an `app.roc` serves its files
+   in that language, then `app.roc`. `get_roc_syntax(topic: "<corpus>/<name>")`
+   reads them, and `list_roc_index(kind: "examples")` lists the directory beside
+   the flat `<name>.roc` files.
+3. An overview block fenced with that language must be in a file with that
+   extension under `checks`, as a run of whole lines up to indentation.
+
+With `compiles`, the generated `<stem>.roc` (and a file the tool writes under
+its name, as `<stem>.roc.map`) is build output. The gate still checks it
+through the app that imports it, but no reader is served it: an example
+directory leaves it out, and the loader refuses it as a topic file. Serve the
+template, which is what an app author writes.
+
+Build output is not in git: commit the `.gitignore` the tool writes, or list
+the modules in one. CI never runs the tool, so it cannot compile such a plugin,
+and the plugin is validated as a fork plugin is. Write the modules, run
+`plugin validate <dir> --attest`, and commit `BUILD-PROOF`, which CI checks
+with `validate --offline --proof`. The `compiled` row of `validate` fails
+while a template has no module beside it. The proof's digest leaves the
+modules out, so a checkout with none has the same digest.
+
+The loader refuses a topic file whose extension no language of its corpus
+declares, and so `validate` fails the `manifest` row. An older host ignores
+`languages` and `files`. It serves the first file of a topic in a roc fence,
+and it serves no example directory.
 
 Every path is relative to the manifest. This host resolves each path against the
 directory that it read the manifest from. It refuses a path that climbs out with

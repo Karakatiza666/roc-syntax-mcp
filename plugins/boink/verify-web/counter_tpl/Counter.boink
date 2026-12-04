@@ -1,0 +1,18 @@
+<script lang="roc">
+import core.Ctx
+
+Model : { count : I64 }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { count: 0 }
+</script>
+
+<!-- The web counter that templates/boink_playwright/app.roc tests: it finds #increment, -->
+<!-- #decrement and #count, and reads "-1+" as the text of "#app div". -->
+<div>
+	<button id="decrement" onclick={|_| count = count - 1}>-</button>
+	<span id="count">{count}</span>
+	<button id="increment" onclick={|_| count = count + 1}>+</button>
+</div>

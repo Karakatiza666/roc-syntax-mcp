@@ -94,7 +94,14 @@ export function appPins(source: string): PackageDep[] {
   return out;
 }
 
-/** Which bundled scope a platform reference names, and the version it pins. */
+/**
+ * Which bundled scope a platform reference names, and the version it pins.
+ *
+ * A scope's own bundle matches first, prefix and all. Only when none does, a
+ * reference to another bundle of a GitHub release repo names the one scope
+ * from that repo. If two scopes come from that repo, as Boink's desktop and web
+ * platforms do, the reference names neither, because nothing tells which.
+ */
 export function matchPlatformRef(
   ref: string,
   catalog: Catalog
@@ -105,7 +112,11 @@ export function matchPlatformRef(
     const m = ref.match(pattern);
     if (m) return { scope: name, version: m[1] };
   }
-  return null;
+  const sameRepo = catalog.scopes.flatMap((name) => {
+    const m = catalog.scopeDefs[name].detectRepo && ref.match(catalog.scopeDefs[name].detectRepo!);
+    return m ? [{ scope: name, version: m[1] }] : [];
+  });
+  return sameRepo.length === 1 ? sameRepo[0] : null;
 }
 
 const sign = (d: number): number => (d < 0 ? -1 : d > 0 ? 1 : 0);
