@@ -63,6 +63,9 @@ test("a release hash is read off the tarball URL", () => {
   const ray = "https://github.com/lukewilliamboswell/roc-ray/releases/download/0.13.0/";
   assert.equal(releaseHash(`${ray}default-8yWQXdFMfK8erQff7bMEjF6KjrwFR6sTq9EY4LURGgBw.tar.zst`), "8yWQXdFMfK8erQff7bMEjF6KjrwFR6sTq9EY4LURGgBw");
   assert.equal(releaseHash(`${ray}wayland-8yWQXdFMfK8erQff7bMEjF6KjrwFR6sTq9EY4LURGgBw.tar.zst`), "8yWQXdFMfK8erQff7bMEjF6KjrwFR6sTq9EY4LURGgBw");
+  // Boink's release.sh names its bundles `roc-boink-<layer>-<hash>`: a prefix can hold `-`.
+  const boink = "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/";
+  assert.equal(releaseHash(`${boink}roc-boink-core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst`), "EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5");
 });
 
 // If the stub pins basic-cli 0.24.0 as a package, the 10 MB package limit of

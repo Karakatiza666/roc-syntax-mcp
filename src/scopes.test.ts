@@ -25,6 +25,7 @@ import {
   manifestPaths,
   parseExposes,
   parsePackageDeps,
+  bundlePrefix,
   pinFromUrl,
   readIndexFiles,
   resolvePackage,
@@ -930,6 +931,12 @@ test("a bundle prefix is part of a pin's identity, and a bare hash is not", () =
     pinFromUrl("https://github.com/lukewilliamboswell/roc-ray/releases/download/0.13.0/default-8yWQXdFMfK8erQff7bMEjF6KjrwFR6sTq9EY4LURGgBw.tar.zst")!.id,
     "lukewilliamboswell/roc-ray+default"
   );
+  // A prefix can hold `-`, as Boink's release.sh names give it (`roc-boink-<layer>-<hash>`).
+  assert.deepEqual(pinFromUrl(`${BOINK}roc-boink-html-HtmLBundLe0000000000000.tar.zst`), {
+    id: "Karakatiza666/roc-boink+roc-boink-html",
+    version: "0.0.1",
+  });
+  assert.equal(bundlePrefix(`${BOINK}roc-boink-web-templates-check-WebBundLe00000000000.tar.zst`), "roc-boink-web-templates-check");
   // A bare `<hash>` keeps the repo path that every other plugin has.
   assert.equal(pinFromUrl(RAY_RELEASE)!.id, "lukewilliamboswell/roc-ray");
   // A bundle elsewhere than GitHub gets the same qualifier on its directory.

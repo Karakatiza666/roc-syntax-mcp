@@ -612,7 +612,7 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  */
 export function detectPattern(id: string): RegExp {
   const [repo, prefix] = id.split(BUNDLE_SEP);
-  const file = prefix === undefined ? "(?![\\w.]+-)" : `${escapeRegex(prefix)}-`;
+  const file = prefix === undefined ? "(?![\\w.-]+-)" : `${escapeRegex(prefix)}-`;
   return new RegExp(`${escapeRegex(repo)}/releases/download/(${TAG})/${file}`);
 }
 
@@ -1422,7 +1422,7 @@ export function pinFromUrl(url: string): { id: string; version: string } | null 
  * bare `<hash>.tar.<ext>`. The grammar is `releaseHash`'s.
  */
 export function bundlePrefix(url: string): string | null {
-  return url.match(/^https:\/\/.+\/([\w.]+)-\w+\.tar\.(?:zst|br|gz)$/)?.[1] ?? null;
+  return url.match(/^https:\/\/.+\/([\w.-]+)-\w+\.tar\.(?:zst|br|gz)$/)?.[1] ?? null;
 }
 
 /** The name a release gives its corpus: the repo name, or the URL's last directory. */
