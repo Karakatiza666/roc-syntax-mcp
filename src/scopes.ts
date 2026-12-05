@@ -602,7 +602,7 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  *
  * The prefix is part of the platform, as it is part of the package identity
  * for the compiler. One release can hold several bundles, as Boink's
- * `desktop-<hash>` and `signals-<hash>` do, and an app on one of them is not an
+ * `roc-boink-blitz-<hash>` and `roc-boink-web-<hash>` do, and an app on one of them is not an
  * app on the other. A bare `<hash>` pattern refuses a prefixed file name for
  * the same reason.
  *
@@ -612,7 +612,7 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  */
 export function detectPattern(id: string): RegExp {
   const [repo, prefix] = id.split(BUNDLE_SEP);
-  const file = prefix === undefined ? "(?![\\w.-]+-)" : `${escapeRegex(prefix)}-`;
+  const file = prefix === undefined ? "(?![\\w.]+-)" : `${escapeRegex(prefix)}-`;
   return new RegExp(`${escapeRegex(repo)}/releases/download/(${TAG})/${file}`);
 }
 

@@ -179,7 +179,7 @@ if (pluginArg) {
     const release = def.modules[0].release;
     const pin = S.isHashVersion(release)
       ? release
-      : release.replace(/\/[^/]+\/(?:([\w.]+)-)?[^/]+$/, (_, prefix) => `/${def.version}/${prefix ? `${prefix}-` : ""}detected.tar.zst`);
+      : release.replace(/\/[^/]+\/(?:([\w.-]+)-)?[^/]+$/, (_, prefix) => `/${def.version}/${prefix ? `${prefix}-` : ""}detected.tar.zst`);
     const root = workspace(`plugin-${def.name}`, { "main.roc": `app [main!] { pf: platform "${pin}" }\n` });
     const sample = fs.readFileSync(def.sample, "utf-8");
     // The second call sends a fragment that declares nothing. The scaffold then
