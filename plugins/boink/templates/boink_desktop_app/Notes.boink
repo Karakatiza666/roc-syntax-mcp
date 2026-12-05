@@ -21,7 +21,7 @@
 # handler. The precompiled read and write sets of the template need the `ops` flavor, which
 # the bundle does not carry. Make it once from the bundle's own main.roc:
 #     mkdir pf && tar --zstd -xf <the desktop .tar.zst> -C pf    # keep targets/ beside it
-#     boink flavor --platform=desktop --axes=ops -o pf/ops.roc pf/main.roc
+#     boink flavor --platform=blitz --axes=ops -o pf/ops.roc pf/main.roc
 # then build with this one command:
 #     boink build --roc=roc --replace-dep <the desktop URL of the header> pf/ops.roc app.roc
 # Measured here: a Save click calls 1 hole with ops, 6 with the plain platform.

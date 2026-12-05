@@ -1,8 +1,8 @@
 ## L3: the smallest app, written with Html functions and no template
 app [Model, init!, view] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
 }
 
 import html.Html exposing [attr, el, on_click, text, text_of]
@@ -10,7 +10,7 @@ import core.View
 import core.Ctx
 
 # The smallest desktop app, written against `packages/html` (the web's frontend):
-# one hole, two handlers. Milestone M0 runs it headless (`scripts/desktop.sh test`).
+# one hole, two handlers. Milestone M0 runs it headless (`scripts/blitz.sh test`).
 Model : { count : I64 }
 
 init! : Str, Ctx(Model) => Model

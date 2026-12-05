@@ -40,8 +40,8 @@
     ; The render law: the live DOM equals the static render of the model.
     (expect-law)
     ; Host steps (size, scheme, screenshot, ...) go only inside `only`. The runners that
-    ; are not named drop these steps, so this spec has 22 steps natively and 24 on the
-    ; desktop.
-    (only desktop
+    ; are not named drop these steps, so this spec has 22 steps natively and 24
+    ; on Blitz.
+    (only blitz
       (size 320 200)
       (screenshot "shots/list.png"))))

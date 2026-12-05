@@ -1,106 +1,98 @@
 # Provenance of this corpus.
 #
 # Update this file each time you repin the plugin, so that the next repin can
-# diff tag to tag.
+# diff commit to commit.
 #
 # NOT RELEASABLE YET. Boink has no public release. Every URL below is the URL the
 # bundle will have once it is uploaded to the GitHub release 0.0.1 of
 # Karakatiza666/roc-boink; today it is a 404, and the bundles exist only in the
 # local Roc package cache (keyed by hash), seeded by scripts/bundle-local.sh.
 # Do not publish this plugin until those URLs serve these exact bytes, or until
-# the plugin is repinned to the real release. package.json says UNLICENSED,
-# which also stops the publish workflow (see "License" below).
+# the plugin is repinned to the real release. package.json says UNLICENSED for
+# this reason only: it stops the publish workflow, whose proof path checks no URL
+# (see "License" below).
 
-repo     https://github.com/Karakatiza666/roc-boink   (checkout: ../roc-shpadoinkle)
+repo     https://github.com/Karakatiza666/roc-boink   (checkout: ../roc-boink)
 tag      none yet; bundles cut as version 0.0.1
-commit   6ae2e2fd0f6306e68cf513a56ca0abd89ab9a01a (main, 2026-11-29; was a461e24 on 2026-11-28)
+commit   bf3d31c3 (master, 2026-12-04; was 6ae2e2f on 2026-11-29), with one local
+         change: scripts/package-blitz.sh boink_dist names the module `urls`
+         (--dep urls -Murls=hostlib/urls.zig). Without it the SDK's boink does not
+         build at this commit. UPSTREAM BUG, to fix there.
 compiler nightly-2026-11-15-f25da45 (the repo's .roc-version; every header pins it)
 
 # The bundles (release name, plugin corpus, file).
-boink          boink-core     core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst
-boink-html     boink-html     html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst
-boink-desktop  boink          desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst
-boink-signals  boink-signals  signals-CV127ZocpaCoWPRxzzttb5XCwYFA4vUmTy6PoK7AA7yL.tar.zst
-boink-spec     (none)         spec-41AbAfeNp45STaX5vfeqEhZE2L2QZJGhCZHSfubtsZ4x.tar.zst
-                              (pinned only by templates/boink_specs/app.roc)
+roc-boink-core          boink-core     roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst
+roc-boink-html          boink-html     roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst
+roc-boink-html-widgets  boink-widgets  roc-boink-html-widgets-5nSyM4dsEyyCA6zgWuSD5ygUcDnNLwEiV6aoGBFAceQP.tar.zst
+roc-boink-web           boink-web      roc-boink-web-EDqfmbW88TyuTZ2NfvvYMPDzKzw5dPfqDCcnLGf1Pm9k.tar.zst
+roc-boink-blitz         boink          roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst
+roc-boink-spec          boink-spec     roc-boink-spec-De8mm7pkof6uheJrF91evPLESwErTZYAg8JLwznX97AU.tar.zst
+                                       (pinned only by templates/boink_specs/app.roc)
 url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/
 
-# Why the file names carry a "<layer>-" prefix, unlike upstream scripts/release.sh.
-#   The nightly identifies a URL package by its URL with the version segment and
-#   the hash taken out (roc src/compile/package_resolution.zig urlGroupKey,
-#   src/base/url.zig parseUrlPath). Four files named <hash>.tar.zst in one GitHub
-#   release are one package with four hashes, and an app that pins two of them
-#   fails: "conflicting package contents ... The same package version is being
-#   served with two different content hashes" (measured: the release.sh bundles,
-#   pf + core + html, on f25da45). A prefix before the hash is part of the
-#   identity, so core-, html-, desktop- and signals- are four packages. The
-#   prefix has no "-" in it, because this server's releaseHash takes [\w.]+- only.
-#   Upstream's release.sh needs the same change before its first release.
-#
-# What this server still gets wrong with one release for four bundles (host
-# defects, not fixable in this plugin; measured with an in-process server):
-#   - Package identity is the repo (pinFromUrl): boink-core and boink-html are one
-#     namespace, Karakatiza666/roc-boink, served by boink-core. Html.el, text_of
-#     and Anim are "Nothing matched" from a desktop app that pins html.
-#   - Detection is the repo (detectPattern): an app on boink-signals is detected
-#     as boink (desktop).
-#   Fix in the host (the id and the pattern take the asset prefix, as the
-#   compiler does), or upstream (one tag or one repo per layer).
+# The names are upstream's (scripts/release.sh): `<name>-<hash>.tar.zst`, one name for
+# each bundle of a release. The nightly identifies a URL package by its URL with the
+# version segment and the hash taken out (roc src/compile/package_resolution.zig
+# urlGroupKey), so two bundles of one release need two names. This server reads the
+# name as part of the id (Karakatiza666/roc-boink+roc-boink-html), and a name can hold
+# "-" since src/release.ts releaseHash and src/scopes.ts bundlePrefix take [\w.-]+.
 
-# What each bundle holds (scripts/bundle-local.sh does exactly this).
-#   core-     packages/core/*.roc, unchanged.
-#   html-     packages/html/*.roc; main.roc pins the core URL above.
-#   desktop-  platforms/desktop/{main,Args,Clipboard,Desktop,File,Host,Process,
-#             Task,Timer,WebSocket,Window}.roc; main.roc pins the core URL; only
-#             the x64glibc target, from the SDK stage of
-#             scripts/package-desktop.sh sdk 0.0.1 (dist profile libhost.a with
-#             debug info stripped, 53 MB; Scrt1.o, libunwind.a and the glibc 2.31
-#             stubs). The other targets (arm64glibc, x64mingw, arm64mac, x64mac)
-#             are cut from main.roc, because roc bundle refuses a declared target
-#             with no files. Not the flavors (ops.roc, keep.roc, ops_keep.roc,
-#             ops_dev.roc, ops_keep_dev.roc): each is another platform root, so a
-#             URL release needs one bundle per flavor; the plain platform takes a
-#             template app's view and ignores its ops (checked: todomvc_tpl).
-#             9.7 MB compressed.
-#   signals-  scripts/release.sh's boink-signals: boink flavor --axes=release of
-#             platforms/web/main.roc, law as a module, the release host.wasm,
-#             www/runtime.js. boink-signals-check (the check host) is not bundled.
-#   spec-     packages/spec/*.roc and specs/every.scm (Emit.roc embeds it); main.roc
-#             pins the core URL. UPSTREAM GAP: scripts/release.sh bundles no
-#             boink-spec, so before the first release it must add one (packages/spec,
-#             core rewritten to the boink URL, specs/every.scm included), or the
-#             boink_specs topic must drop it.
-# Not bundled anywhere: packages/ui (a package the SDK ships by path; pins core
-# and html), packages/dvui and
-# platforms/dvui (frozen), packages/macos and platforms/macos (Mac only),
-# platforms/spec (a test platform).
+# Where each bundle comes from (scripts/bundle-local.sh does exactly this).
+#   core, html, html-widgets, web
+#             upstream's own files, from dist/0.0.1 of scripts/release.sh 0.0.1, byte for
+#             byte. roc-boink-web is the release flavor of platforms/web for an app with
+#             no `ops`. Not pinned: roc-boink-web-check, roc-boink-web-templates,
+#             roc-boink-web-templates-check and roc-boink-appkit.
+#   blitz     made here. UPSTREAM GAP: Blitz ships only as an SDK archive
+#             (scripts/package-blitz.sh sdk: roc-boink-blitz-0.0.1-x86_64-linux.tar.gz),
+#             and release.sh has no URL bundle of the platform. This bundle is the SDK
+#             stage's platforms/blitz/{main,Args,Clipboard,Desktop,File,Host,Process,
+#             Task,Timer,WebSocket,Window}.roc (main.roc names core by the release URL
+#             already), the x64glibc target (dist profile libhost.a with debug info
+#             stripped, 49 MB; Scrt1.o, libunwind.a and the glibc 2.31 stubs) and the
+#             SDK's license files. The other targets (arm64glibc, x64mingw, arm64mac,
+#             x64mac) are cut from main.roc, because roc bundle refuses a declared
+#             target with no files. Not the flavors (ops.roc, keep.roc, ops_keep.roc,
+#             ops_dev.roc, ops_keep_dev.roc): each is another platform root, so a URL
+#             release needs one bundle for each flavor; the plain platform takes a
+#             template app's view and ignores its ops. 10 MB compressed.
+#   spec      made here. UPSTREAM GAP: scripts/release.sh bundles no spec package, so
+#             before the first release it must add one (packages/spec, core rewritten
+#             to the release URL, specs/every.scm included, which Emit.roc embeds), or
+#             the boink_specs topic must drop it.
+# Not bundled anywhere: packages/dvui and platforms/dvui (frozen), platforms/macos
+# (Mac only), platforms/spec (a test platform).
 #
-# The hashes are reproducible for core (same bytes as release.sh's core) but not
-# for desktop: a new dist build of libhost.a gives a new hash, and every pin in
-# this plugin changes with it.
+# The hashes of core, html, html-widgets and web are those of upstream's release.sh at
+# this commit. The hash of blitz is not reproducible: a new dist build of libhost.a
+# gives a new hash, and every pin of it in this plugin changes with it. This build's
+# C objects (ring) were compiled with zig cc, not a system cc.
 
-# Rebuild and reseed (each heavy step capped; run from the roots named):
-#   cd ../roc-shpadoinkle
-#   TMPDIR=$PWD/.tmp/tmp systemd-run --user --scope --quiet -p MemoryMax=16G \
-#     -p MemorySwapMax=0 timeout 600 tools/zig/zig build host boink
-#   CAP_TIMEOUT=600 TMPDIR=$PWD/.tmp/tmp scripts/package-desktop.sh sdk 0.0.1
-#     (it caps each cargo and zig step itself: 16G, no swap; about 6 min)
+# Rebuild and reseed (run from the roots named). Needs python3 with PyYAML, cargo, a C
+# compiler, strip and readelf; scripts/fetch-tools.sh gets zig and the nightly.
+#   cd ../roc-boink
+#   scripts/fetch-tools.sh
+#   tools/zig/zig build host boink
+#   scripts/release.sh 0.0.1                       (dist/0.0.1, a few seconds)
+#   scripts/package-blitz.sh build                 (each step capped at 600 s; the two
+#                                                   hosts take about 4 min each)
+#   SKIP_BUILD=1 scripts/package-blitz.sh sdk 0.0.1
 #   cd ../roc-syntax-mcp
 #   plugins/boink/scripts/bundle-local.sh 0.0.1
-#     (bundles into .tmp/boink-dist/0.0.1/, seeds ~/.cache/roc/packages/<hash>/
-#     through a localhost server, prints urls.txt)
-# If a hash changed, replace the URLs in plugin.json, scaffold.roc, examples/,
-# topics/, verify/ and verify-web/, then: plugin index plugins/boink, validate.
-# Offline proof: unshare -rn roc check <app> resolves the github URLs from the
-# cache (measured), and roc build of examples/counter.roc linked from the
-# desktop bundle runs tests/desktop/m0/counter.txt with the expected output.
+#     (copies and bundles into .tmp/boink-dist/0.0.1/, seeds ~/.cache/roc/packages/<hash>/
+#     through a local server, prints urls.txt)
+# The Boink scripts run each heavy step in a systemd-run scope. On a machine with no
+# systemd, put a `systemd-run` on PATH that drops its options and runs the command.
+# If a hash changed, replace the URLs in plugin.json, scaffold.roc, overview.md,
+# examples/, templates/, topics/, verify/ and verify-web/, then: plugin index
+# plugins/boink, validate.
 
 # examples/: the only L3 programs (with topics/boink_l3.roc), kept to show the Html
-# API without a template. Upstream examples/desktop/{counter,switch_keys}.roc,
+# API without a template. Upstream examples/blitz/{counter,switch_keys}.roc,
 # with only the three header paths replaced by the URLs above (sed of the paths
 # ../../packages/core/main.roc, ../../packages/html/main.roc and
-# ../../platforms/desktop/main.roc). Omitted: todos.roc (imports tw.css as a
-# string), widgets/desktop.roc (imports a sibling Widgets.roc and packages/ui).
+# ../../platforms/blitz/main.roc). Omitted: todos.roc (imports tw.css as a
+# string), widgets/blitz.roc (imports a sibling Widgets.roc and packages/ui).
 #
 # Every example app.roc gains one first line, a `##` title, which the examples listing
 # prints.
@@ -110,11 +102,11 @@ url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.
 # "Build output" below).
 # app.roc is repinned by the same sed of the three header paths (here with any number of
 # ../), and a web example's platform path ../../platforms/web/main.roc becomes the
-# desktop URL; nothing else changes. Each one passes `roc check app.roc` on f25da45.
-#   todomvc_tpl   examples/desktop/todomvc_tpl (TodoMvc.boink)
-#   scheme_tpl    written for this plugin from upstream examples/desktop/scheme.roc (same
+# blitz URL; nothing else changes. Each one passes `roc check app.roc` on f25da45.
+#   todomvc_tpl   examples/blitz/todomvc_tpl (TodoMvc.boink)
+#   scheme_tpl    written for this plugin from upstream examples/blitz/scheme.roc (same
 #                 ids, so upstream tests/parity/media/media_*.txt pass on it headless)
-#   windows_tpl   written for this plugin from upstream examples/desktop/windows.roc
+#   windows_tpl   written for this plugin from upstream examples/blitz/windows.roc
 #   calc_tpl      examples/calc_tpl (Calc.boink), upstream a web example
 #   contacts_tpl  examples/contacts_tpl (Contacts.boink), upstream a web example
 #   search_tpl    examples/search_tpl (Search.boink), upstream a web example
@@ -139,18 +131,22 @@ url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.
 # `scripts/gen-templates.sh --check` reports a module that differs from what the current
 # boink emits.
 
-# Repin a461e24 -> 6ae2e2f (57 commits), what changed for an app author and where the
-# plugin says it: {#await} works in a component and in an item inside a part, a task
-# that reads `i` restarts when its row shifts, and an Html.await in a plain view mounted
-# with {@render} settles (boink_await/app.roc, overview); windowed rows do not animate
-# on scroll (overview); spec setup `page` and `hosts`, the rendered and served checks
-# and Native's refusal of them (boink_specs/app.roc); Template.lower_settle
-# (docs/platforms.md); deployment recipes (docs/recipes.md). search_tpl/Search.boink is
-# upstream's again (a `note` field, `starts_with("slow")`).
-
-# License: the Boink repository has no LICENSE file at 6ae2e2f, so this plugin
-# has no grant to redistribute upstream's signatures (index.json) or examples.
-# package.json says UNLICENSED until upstream adds one.
+# Repin 6ae2e2f -> bf3d31c3 (244 commits), what changed for an app author and where the
+# plugin says it. The platform `desktop` is `blitz` (paths, `--platform=blitz`, the spec
+# host `blitz` in specs/list.scm). Bundle names are upstream's roc-boink-*. The web scope
+# is boink-web (was boink-signals), and boink-widgets is new (packages/ui). boink's
+# generated names start with `boink_`, so only `model`, `ctx` and `boink_*` are taken;
+# `onClick` is EVENT CASE; NOT IN SCOPE, SCRIPT URL, INERT HOLE; `|stop` and `|prevent`
+# parse and the html target refuses them (MODIFIER); bind:group; warnings for nestings
+# that an HTML parser changes (overview, "Mistakes"). The Joy fork and Cont are gone
+# (overview, docs/platforms.md). docs/platforms.md: line references and the platform
+# table. Not yet said in a topic: Io.Allow's new field `storage`, ctx.show_modal! and
+# close_modal!, <select> and <input type=range> on Blitz, undo and redo in text fields.
+#
+# License: upstream has a LICENSE since a91dfa32, the UPL 1.0, and this plugin's LICENSE
+# is the same. package.json still says UNLICENSED, only to stop a publish before the
+# release exists (see the top of this file). Set it to UPL-1.0 when the URLs serve
+# these bytes.
 
 # docs/: platforms.md is written for this plugin (the host contract). recipes.md is
 # upstream docs/RECIPES.md, unchanged: its commands run from a Boink checkout.

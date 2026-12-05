@@ -11,7 +11,7 @@
 # pinned core does not accept, and attest would then record output no release produces.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-BOINK=${BOINK:-../../../roc-shpadoinkle/zig-out/bin/boink}
+BOINK=${BOINK:-../../../roc-boink/zig-out/bin/boink}
 # templates/boink_frontend targets its own `gauge` schema, which a boink build must embed
 # (schemas are compiled into boink). BOINK_GAUGE is a boink built with gauge/boink.zon
 # registered: scripts/build-gauge-boink.sh builds it.

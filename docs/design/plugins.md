@@ -489,7 +489,7 @@ release URL, and a regex from an untrusted manifest adds only the risk of ReDoS
 `<repo>/releases/download/(version)/<prefix>-` from the repository and the
 bundle prefix in the release URL of a platform, and for a bare `<hash>` bundle
 a pattern that refuses any prefixed file name. So an app on
-`signals-<hash>` is not detected as the platform of `desktop-<hash>` from the
+`roc-boink-web-<hash>` is not detected as the platform of `roc-boink-blitz-<hash>` from the
 same release. If no platform matches exactly, and exactly one platform comes
 from the repository, any bundle of that repository names it. An app on
 roc-ray's `wayland-<hash>`, beside the `default-<hash>` that the plugin

@@ -5,7 +5,7 @@ Boink is the Shpadoinkle UI model in Roc. The app has one `Model`, and every han
 templates: HTML with `{expr}` holes and `<script lang="roc">` blocks. The `boink` compiler turns
 each template into a Roc module, together with the read and write sets of each hole and handler.
 The release has three layers: `core` (View, `Ctx`, `Io` tasks, TestHost), `html` (the vocabulary
-and `Anim`) and a platform. This scope is the desktop platform.
+and `Anim`) and a platform. This scope is the Blitz platform, for native desktop apps.
 
 Each `boink_*` topic is a checked template app, and its traps are written at the line where
 they occur. Start with `get_roc_syntax topic="boink_templates"`. `search_symbols Html.on_click`
@@ -15,12 +15,11 @@ finds one function. `list_roc_index kind="examples"` lists complete apps, TodoMV
 
 | Platform | Header `pf` | Status |
 |---|---|---|
-| desktop (Blitz: HTML and CSS drawn natively, x86_64 Linux) | `desktop-<hash>` | this scope, in development |
-| web (wasm32 and `runtime.js`) | `signals-<hash>` | scope `boink-signals`, same templates and app contract |
-| dvui (GPU desktop) | SDK only | frozen: bug fixes only, replaced by desktop |
+| blitz (desktop: HTML and CSS drawn natively, x86_64 Linux) | `roc-boink-blitz-<hash>` | this scope, in development |
+| web (wasm32 and `runtime.js`) | `roc-boink-web-<hash>` | scope `boink-web`, same templates and app contract |
+| dvui (GPU desktop) | SDK only | frozen: bug fixes only, replaced by blitz |
 | macos (AppKit) | checkout only | experimental, and it requires `ops` |
 | spec (headless test runner) | checkout only | runs `.scm` specs |
-| Joy and `Cont` | checkout only | reference: a library mode on Joy |
 
 A template is portable between platforms. Only the header and the `pf.*` modules differ. To
 build a target of your own, see `topic="boink_frontend"` (a vocabulary and its template
@@ -34,9 +33,9 @@ shape:
 
 ```roc
 app [Model, init!, view, ops] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
 }
 
 import core.View
@@ -90,21 +89,30 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
   every hole after every handler. The output is the same, only slower.
 - **Mistakes.** A handler is lowercase `on<event>={|e| ...}` with exactly one parameter, and
   its payload is a `Str`.
-  - `onClick` becomes an attribute, and roc fails.
+  - `onClick` is EVENT CASE.
   - `on:click` is UNKNOWN DIRECTIVE.
   - A handler with no parameter is HANDLER PARAMETER.
-  - The names `ev`, `m`, `ctx`, `model`, `env` and `d` belong to the generated code, so using
-    them is NAME CLASH.
+  - The names `model` and `ctx`, and every name that starts with `boink_`, belong to the
+    generated code. A field or a component prop with such a name is NAME CLASH.
+  - A name that nothing binds, as in `{xyz.draft}`, is NOT IN SCOPE.
   - The markup has one root element (ONE ROOT).
   - `class:x` and `style:x` need `{expr}`.
   - `bind:value` needs a `Str` field.
-  - The only modifiers are `|shape` and `|full`. There is no `|stop`.
+  - The modifiers are `|shape` and `|full`. `|stop` and `|prevent` parse, but the html
+    target refuses them (MODIFIER).
+  - `bind:group={field}` binds a group of radios or checkboxes.
+  - A literal `href="javascript:..."` is SCRIPT URL. Use a handler.
+  - A hole inside `<template>`, `<noscript>`, `<iframe>`, `<xmp>`, `<noembed>` or
+    `<noframes>` is INERT HOLE.
+  - A nesting that a browser's HTML parser changes gives a warning and does not stop the
+    build, for example TABLE CONTENT for text directly in a `<table>`. On Blitz such text
+    is not shown.
 
 ## Starting a project
 
 - **Check, build, run.** `boink check|build|run app.roc` stages the generated modules and maps
   each roc error back to its template line. `boink explain X.boink` prints the read and write
-  sets. The `boink` binary ships in the desktop SDK, not in the URL bundle.
+  sets. The `boink` binary ships in the Blitz SDK, not in the URL bundle.
 - **The built app.** `./app [args]` opens the window. The arguments reach `init!` as one
   string, which `pf.Args` reads.
 - **Headless runs.**

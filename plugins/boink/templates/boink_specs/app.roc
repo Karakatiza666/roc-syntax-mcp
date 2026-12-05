@@ -1,11 +1,11 @@
 app [Model, init!, view] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
 	# boink-spec, packages/spec of the Boink repository as a bundle. NOT RELEASED: upstream
 	# does not publish it yet, and this URL resolves only from a Roc cache seeded locally
 	# by plugins/boink/scripts/bundle-local.sh.
-	spec: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/spec-41AbAfeNp45STaX5vfeqEhZE2L2QZJGhCZHSfubtsZ4x.tar.zst",
+	spec: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-spec-De8mm7pkof6uheJrF91evPLESwErTZYAg8JLwznX97AU.tar.zst",
 }
 
 # A `.scm` spec is a test written as data. This app's own `expect` runs it with
@@ -62,8 +62,8 @@ expect {
 # step runs: "expect-css does not run on native: TestHost has no layout, style or
 # animation clock ...; put it in (only ...) for the other hosts".
 # Setup: app, args, seed, initial-location, file, page (the path the web runner opens,
-# for a page of another server), hosts. `(hosts web desktop)` names the only runners
-# that run the spec; every other runner prints one line, `skip "NAME" only web desktop`,
+# for a page of another server), hosts. `(hosts web blitz)` names the only runners
+# that run the spec; every other runner prints one line, `skip "NAME" only web blitz`,
 # and passes. The full list is packages/spec/specs/every.scm.
 #
 # What Native.check cannot do:
@@ -85,11 +85,11 @@ expect {
 #   platforms/spec.
 # - Web: `zig build spec-web` runs tests/spec/web.roc, a roc-playwright program, against the
 #   CHECK web host.
-# - Desktop: `zig build spec-desktop`. By hand:
+# - Desktop: `zig build spec-blitz`. By hand:
 #     roc build --output=emit tests/spec/emit.roc
-#     ./emit --host desktop --driver --out lines specs/list.scm   # the step lines
+#     ./emit --host blitz --driver --out lines specs/list.scm   # the step lines
 #     roc build --opt=dev --replace-dep <the desktop URL of the header> \
-#       ROOT/platforms/desktop/spec.roc --output=list app.roc       # after boink gen .
+#       ROOT/platforms/blitz/spec.roc --output=list app.roc       # after boink gen .
 #     ./list --boink-spec lines/list.txt --boink-check            # the verdict lines
 #   spec.roc and targets/spec/ are the spec host, a test-only cargo build. The released
 #   desktop host has no --boink-spec.

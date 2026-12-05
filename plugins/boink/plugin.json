@@ -5,7 +5,7 @@
   "corpora": [
     {
       "name": "boink",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
       "description": "The Boink desktop platform (Blitz): native x86_64 Linux apps whose HTML/CSS views are boink-html View(Model) values built once, with one Model, Model -> Model handlers, .boink templates, Io tasks, windows, files, processes, timers, the clipboard and WebSockets.",
       "purpose": "native desktop apps with HTML/CSS views",
       "overview": "overview.md",
@@ -21,7 +21,8 @@
         {
           "extension": ".boink",
           "fence": "boink",
-          "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module", "compiles": true
+          "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
+          "compiles": true
         },
         {
           "extension": ".scm",
@@ -377,7 +378,7 @@
             "web",
             "chromium",
             "wasm",
-            "boink-signals",
+            "boink-web",
             "roc-playwright"
           ]
         },
@@ -455,20 +456,26 @@
     },
     {
       "name": "boink-core",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
       "description": "The boink core package: the View IR, Ctx, Io tasks, Lens and Lift, Remote, Motion, Template and TestHost, shared by every Boink platform.",
       "purpose": "Boink's view IR, effects and tasks"
     },
     {
       "name": "boink-html",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
       "description": "The boink-html package: Html (el, holes, handlers, each, show, focus, await, task, effect, load, subscriptions) and the Anim animation engine, over the core View.",
       "purpose": "HTML views for Boink apps"
     },
     {
-      "name": "boink-signals",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/signals-CV127ZocpaCoWPRxzzttb5XCwYFA4vUmTy6PoK7AA7yL.tar.zst",
-      "description": "The Boink web platform (boink-signals): the same Boink app contract in the browser, compiled to wasm32 and mounted by runtime.js.",
+      "name": "boink-widgets",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-widgets-5nSyM4dsEyyCA6zgWuSD5ygUcDnNLwEiV6aoGBFAceQP.tar.zst",
+      "description": "The boink-html-widgets package (apps import it as ui): the Ui module with controls over boink-html, such as select, dialog, menu, toasts, table, tree view, colour picker and slider, with keyboard access and ARIA roles, the same on the web and on Blitz.",
+      "purpose": "ready-made controls for Boink apps"
+    },
+    {
+      "name": "boink-web",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-web-EDqfmbW88TyuTZ2NfvvYMPDzKzw5dPfqDCcnLGf1Pm9k.tar.zst",
+      "description": "The Boink web platform (roc-boink-web): the same Boink app contract in the browser, compiled to wasm32 and mounted by runtime.js.",
       "purpose": "web apps in the browser, in wasm",
       "checks": [
         "verify-web"
@@ -476,7 +483,7 @@
     },
     {
       "name": "boink-spec",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/spec-41AbAfeNp45STaX5vfeqEhZE2L2QZJGhCZHSfubtsZ4x.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-spec-De8mm7pkof6uheJrF91evPLESwErTZYAg8JLwznX97AU.tar.zst",
       "description": "The boink-spec package: the .scm spec language for Boink apps (steps, locators, expect-calls, expect-law) and Native.check, which runs a spec against a view in an expect.",
       "purpose": "specs for Boink apps"
     }

@@ -4,16 +4,18 @@
 # (schemas are compiled into boink, so a new frontend needs its own build; that topic's
 # app.roc shows the three lines this script adds). scripts/gen-templates.sh uses it.
 #   plugins/boink/scripts/build-gauge-boink.sh     (from the roc-syntax-mcp root)
-#   BOINK_SRC  the Boink checkout (default ../roc-shpadoinkle)
+#   BOINK_SRC  the Boink checkout (default ../roc-boink)
 set -euo pipefail
 root=$(pwd)
-R=$(cd "${BOINK_SRC:-$root/../roc-shpadoinkle}" && pwd)
+R=$(cd "${BOINK_SRC:-$root/../roc-boink}" && pwd)
 G=$root/.tmp/boink-gauge
 P=$root/plugins/boink/templates/boink_frontend/gauge/boink.zon
-mkdir -p "$G/zig/boink" "$G/packages"/{core,dvui,html,macos,gauge}
+mkdir -p "$G/zig/boink" "$G/hostlib" "$G/packages"/{core,dvui,html,macos,gauge}
 rm -rf "$G/zig/boink/src"
 cp -r "$R/zig/boink/src" "$G/zig/boink/src"
 cp "$R/zig/boink/build.zig" "$G/zig/boink/build.zig"
+# boink imports the URL rules of the hosts (build.zig: the module `urls`).
+cp "$R/hostlib/urls.zig" "$G/hostlib/urls.zig"
 for p in core dvui html macos; do cp "$R/packages/$p/boink.zon" "$G/packages/$p/boink.zon"; done
 cp "$P" "$G/packages/gauge/boink.zon"
 python3 -I - "$G/zig/boink/build.zig" "$G/zig/boink/src/schema.zig" <<'PY'

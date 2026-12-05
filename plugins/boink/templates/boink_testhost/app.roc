@@ -1,7 +1,7 @@
 app [Model, init!, view, ops] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
 }
 
 # Unit tests of a template app with core.TestHost, plus the desktop's headless harness,
@@ -131,7 +131,7 @@ expect {
 # - `expect pixels FILE [TOL] [PERMILLE]` compares against a pixel golden. FILE is next to
 #   the script. `BOINK_BLESS=1 ./app --boink-ui look.txt` writes it. On a mismatch the
 #   step prints "FAIL list.png: 611 of 64000 pixels differ by more than 32 ..." and writes
-#   the actual image to .tmp/desktop/actual/list.png under the working directory.
+#   the actual image to .tmp/blitz/ui/actual/list.png under the working directory.
 # - A failed step prints a `FAIL ...` line, the script goes on, and the exit status is 1. A
 #   script needs no window or display, so it is the desktop's CI test.
 # - The `.scm` spec runner for the desktop (`--boink-spec`) is NOT in this host. It is a

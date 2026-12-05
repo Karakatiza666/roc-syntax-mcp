@@ -1,8 +1,8 @@
 ## L3: View.switch keeps a cached branch per key, where a template's {#key} remounts
 app [Model, init!, view] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/desktop-W2HZUgfuSAzzCheaR7EePWi71n5VeLtNbkbU631Chbu.tar.zst",
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/core-EdJmV8RtBJ6Rf7c29mESDitDXYiPWiX916wDTWEhUTM5.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/html-Cu236p2Trd3wDg6uabutK4eoWaWsbsmNhWCtczALzoNw.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
 }
 
 import html.Html exposing [attr, el, each, on_click, text, text_of]
@@ -15,8 +15,8 @@ import core.Ctx
 # for each new key. `View.switch` on a key its branch reads keeps a template for each
 # key it shows, and frees those no block uses past a few. Each row has a switch on
 # its own value: a lookup among as many cached branches as rows.
-# The desktop copy of examples/keys.roc (only the header differs; the web's test is
-# tests/e2e/keys_test.roc). tests/desktop/perf/keys.scm bumps the key thousands of times
+# The Blitz copy of examples/keys.roc (only the header differs; the web's test is
+# tests/e2e/keys_test.roc). tests/blitz/perf/keys.scm bumps the key thousands of times
 # (live templates, the engine's heap and the live Roc allocations stay flat) and shifts
 # the rows (entries looked at per lookup).
 Row : { i : U64, v : U64 }

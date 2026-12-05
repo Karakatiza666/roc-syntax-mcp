@@ -1,7 +1,7 @@
 ## A browser end-to-end test of a Boink web app with roc-playwright. The app under test is a
-## `.boink` template app built for the web platform, boink-signals: a counter whose markup
+## `.boink` template app built for the web platform, roc-boink-web: a counter whose markup
 ## has #decrement, #count and #increment in one root <div>. In this plugin it is
-## verify-web/counter_tpl/ (Counter.boink, and an app.roc that pins boink-signals, core and
+## verify-web/counter_tpl/ (Counter.boink, and an app.roc that pins roc-boink-web, core and
 ## html).
 ##
 ## The test is NOT a Boink app. It is a basic-cli program that drives Chromium through the
@@ -16,7 +16,7 @@
 ##        boink build --roc=roc --opt=speed --target=wasm32 --wasm-memory=0 \
 ##          --wasm-stack-size=1048576 --output=site/app.wasm app.roc
 ##      (or `boink gen .`, then the same flags to `roc build`).
-##   2. Put next to it the bundle's runtime.js (www/runtime.js inside the boink-signals
+##   2. Put next to it the bundle's runtime.js (www/runtime.js inside the roc-boink-web
 ##      bundle) and an index.html with <div id="app"></div> and a module script that does
 ##        import { mount } from './runtime.js';
 ##        window.app = await mount({ wasm: './app.wasm', root: document.getElementById('app'), flags: '', check: false });
@@ -86,7 +86,7 @@ main! = |_args| {
 	}?
 
 	# The render law (live DOM == static render of the model, `app.law`) needs the CHECK
-	# host (boink-signals-check, not in this plugin's bundles). On the release host:
+	# host (roc-boink-web-check, not in this plugin's bundles). On the release host:
 	#   check: false -> app.law is { checks: 0, fails: 0 }: nothing was checked.
 	#   check: true  -> every update FAILS the law with { want: "", got: "<div>..." }:
 	#                   the release host has no static render, so the failure is false.
