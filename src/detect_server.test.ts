@@ -712,7 +712,7 @@ test("a bundled package has an overview and a topic", async () => {
   assert.match(random, /This app does not pin it\. Add it to the app header/);
   assert.match(parser, /^# roc-parser\n/);
   assert.match(topic, /Parser\.lazy/);
-  assert.match(topic, /From roc-parser 6\.0\.0, a package this app does not pin\./);
+  assert.match(topic, /From roc-parser 7\.0\.0, a package this app does not pin\./);
   // Listed for attribution, and never as a scope.
   assert.match(scopesList, /^# Documented packages$/m);
   assert.match(scopesList, /roc-random\*\*: The roc-random package: pseudorandom integers.* Not pinned by this app\./);

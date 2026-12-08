@@ -1,4 +1,4 @@
-## Input too large to hold in memory, with lukewilliamboswell/roc-parser 6.0:
+## Input too large to hold in memory, with lukewilliamboswell/roc-parser 7.0:
 ## build a decoder (`CSV.decoder`, `CSV.typed_decoder`,
 ## `JsonValue.record_decoder`, `QIF.transaction_decoder`, `OFX.decoder`,
 ## `Xml.decoder`, `HTTP.Request.decoder`), feed it chunks of bytes with
@@ -11,10 +11,10 @@
 ## source does, and then the decoder checks that the document is complete.
 ##
 ## Full manual: decoders, completion, error policies and memory limits:
-## https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/streaming.adoc
+## https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/streaming.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.OsStr

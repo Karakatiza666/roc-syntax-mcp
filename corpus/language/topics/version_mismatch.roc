@@ -1,12 +1,14 @@
 # What to do when a platform release or a package release does not compile.
 #
 # Each release was built and tested with one Roc nightly. Another nightly can
-# reject it, and then the build fails in code that you did not write. Do the
+# reject it, and then the build fails in code that you did not write. Since
+# 0.1.0, roc-lang/roc also makes releases. A tag such as `0.1.0` is used like a
+# nightly everywhere below, and it is downloaded from roc-lang/roc. Do the
 # steps below in order, and do each step once. Do not try nightlies one by
 # one. The repo of each release records its nightly, so read it there.
 #
 # The table in step 2 was read for basic-webserver 0.22.0, basic-cli 0.28.1,
-# roc-parser 6.0.0 and http 1.0.0. The error in step 1 is basic-webserver
+# roc-parser 7.0.0 and http 1.0.0. The error in step 1 is basic-webserver
 # 0.17.0 on nightly-2026-10-09-258ab27.
 
 # ---------------------------------------------------------------------------
@@ -60,12 +62,16 @@
 #   2. `nightly-tag:` in the workflows, the input of roc-lang/setup-roc.
 #   3. The `roc:` entry in the headers of the examples. If they disagree, use
 #      the nightly that most examples pin.
-#   4. None of the above. The CI then installs the newest nightly, so use the
-#      newest nightly published before the release:
+#   4. The release notes, when they name the nightly it was built and tested
+#      with ("Built with"): `gh release view <tag> --repo <owner>/<repo>`.
+#   5. None of the above. The CI then installs the newest nightly, so use the
+#      newest nightly published before the release. Each nightly also has a
+#      `-safe` twin (a slower build with safety checks, the same language),
+#      which the query leaves out:
 #
 #        gh release view <tag> --repo <owner>/<repo> --json publishedAt --jq .publishedAt
 #        gh release list --repo roc-lang/nightlies --limit 1000 --json tagName,publishedAt \
-#          --jq '[.[] | select(.publishedAt < "<publishedAt>")] | max_by(.publishedAt) | .tagName'
+#          --jq '[.[] | select(.publishedAt < "<publishedAt>" and (.tagName | endswith("-safe") | not))] | max_by(.publishedAt) | .tagName'
 #
 #      This nightly is an estimate. If the release fails on it, go to step 5.
 #      Do not try the nightlies before and after it.
@@ -73,8 +79,8 @@
 #   Release                  Source           Nightly
 #   basic-webserver 0.22.0   .roc-version     nightly-2026-11-15-f25da45
 #   basic-cli 0.28.1         nightly-tag:     nightly-2026-11-13-03dce41
-#   roc-parser 6.0.0         none, rule 4     nightly-2026-11-23-b5c77fc
-#   http 1.0.0               none, rule 4     nightly-2026-July-05-c0cae66
+#   roc-parser 7.0.0         release notes    nightly-2026-11-25-d5a4f1e
+#   http 1.0.0               none, rule 5     nightly-2026-July-05-c0cae66
 #
 # Old tags spell the month (`nightly-2026-July-05-...`). Copy a tag exactly.
 
@@ -95,13 +101,16 @@
 #   gh release download <nightly> --repo roc-lang/nightlies --pattern 'roc_nightly-linux_x86_64-*'
 #   tar -xzf roc_nightly-linux_x86_64-*.tar.gz     # the binary is ./roc_nightly-*/roc
 #
-# Then pin the nightly in the app header, so that the code records the choice:
+# A release of roc-lang/roc: `gh release download 0.1.0 --repo roc-lang/roc
+# --pattern 'roc-linux_x86_64-*'`, and the binary is ./roc-linux_x86_64-0.1.0/roc.
 #
-#   app [main!] { pf: platform "<URL>", roc: "nightly-2026-10-24-f6c6cfb" }
+# Then pin the compiler in the app header, so that the code records the choice:
 #
-# Another compiler then warns "roc version mismatch" and names this nightly.
-# Run `roc fmt` only with the pinned compiler. A newer `roc fmt` rewrites the
-# pin to its own nightly.
+#   app [main!] { pf: platform "<URL>", roc: "0.1.0" }
+#
+# Another compiler then warns "roc version mismatch" and names this pin. Run
+# `roc fmt` only with the pinned compiler. A newer `roc fmt` rewrites a
+# nightly pin to its own nightly. It leaves a release pin as it is.
 
 # ---------------------------------------------------------------------------
 # 4. Choose the nightly

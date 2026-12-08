@@ -909,7 +909,7 @@ export function createServer(config: ServerConfig): McpServer {
       // Thus it stays short and points to the tools. It must name the trigger,
       // because otherwise a model that believes it knows Roc will never call a tool.
       instructions:
-        "Roc language reference for the Zig-based compiler in roc-lang/roc (2026 nightlies). " +
+        "Roc language reference for the Zig-based compiler in roc-lang/roc (Roc 0.1.0). " +
         "Before reading, writing, or reasoning about any Roc code, call `get_roc_syntax` once with no arguments. " +
         `It returns the whole language and its builtins as two compact pages (${pageCost(DEFAULT_OVERVIEW_PAGES)}), ` +
         "usually enough to finish the task without another call. " +

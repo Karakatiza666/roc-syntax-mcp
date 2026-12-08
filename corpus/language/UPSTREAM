@@ -4,14 +4,20 @@
 # Builtin.roc or langref/, so that the next refresh can diff against it.
 
 repo     https://github.com/roc-lang/roc
-commit   d5a4f1e9e128359a8d4d3caea40fe3ba7e6eb1e2
-date     2026-11-25
+# The release 0.1.0 (tagged 2026-11-30). Its tag and 0.1.0-RC2's name one commit,
+# on a release branch off main at 15177e9 (2026-11-21) with three fixes. The
+# previous pin, d5a4f1e (main, 2026-11-25), is not its ancestor: from it, only
+# langref/modules.md (no WebAssembly memory-size rules) and the List sort
+# internals in Builtin.roc differ.
+tag      0.1.0
+commit   ee835686f9eae076bee7422c26e7cf8deb20aa0e
+date     2026-11-30
 
 # The bundled nightly: the one that checks the language corpus, and every
 # program that names no nightly of its own. A platform or package corpus names
 # the nightly of its release on its own `compiler` line, and the gates check its
 # programs with that one (scripts/nightlies.mjs).
-compiler nightly-2026-11-25-d5a4f1e
+compiler 0.1.0
 
 examples/all_roc_syntax.roc  <- test/echo/all_syntax_test.roc
 Builtin.roc                  <- src/build/roc/Builtin.roc

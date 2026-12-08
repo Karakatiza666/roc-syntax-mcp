@@ -1,4 +1,4 @@
-## Markdown to your own output with lukewilliamboswell/roc-parser 6.0:
+## Markdown to your own output with lukewilliamboswell/roc-parser 7.0:
 ## `Markdown.parse_str(text, {})` gives a list of blocks, and two functions that
 ## call each other (one for `Markdown` blocks, one for `Markdown.Inline`) walk
 ## the tree to HTML, a table of contents or plain text. A leading `---` block is frontmatter,
@@ -11,12 +11,12 @@
 ## Full manual:
 ##
 ## - Blocks, inline content, reference links, frontmatter, walking the tree to
-##   produce output, and conformance limits: https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/markdown.adoc
+##   produce output, and conformance limits: https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/markdown.adoc
 ## - The YAML that frontmatter holds, decoded into a record or read as a tree:
-##   https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/yaml.adoc
+##   https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/yaml.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

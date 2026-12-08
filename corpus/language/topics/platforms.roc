@@ -85,9 +85,8 @@
 # `exports: []` exports none explicitly. Without the field, `roc build` fails
 # with "missing wasm exports". A wasm32 target also takes `import_memory`,
 # `minimum_memory`, `maximum_memory`, `initial_stack_size` and `global_base`
-# (the first address Roc may use). Memory sizes are bytes, whole 64 KiB pages,
-# up to 4 GiB. `initial_stack_size` is a multiple of 16. Any other value or
-# field, or one of these on another target, is "Invalid Target Configuration".
+# (the first address Roc may use). Memory sizes are bytes. Any other field, or
+# one of these on another target, is "Invalid Target Configuration".
 #
 # The platform decides what to build. App authors never pass artifact-kind
 # flags to `roc build`. Without `--target`, `roc build` uses the first

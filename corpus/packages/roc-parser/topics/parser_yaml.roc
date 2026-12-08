@@ -1,4 +1,4 @@
-## Read YAML configuration with lukewilliamboswell/roc-parser 6.0: decode a
+## Read YAML configuration with lukewilliamboswell/roc-parser 7.0: decode a
 ## document into your own record with `Yaml.decode_str(text, props)`, set other
 ## key spellings and reject unknown keys in its props, or explore a `Yaml` tree
 ## with `Yaml.parse_str`, `get_path` and `as_str`. `Yaml.tokenize_str` colors
@@ -12,10 +12,10 @@
 ##
 ## Full manual: decoding into a record, key spellings, the tree, frontmatter,
 ## how plain values are typed, multi-line text, lists, quoting, what is
-## rejected, and error locations: https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/yaml.adoc
+## rejected, and error locations: https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/yaml.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

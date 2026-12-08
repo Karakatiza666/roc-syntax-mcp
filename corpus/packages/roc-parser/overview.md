@@ -8,7 +8,7 @@ standard library's `Json` decodes JSON into records.
 ```roc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import parser.Parser
@@ -68,7 +68,7 @@ rows = CSV.decode_str("name,qty\nbolt,4\n", {})
 - A literal annotated `CSV.Decoded(Row)`, `JsonValue`, `Html.Fragment` and so
   on is checked during compilation.
 
-Full manual: https://github.com/lukewilliamboswell/roc-parser/tree/6.0.0/docs
+Full manual: https://github.com/lukewilliamboswell/roc-parser/tree/7.0.0/docs
 
 - Choose an approach: decode into your type, read a tree, combinators, or no
-  parser: https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/choosing-an-approach.adoc
+  parser: https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/choosing-an-approach.adoc

@@ -1,8 +1,8 @@
 {
  "format": 1,
  "releases": {
-  "7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9": {
-   "url": "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+  "AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh": {
+   "url": "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
    "snapshot": {
     "kind": "package",
     "exposes": [
@@ -15550,7 +15550,7 @@
         "fullName": "SourceBound",
         "signature": "{ entries : List(Entry), active : Box(Dict(Str, U64)), default_index : U64 }",
         "docs": "",
-        "line": 1718,
+        "line": 1731,
         "decl": ":",
         "head": "SourceBound"
        },
@@ -15562,7 +15562,7 @@
         "fullName": "StableAttributes",
         "signature": "{ attributes : List(XmlNsCore.SourceAttribute), seen : Set(Str) }",
         "docs": "",
-        "line": 1795,
+        "line": 1811,
         "decl": ":",
         "head": "StableAttributes"
        },
@@ -15574,7 +15574,7 @@
         "fullName": "NamespaceChunkState",
         "signature": "{ inner : XmlCore.NamespaceDecoder, scope : Scope, done : Bool }",
         "docs": "Transparent private state lets ownership move through the opaque shared decoder.",
-        "line": 1927,
+        "line": 1943,
         "decl": ":=",
         "head": "NamespaceChunkState"
        },
@@ -15586,7 +15586,7 @@
         "fullName": "NamespaceChunkState.metadata",
         "signature": "NamespaceChunkState -> XmlCore.Metadata",
         "docs": "",
-        "line": 1928
+        "line": 1944
        }
       ]
      },
@@ -15602,7 +15602,7 @@
         "fullName": "XmlNsTypes.Namespace",
         "signature": "[Uri(Str), NoNamespace]",
         "docs": "",
-        "line": 7,
+        "line": 5,
         "decl": ":",
         "head": "Namespace"
        },
@@ -15614,7 +15614,7 @@
         "fullName": "XmlNsTypes.Name",
         "signature": "ExpandedName",
         "docs": "",
-        "line": 8,
+        "line": 6,
         "decl": ":",
         "head": "Name"
        },
@@ -15626,7 +15626,7 @@
         "fullName": "XmlNsTypes.Binding",
         "signature": "{ prefix : [Prefix(Str), Default], namespace : Namespace }",
         "docs": "",
-        "line": 10,
+        "line": 8,
         "decl": ":",
         "head": "Binding"
        },
@@ -15638,7 +15638,7 @@
         "fullName": "XmlNsTypes.Attribute",
         "signature": "{ name : Name, value : Str }",
         "docs": "",
-        "line": 11,
+        "line": 9,
         "decl": ":",
         "head": "Attribute"
        },
@@ -15650,7 +15650,7 @@
         "fullName": "XmlNsTypes.Node",
         "signature": "[\n\t\tElement({ name : Name, bindings : List(Binding), attributes : List(Attribute), children : List(Node) }),\n\t\tText(Str),\n\t]",
         "docs": "",
-        "line": 13,
+        "line": 11,
         "decl": ":=",
         "head": "Node"
        },
@@ -15662,7 +15662,7 @@
         "fullName": "XmlNsTypes.Node.is_eq",
         "signature": "_",
         "docs": "Compare two nodes structurally.",
-        "line": 19
+        "line": 17
        },
        {
         "kind": "value",
@@ -15672,7 +15672,7 @@
         "fullName": "XmlNsTypes.Node.to_hash",
         "signature": "_",
         "docs": "Hash a node, so nodes can be `Dict` keys and `Set` members.",
-        "line": 22
+        "line": 20
        },
        {
         "kind": "value",
@@ -15682,7 +15682,7 @@
         "fullName": "XmlNsTypes.Node.name",
         "signature": "Node -> Try(Name, [NotAnElement])",
         "docs": "The resolved name of an element, or `Err(NotAnElement)` for text.",
-        "line": 25
+        "line": 23
        },
        {
         "kind": "value",
@@ -15692,7 +15692,7 @@
         "fullName": "XmlNsTypes.Node.attribute",
         "signature": "Node, Namespace, Str -> Try(Str, [Missing])",
         "docs": "The value of the element's attribute with this namespace and local\nname, or `Err(Missing)` when there is none or the node is text.\n\n```roc\nexpect {\n    root = Xml.Namespaced.parse_str(\"<a xmlns:x='urn:x' x:id='1' id='2'/>\", {})?.root\n    root.attribute(Uri(\"urn:x\"), \"id\") == Ok(\"1\") and root.attribute(NoNamespace, \"id\") == Ok(\"2\")\n}\n```",
-        "line": 42
+        "line": 40
        },
        {
         "kind": "value",
@@ -15702,7 +15702,7 @@
         "fullName": "XmlNsTypes.Node.children_named",
         "signature": "Node, Namespace, Str -> List(Node)",
         "docs": "The element's direct child elements with this namespace and local\nname, in document order. Empty for a text node.",
-        "line": 57
+        "line": 55
        },
        {
         "kind": "value",
@@ -15712,7 +15712,7 @@
         "fullName": "XmlNsTypes.Node.text",
         "signature": "Node -> Str",
         "docs": "All character data in the node and its descendants, concatenated in\ndocument order.",
-        "line": 76
+        "line": 74
        }
       ]
      },
@@ -15746,7 +15746,7 @@
         "fullName": "XmlTypes.Attribute",
         "signature": "{ name : Str, value : Str }",
         "docs": "",
-        "line": 6,
+        "line": 4,
         "decl": ":",
         "head": "Attribute"
        },
@@ -15758,7 +15758,7 @@
         "fullName": "XmlTypes.Node",
         "signature": "[\n\t\tElement({ name : Str, attributes : List(XmlTypes.Attribute), children : List(Node) }),\n\t\tText(Str),\n\t]",
         "docs": "",
-        "line": 8,
+        "line": 6,
         "decl": ":=",
         "head": "Node"
        },
@@ -15770,7 +15770,7 @@
         "fullName": "XmlTypes.Node.is_eq",
         "signature": "_",
         "docs": "Compare two XML nodes structurally.",
-        "line": 14
+        "line": 12
        },
        {
         "kind": "value",
@@ -15780,7 +15780,7 @@
         "fullName": "XmlTypes.Node.to_hash",
         "signature": "_",
         "docs": "Hash an XML node, so nodes can be `Dict` keys and `Set` members.",
-        "line": 17
+        "line": 15
        },
        {
         "kind": "value",
@@ -15790,7 +15790,7 @@
         "fullName": "XmlTypes.Node.name",
         "signature": "Node -> Try(Str, [NotAnElement])",
         "docs": "The name of an element, or `Err(NotAnElement)` for a text node.\n\n```roc\nexpect Xml.parse_str(\"<svg:rect/>\", {}).map_ok(|xml| xml.root.name()) == Ok(Ok(\"svg:rect\"))\n```",
-        "line": 24
+        "line": 22
        },
        {
         "kind": "value",
@@ -15800,7 +15800,7 @@
         "fullName": "XmlTypes.Node.attribute",
         "signature": "Node, Str -> Try(Str, [Missing])",
         "docs": "The value of the element's attribute with this exact name, or\n`Err(Missing)` when there is none or the node is text.\n\n```roc\nexpect {\n    root = Xml.parse_str(\"<a href='/x'/>\", {})?.root\n    root.attribute(\"href\") == Ok(\"/x\") and root.attribute(\"title\") == Err(Missing)\n}\n```",
-        "line": 41
+        "line": 39
        },
        {
         "kind": "value",
@@ -15810,7 +15810,7 @@
         "fullName": "XmlTypes.Node.children_named",
         "signature": "Node, Str -> List(Node)",
         "docs": "The element's direct child elements with this exact name, in\ndocument order. Empty for a text node.\n\n```roc\nexpect {\n    root = Xml.parse_str(\"<list><item>1</item><other/><item>2</item></list>\", {})?.root\n    root.children_named(\"item\").map(|item| item.text()) == [\"1\", \"2\"]\n}\n```",
-        "line": 63
+        "line": 61
        },
        {
         "kind": "value",
@@ -15820,7 +15820,7 @@
         "fullName": "XmlTypes.Node.text",
         "signature": "Node -> Str",
         "docs": "All character data in the node and its descendants, concatenated in\ndocument order (like the DOM's `textContent`).\n\n```roc\nexpect Xml.parse_str(\"<p>Hello, <b>world</b>!</p>\", {}).map_ok(|xml| xml.root.text()) == Ok(\"Hello, world!\")\n```",
-        "line": 86
+        "line": 84
        }
       ]
      },

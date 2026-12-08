@@ -612,7 +612,7 @@ test("every platform name an overview mentions resolves", () => {
 test("every bundled package overview resolves, compiles and stays short", () => {
   const packages = PACKAGE_DOCS.filter((d) => d.bundled);
   assert.deepEqual(packages.map((d) => d.name), ["roc-parser", "roc-random"]);
-  // Nested module names too: roc-parser 6.0.0 writes `Parser.Utf8.digits`.
+  // Nested module names too: roc-parser 7.0.0 writes `Parser.Utf8.digits`.
   const pattern = /\b[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*\.[a-z_][a-z_0-9]*!?/g;
   for (const def of packages) {
     const scope = def.name;
@@ -759,7 +759,7 @@ test("every checked-in scope is built from a manifest on disk", () => {
   ]);
   // A package is documented, never a scope.
   assert.deepEqual(PACKAGE_DOCS.map((d) => [d.name, d.id, d.version]), [
-    ["roc-parser", "lukewilliamboswell/roc-parser", "6.0.0"],
+    ["roc-parser", "lukewilliamboswell/roc-parser", "7.0.0"],
     ["roc-random", "kili-ilo/roc-random", "0.9.3"],
   ]);
   // The packages this server vendors, read from their own manifests.
@@ -769,8 +769,8 @@ test("every checked-in scope is built from a manifest on disk", () => {
     { id: "roc-lang/http", version: "1.0.0", release: HTTP_URL, from: "roc-syntax-mcp", tier: 3 },
     {
       id: "lukewilliamboswell/roc-parser",
-      version: "6.0.0",
-      release: gh("lukewilliamboswell/roc-parser", "6.0.0", "7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9"),
+      version: "7.0.0",
+      release: gh("lukewilliamboswell/roc-parser", "7.0.0", "AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh"),
       from: "roc-syntax-mcp",
       tier: 3,
     },

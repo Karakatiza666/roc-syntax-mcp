@@ -1,4 +1,4 @@
-## Read an XML document with lukewilliamboswell/roc-parser 6.0:
+## Read an XML document with lukewilliamboswell/roc-parser 7.0:
 ## `Xml.parse_str(text, props)` gives a tree, the `Xml.Node` helpers
 ## `children_named`, `attribute` and `text` find data in it, and a `match` on
 ## `Element` and `Text` does the rest. `Xml.Namespaced` resolves namespaces,
@@ -13,10 +13,10 @@
 ##
 ## Full manual: parsing and finding elements, what the tree contains,
 ## namespaces, the pull reader, limits, error reports, and what is not
-## supported: https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/xml.adoc
+## supported: https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/xml.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

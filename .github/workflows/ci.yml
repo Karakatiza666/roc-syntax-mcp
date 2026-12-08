@@ -115,7 +115,7 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # corpus/language/UPSTREAM pins the nightly on PATH. A program that pins
+      # corpus/language/UPSTREAM pins the compiler on PATH. A program that pins
       # another nightly, directly or through its platform release, is checked
       # with that nightly.
       - name: Read the pinned nightlies

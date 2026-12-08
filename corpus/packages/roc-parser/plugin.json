@@ -2,7 +2,7 @@
   "schema": 1,
   "corpora": [
     {
-      "release": "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+      "release": "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
       "description": "The roc-parser package: parser combinators, and parsers for CSV, YAML, JSON, XML, HTML, SVG, MathML, Markdown, AsciiDoc, Roc source, HTTP/1.1, QIF and OFX that decode into your own types, read input in chunks, or check a literal during compilation.",
       "purpose": "parsing text formats, on any platform",
       "overview": "overview.md",

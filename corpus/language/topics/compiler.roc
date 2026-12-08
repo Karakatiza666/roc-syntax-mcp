@@ -4,8 +4,8 @@
 # exist here.
 #
 # Measured on nightly-2026-10-31-f7bef6b, with basic-cli 0.26.0. The help of
-# every command is the same in nightly-2026-11-25-d5a4f1e, except for the
-# `--specialize` default below and the wasm sizes in `roc build --help`.
+# every command is the same in Roc 0.1.0, except for the `--specialize`
+# default below and the wasm sizes in `roc build --help`.
 
 # ---------------------------------------------------------------------------
 # The loop: check, test, run, build
@@ -126,10 +126,10 @@ expect [1, 2, 3].len() == 3
 # Any app, package or platform header can pin the compiler with the reserved
 # `roc` entry:
 #
-#   app [main!] { pf: platform "../basic-cli/main.roc", roc: "nightly-2026-10-12-2664a27" }
+#   app [main!] { pf: platform "../basic-cli/main.roc", roc: "0.1.0" }
 #
-# The value is a string that `roc version` prints: a nightly tag or a release
-# such as "0.1.0". Any other value is "invalid roc version", and so is a
+# The value is a string that `roc version` prints: a release such as "0.1.0"
+# or a nightly tag such as "nightly-2026-11-25-d5a4f1e". Any other value is "invalid roc version", and so is a
 # package called `roc`. A pin that names another compiler gives the warning
 # "roc version mismatch" (exit 2) and the build continues.
 #

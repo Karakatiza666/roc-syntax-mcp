@@ -2,33 +2,36 @@
 # relative to this directory.
 
 repo     https://github.com/lukewilliamboswell/roc-parser
-tag      6.0.0
-commit   4dd56b4
-tarball  7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst
+tag      7.0.0
+commit   23e44a4
+tarball  AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst
 # The nightly the gates run the topics with: the one of basic-cli 0.28.1, which
-# they pin. The release record ("Built with" in the GitHub release notes) says
-# 6.0.0 was built and tested with nightly-2026-11-23-b5c77fc. The repo at the
-# tag pins no nightly (its CI takes the newest), and rule 4 of the
-# version_mismatch topic gives the same b5c77fc. Every program here also checks
-# on the nightly below and on nightly-2026-11-25-d5a4f1e. nightly-2026-11-07-ad3a5d2
-# rejects the package.
+# they pin. The release record ("Built with" in the GitHub release notes, rule 4
+# of the version_mismatch topic) says 7.0.0 was built and tested with
+# nightly-2026-11-25-d5a4f1e, as its Blueprint.lock does. The repo at the tag
+# has no .roc-version. Every program here also checks on the nightly below and
+# on Roc 0.1.0.
 compiler nightly-2026-11-13-03dce41
 depends  roc-lang/unicode 4.3.3 (AJfFMmhvmbgn7THAF1E1sofC3dZaVWPFmVV7GH8Bc7k7), used by Markdown
 
 index.json <- the tarball root, parsed by `npm run build:index` from the
               compiler's package cache. No source is vendored
-examples/  <- the release's examples archive, roc-parser-examples-6.0.0.zip,
-              unchanged except that the zip's spec.json and README.md are not
-              bundled. It already pins basic-cli 0.28.1 and roc-parser 6.0.0 by
-              URL, so it needs no patch. assets/ holds the files that
-              compile-time-parsing.roc imports
+examples/  <- examples/ of the repo at tag 7.0.0, unchanged except that each
+              pins roc-parser 7.0.0 by URL where upstream has
+              "../package/main.roc". The release has no examples archive. They
+              equal the 6.0.0 archive's examples, apart from that pin. assets/
+              holds the files that compile-time-parsing.roc imports
 topics/    <- ours, compiled by check:platforms. Each ends its header comment
-              with links to the manual pages at tag 6.0.0. The manual itself is
+              with links to the manual pages at tag 7.0.0. The manual itself is
               not bundled. One topic per module family: the 3.0.0 topics kept
               their names, parser_markup (Html, Svg, MathML, Markup) and
               parser_streaming (decoders and encoders, QIF, OFX) are new in 6.0.0
 verify/    <- ours: every snippet on overview.md, in one app
 overview.md <- ours: the page get_roc_syntax(topic: "roc-parser") returns
+
+# 6.0.0 -> 7.0.0: the same API. index.json differs only in the line numbers of
+# its items (1530 items, signatures and docs equal). The major bump is because
+# Roc's compatibility checker could not read part of the 6.0.0 API.
 
 # Mapping notes, 3.0.0 -> 6.0.0 (the APIs the topics teach):
 #   Utf8, Literal              -> Parser.Utf8, Parser.Quotation (not modules of

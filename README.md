@@ -160,7 +160,7 @@ Your AI harness keeps its entry for the server. In Claude Code, run
 | `roc_check` | Runs `roc check` over a code string or a path. It wraps code that has no header in a verified app for the platform in scope, and it reports line numbers in your own source |
 | `roc_fmt` | Runs `roc fmt` the same way, and returns the canonical formatting. A path is read, never written |
 
-`roc_check` and `roc_fmt` need the Roc compiler, a 2026 nightly. See
+`roc_check` and `roc_fmt` need the Roc compiler, Roc 0.1.0 or a 2026 nightly. See
 [The Roc compiler](#the-roc-compiler). Every other tool reads bundled files and
 works offline. The only exception is the first call in a workspace, which can
 download a release that the app header pins. All tools are read-only, so a
@@ -179,8 +179,8 @@ The server looks for the compiler again on every call, in this order:
 
 | Command | Does |
 |---|---|
-| `roc-syntax-mcp roc` | Shows which compiler the server runs, where that choice came from, and the nightly the server was checked against |
-| `roc-syntax-mcp roc install [nightly]` | Downloads a nightly from `roc-lang/nightlies` into the server's own folder, checks its sha256 against the release, and records it. Defaults to the nightly the server was checked against. About 70 MB |
+| `roc-syntax-mcp roc` | Shows which compiler the server runs, where that choice came from, and the compiler the server was checked against (Roc 0.1.0) |
+| `roc-syntax-mcp roc install [tag]` | Downloads a release from `roc-lang/roc` (such as `0.1.0`) or a nightly from `roc-lang/nightlies` into the server's own folder, checks its sha256 against the release, and records it. Defaults to the compiler the server was checked against, Roc 0.1.0. About 70 MB |
 | `roc-syntax-mcp roc use <path>` | Records a compiler you already have |
 
 A running server uses the compiler that these commands record from its next

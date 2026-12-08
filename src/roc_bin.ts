@@ -23,7 +23,7 @@ const NIGHTLIES = "roc-lang/nightlies";
 const RELEASES = "roc-lang/roc";
 const EXE = process.platform === "win32" ? "roc.exe" : "roc";
 
-/** The nightly every bundled corpus was checked against, from `corpus/language/UPSTREAM`. */
+/** The compiler (a nightly or a roc-lang/roc release) every bundled corpus was checked against, from `corpus/language/UPSTREAM`. */
 export function bundledNightly(): string {
   const upstream = fs.readFileSync(path.join(ROOT, "corpus", "language", "UPSTREAM"), "utf-8");
   return upstream.match(/^compiler\s+(\S+)/m)?.[1] ?? "";
@@ -83,7 +83,7 @@ export function rocMissing(
   const where =
     choice.source === "PATH" ? "`roc` is not on the PATH this server started with" : `${choice.command} (from ${choice.source}) does not run`;
   return (
-    `No Roc compiler: ${where}. To install the nightly this server was checked against, ` +
+    `No Roc compiler: ${where}. To install the compiler this server was checked against, ` +
     `run \`${selfCommand()} roc install\` in a shell. It downloads about 70 MB, so allow it a few minutes. ` +
     `To use a compiler you already have, ` +
     `run \`${selfCommand()} roc use /path/to/roc\`. Either one takes effect on the next call, ` +
@@ -230,12 +230,12 @@ export async function installRoc(
   }
 }
 
-const USAGE = `usage: roc-syntax-mcp roc [install [nightly] | use <path>]
+const USAGE = `usage: roc-syntax-mcp roc [install [tag] | use <path>]
 
   roc                 show which compiler the server runs, and where that choice came from
-  install [nightly]   download a nightly from ${NIGHTLIES} and use it. Defaults to the one
-                      this server was checked against, such as nightly-2026-11-25-d5a4f1e.
-                      A release tag of ${RELEASES}, such as 0.1.0-RC2, installs that release
+  install [tag]       download a release of ${RELEASES}, such as 0.1.0, or a nightly from
+                      ${NIGHTLIES}, and use it. Defaults to the one this server was
+                      checked against, ${bundledNightly()}
   use <path>          use a compiler you already have
 
 The server looks again on every call, so neither needs a restart. --roc=<path> and
@@ -251,7 +251,7 @@ export async function main(args: readonly string[], env = process.env): Promise<
     const choice = findRoc([], env);
     const version = rocVersion(choice.command);
     console.log(`${choice.command} (from ${choice.source}): ${version ?? "does not run"}`);
-    console.log(`bundled nightly: ${bundledNightly()}`);
+    console.log(`bundled compiler: ${bundledNightly()}`);
     return version ? 0 : 1;
   }
   let result: { ok: boolean; message: string };

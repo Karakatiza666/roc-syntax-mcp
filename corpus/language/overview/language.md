@@ -2,7 +2,7 @@
 
 Pure functional, ML family, eager, fully inferred. No `null`, no exceptions, no
 GC (reference counted). Effects come only from the platform that an app runs on.
-This is the Zig-based compiler (2026 nightlies), not pre-2025 Roc: `Try`
+This is the Zig-based compiler (Roc 0.1.0), not pre-2025 Roc: `Try`
 replaced `Result`, and `value.method()` static dispatch is the normal style.
 
 ## Naming and layout

@@ -1,5 +1,5 @@
 ## HTML, SVG and MathML as checked Roc values with lukewilliamboswell/roc-parser
-## 6.0: `Html.parse_str` and `parse_fragment` for runtime markup, a literal
+## 7.0: `Html.parse_str` and `parse_fragment` for runtime markup, a literal
 ## annotated `Html.Fragment` or `Svg.Fragment` checked while the program
 ## compiles, `Svg.Template(Str)` for a fixed template with `${...}` holes, and
 ## the shared `Markup.Tree` to walk the result.
@@ -14,12 +14,12 @@
 ##
 ## - Documents and fragments, HTML against XML syntax, template holes,
 ##   validation, error handling, and the source tree:
-##   https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/markup.adoc
+##   https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/markup.adoc
 ## - Computed element and attribute names, and their vocabulary queries:
-##   https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/dom-names.adoc
+##   https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/dom-names.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

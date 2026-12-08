@@ -1,5 +1,5 @@
 ## Raw HTTP/1.1 messages, parsed from bytes with the `HTTP` module of
-## lukewilliamboswell/roc-parser 6.0: one request or response, a pipeline of
+## lukewilliamboswell/roc-parser 7.0: one request or response, a pipeline of
 ## requests, header lookup, chunked bodies, and the messages it rejects.
 ##
 ## This module only parses bytes, from a socket or a capture file. It is not
@@ -14,10 +14,10 @@
 ## Full manual: requests, header fields, responses, how the body is found,
 ## chunked bodies, pipelined messages, use inside a larger grammar, rejected
 ## messages and request smuggling, and what is out of scope:
-## https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/http.adoc
+## https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/http.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

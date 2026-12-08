@@ -39,7 +39,8 @@ const PROVENANCE = [
 // The lines can differ. A platform that has no release for the bundled nightly
 // keeps the nightly of its own release, so a refresh does not fail on it.
 test("the language and every platform name the nightly that checks them", () => {
-  const nightly = /^nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]{7}$/;
+  // A nightly, or a release of roc-lang/roc by its tag (the language is on 0.1.0).
+  const nightly = /^(?:nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]{7}|\d+\.\d+\.\d+(?:[-_][\w.]+)?)$/;
   assert.match(field(read(PROVENANCE[0]), "compiler") ?? "", nightly, `${PROVENANCE[0]} records no compiler`);
   for (const scope of PLATFORM_SCOPES) {
     const file = `corpus/platforms/${scope}/UPSTREAM`;

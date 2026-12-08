@@ -1,4 +1,4 @@
-## CSV text into your own Roc types with lukewilliamboswell/roc-parser 6.0:
+## CSV text into your own Roc types with lukewilliamboswell/roc-parser 7.0:
 ## `CSV.decode_str(text, props)` into records chosen by the annotation, the
 ## `header` prop for loose header spelling or no header, `CSV.parse_str` and
 ## `split_header` for raw fields, and `CSV.rows_parser` for a hand-built row.
@@ -15,10 +15,10 @@
 ##
 ## Full manual: rows into records, optional columns, files without a header,
 ## raw fields, hand-built row parsers, error reports, and which files are
-## accepted: https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/csv.adoc
+## accepted: https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/csv.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

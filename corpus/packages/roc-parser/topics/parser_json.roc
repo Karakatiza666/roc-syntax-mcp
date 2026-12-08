@@ -1,5 +1,5 @@
 ## Read and write JSON of any shape with the `JsonValue` module of
-## lukewilliamboswell/roc-parser 6.0: `JsonValue.parse_str(text, props)` into a
+## lukewilliamboswell/roc-parser 7.0: `JsonValue.parse_str(text, props)` into a
 ## lossless value, `get`, `at` and `get_path` to walk it, props to choose how
 ## strict to be, and `value.encode(props)` to write it back as bytes.
 ##
@@ -16,10 +16,10 @@
 ##
 ## Full manual: walking a value, error positions, numbers, repeated keys, every
 ## option, writing, compile-time checks, and use inside a larger grammar:
-## https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/json.adoc
+## https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/json.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

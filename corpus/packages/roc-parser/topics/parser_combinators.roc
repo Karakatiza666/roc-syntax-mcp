@@ -1,4 +1,4 @@
-## A parser for your own text format, from lukewilliamboswell/roc-parser 6.0:
+## A parser for your own text format, from lukewilliamboswell/roc-parser 7.0:
 ## combinators, for when no module parses the format. The formats this package
 ## ships are in parser_csv, parser_yaml, parser_json, parser_xml, parser_markup,
 ## parser_markdown, parser_asciidoc, parser_roc_syntax and parser_http.
@@ -8,17 +8,17 @@
 ## Full manual:
 ##
 ## - A first parser, step by step, from one key to every line with errors:
-##   https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/combinator-primer.adoc
+##   https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/combinator-primer.adoc
 ## - Every combinator by task: running, sequencing, alternatives, repetition,
 ##   recursion, bytes against characters, and input that is not text:
-##   https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/combinators.adoc
+##   https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/combinators.adoc
 ## - A format of your own, from the result types to a tested parser:
-##   https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/custom-format.adoc
+##   https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/custom-format.adoc
 ## - Locations, logical paths and problem tags of every format:
-##   https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/errors.adoc
+##   https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/errors.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout

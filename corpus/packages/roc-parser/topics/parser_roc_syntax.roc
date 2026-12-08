@@ -1,5 +1,5 @@
 ## Roc source as tokens, a syntax tree and diagnostics, with the `RocSyntax`
-## module of lukewilliamboswell/roc-parser 6.0: `RocSyntax.parse_str(text,
+## module of lukewilliamboswell/roc-parser 7.0: `RocSyntax.parse_str(text,
 ## props)`, `tokenize_str` and `highlight_category` for a highlighter,
 ## `mode: Expression` for one expression, and `validate` to check a file during
 ## compilation.
@@ -12,10 +12,10 @@
 ##
 ## Full manual: tokens, byte spans, trees, highlighting, lint rules, and how the
 ## parser is checked against the compiler:
-## https://github.com/lukewilliamboswell/roc-parser/blob/6.0.0/docs/roc-syntax.adoc
+## https://github.com/lukewilliamboswell/roc-parser/blob/7.0.0/docs/roc-syntax.adoc
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/6.0.0/7j67bdgEMRsua6VnhcYASXRymN5pYgUC9qV4bHFupbf9.tar.zst",
+	parser: "https://github.com/lukewilliamboswell/roc-parser/releases/download/7.0.0/AQYo9jyEyvvZDqbburZzjF2v1H2Ei1PSsipXYeQypWyh.tar.zst",
 }
 
 import pf.Stdout
