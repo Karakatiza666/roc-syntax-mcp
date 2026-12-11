@@ -19,9 +19,9 @@ lasts = ["Hopper", "Knuth", "Liskov", "Lovelace", "Hamilton", "Shannon", "Turing
 # every 10 rows. So a first name or a last name matches 1 contact in 10.
 contact : U64 -> Contact
 contact = |i| {
-	first = firsts.get(i % 10) ?? ""
-	last = lasts.get((i // 10) % 10) ?? ""
-	{ id: i + 1, name: "${first} ${last}", email: "${first}.${last}${i.to_str()}@example.com", note: "" }
+  first = firsts.get(i % 10) ?? ""
+  last = lasts.get((i // 10) % 10) ?? ""
+  { id: i + 1, name: "${first} ${last}", email: "${first}.${last}${i.to_str()}@example.com", note: "" }
 }
 
 # The search: a name or an e-mail address that contains the query (case sensitive).
@@ -39,8 +39,8 @@ renamed = |cs, id, name| cs.map(|c| if c.id == id { ..c, name } else c)
 <script module lang="roc">
 init! : Str, Ctx(Model) => Model
 init! = |flags, _ctx| {
-	n = U64.from_str(flags) ?? 10000
-	{ contacts: (0.U64..<n).iter().map(contact).collect(), query: "", sel: 0, win: Html.list_window(24, 240) }
+  n = U64.from_str(flags) ?? 10000
+  { contacts: (0.U64..<n).iter().map(contact).collect(), query: "", sel: 0, win: Html.list_window(24, 240) }
 }
 </script>
 
@@ -49,27 +49,27 @@ init! = |flags, _ctx| {
      spacer holes run again; a scroll writes only `win`. A click selects a row (`sel`, an
      outer field that the rows read). Tests: tests/e2e/contacts_tpl_test.roc. -->
 <main>
-	<input id="search" placeholder="Search" bind:value={query} />
-	<p id="status">{contacts.keep_if(|c| matches(query, c)).len()} of {contacts.len()} contacts</p>
-	<div id="list" style="height: 240px; overflow-y: auto">
-		{#each contacts.keep_if(|c| matches(query, c)) as c (c.id) window={win}}
-			<div id="c{c.id}" class="row" class:selected={c.id == sel} style="height: 24px; box-sizing: border-box" onclick={|_| sel = c.id}>
-				<span class="name">{c.name}</span>
-				<input class="note" bind:value={c.note} />
-			</div>
-		{:else}
-			<p class="none">No contacts</p>
-		{/each}
-	</div>
-	<section id="detail">
-		{#if sel == 0}
-			<p class="none">No contact selected</p>
-		{:else}
-			<div class="card">
-				<h2 id="detail-name">{pick(contacts, sel).name}</h2>
-				<p id="detail-email">{pick(contacts, sel).email}</p>
-				<input id="rename" value={pick(contacts, sel).name} oninput={|e| contacts = renamed(contacts, sel, e)} />
-			</div>
-		{/if}
-	</section>
+  <input id="search" placeholder="Search" bind:value={query} />
+  <p id="status">{contacts.keep_if(|c| matches(query, c)).len()} of {contacts.len()} contacts</p>
+  <div id="list" style="height: 240px; overflow-y: auto">
+    {#each contacts.keep_if(|c| matches(query, c)) as c (c.id) window={win}}
+      <div id="c{c.id}" class="row" class:selected={c.id == sel} style="height: 24px; box-sizing: border-box" onclick={|_| sel = c.id}>
+        <span class="name">{c.name}</span>
+        <input class="note" bind:value={c.note} />
+      </div>
+    {:else}
+      <p class="none">No contacts</p>
+    {/each}
+  </div>
+  <section id="detail">
+    {#if sel == 0}
+      <p class="none">No contact selected</p>
+    {:else}
+      <div class="card">
+        <h2 id="detail-name">{pick(contacts, sel).name}</h2>
+        <p id="detail-email">{pick(contacts, sel).email}</p>
+        <input id="rename" value={pick(contacts, sel).name} oninput={|e| contacts = renamed(contacts, sel, e)} />
+      </div>
+    {/if}
+  </section>
 </main>

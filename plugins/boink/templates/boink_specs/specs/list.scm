@@ -19,10 +19,10 @@
     (expect-text (css "li" :nth 1) "eggs")
     ; (expect-calls N) counts the hole and key calls of the last step, and (expect-writes N)
     ; counts its DOM writes. Native.check runs the template's `view`, which carries no
-    ; read sets, so it calls every hole: 9 here, although Note writes only `note`. The
-    ; plain desktop runner also counts 9. On the ops flavor of the desktop spec host the
-    ; click calls 1 hole, and the spec fails: "fail 10 expect-calls 9 # 27:5: got 1".
-    ; Expect-calls counts belong to one flavor.
+    ; read sets, so it calls every hole: 9 here, although Note writes only `note`. This
+    ; app's `main` has no `ops`, so the desktop runner lowers `view` and counts 9 too. Put
+    ; `ops` in `main` and the desktop calls 1 hole there, and the spec fails: "fail 10
+    ; expect-calls 9 # 27:5: got 1". Expect-calls counts belong to one build of the app.
     (click (role button :name "Note"))
     (expect-calls 9)
     (expect-writes 1)

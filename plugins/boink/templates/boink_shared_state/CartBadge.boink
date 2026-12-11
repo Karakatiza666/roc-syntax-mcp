@@ -1,0 +1,20 @@
+<script lang="roc" component>
+import Cart
+
+# A template component sees only what its use gives it. `Binds` are places of the parent's
+# model it reads and writes (`bind:cart={shared.cart}`); `Props` are read-only values.
+# It has no `Model`, no `model` and no `shared`:
+#   `{shared.currency}` here is NOT IN SCOPE ("Nothing is named `shared` here").
+#   `{Cart.count(model)}` here is COMPONENT ("`model` in a component: a component has no
+#   model. Read and write its bindable props by name (`cart`)").
+# So a component shares state by binding the shared field it needs; two uses that bind the
+# same path read and write one value.
+Binds : { cart : Cart.State }
+
+Props : { label : Str }
+</script>
+
+<span class="badge">
+  {label}: {cart.count}
+  <button class="empty" onclick={|_| cart = Cart.init}>empty</button>
+</span>

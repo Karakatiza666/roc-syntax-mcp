@@ -48,17 +48,17 @@ Model : { path : Str, text : Str, status : Str, seconds : U64, words : Str, tick
 ## its watch. `File.watch!` gives the changes themselves; `follow_text!` gives the text.
 follow! : Str, Io({}), Writer(Str) => Try({}, _)
 follow! = |path, io, text| {
-	if path == "" {
-		return Ok({})
-	}
-	File.follow_text!(
-		io,
-		path,
-		|t, _c| {
-			text.write!(|_| t)
-			Ok({})
-		},
-	)
+  if path == "" {
+    return Ok({})
+  }
+  File.follow_text!(
+    io,
+    path,
+    |t, _c| {
+      text.write!(|_| t)
+      Ok({})
+    },
+  )
 }
 
 ## `write_text!` is atomic: a temporary file next to the target, synced, then renamed over it.
@@ -66,18 +66,18 @@ follow! = |path, io, text| {
 ## strings: `~` is NOT expanded, so build a home path from `Desktop.env!(io, "HOME")`.
 save! : Str, Str, Io({}), Writer(Str) => Try({}, _)
 save! = |path, text, io, status| {
-	target =
-		if path == "" {
-			# `data_dir!` is `$XDG_DATA_HOME/<app>` (default `~/.local/share/<app>`), created if
-			# missing; `<app>` is the executable's name, or `BOINK_APP_NAME`.
-			dir = File.data_dir!(io)?
-			"${dir}/scratch.txt"
-		} else {
-			path
-		}
-	File.write_text!(io, target, text)?
-	status.write!(|_| "saved")
-	Ok({})
+  target =
+    if path == "" {
+      # `data_dir!` is `$XDG_DATA_HOME/<app>` (default `~/.local/share/<app>`), created if
+      # missing; `<app>` is the executable's name, or `BOINK_APP_NAME`.
+      dir = File.data_dir!(io)?
+      "${dir}/scratch.txt"
+    } else {
+      path
+    }
+  File.write_text!(io, target, text)?
+  status.write!(|_| "saved")
+  Ok({})
 }
 
 ## The system's file chooser. `Dismissed` is not an error. `ctx.at(opened: (path, status))` is
@@ -85,12 +85,12 @@ save! = |path, text, io, status| {
 ## named group arrives in a record (`{ opened }`); only ONE unnamed path gives the bare writer.
 open! : Io({}), { opened : Writer({ path : Str, status : Str }) } => Try({}, _)
 open! = |io, { opened }| {
-	picked = File.pick_open!(io, "Open a note", [{ label: "Text", extensions: ["txt", "md"] }])?
-	match picked {
-		Picked(p) => opened.write!(|_| { path: p, status: "opened" })
-		Dismissed => opened.write!(|old| { ..old, status: "nothing opened" })
-	}
-	Ok({})
+  picked = File.pick_open!(io, "Open a note", [{ label: "Text", extensions: ["txt", "md"] }])?
+  match picked {
+    Picked(p) => opened.write!(|_| { path: p, status: "opened" })
+    Dismissed => opened.write!(|old| { ..old, status: "nothing opened" })
+  }
+  Ok({})
 }
 
 ## Run a program to its end. `program` is a path or a name looked up in `PATH`; there is no
@@ -100,38 +100,38 @@ open! = |io, { opened }| {
 ## the last line end. Canceling the task kills the child.
 count! : Str, Io({}), Writer(Str) => Try({}, _)
 count! = |text, io, words| {
-	out = Process.run!(io, { program: "wc", args: ["-w"], stdin: text.to_utf8() })?
-	n = if (out.code == 0) "${Process.text(out).trim()} words" else "wc exited with ${out.code.to_str()}"
-	words.write!(|_| n)
-	Ok({})
+  out = Process.run!(io, { program: "wc", args: ["-w"], stdin: text.to_utf8() })?
+  n = if (out.code == 0) "${Process.text(out).trim()} words" else "wc exited with ${out.code.to_str()}"
+  words.write!(|_| n)
+  Ok({})
 }
 
 ## Text fields already copy and paste with Ctrl+C and Ctrl+V; this is for app actions.
 paste! : Io({}), { text : Writer(Str), status : Writer(Str) } => Try({}, _)
 paste! = |io, w| {
-	match Clipboard.text!(io) {
-		Ok(t) => {
-			w.text.write!(|old| Str.concat(old, t))
-			w.status.write!(|_| "pasted")
-		}
+  match Clipboard.text!(io) {
+    Ok(t) => {
+      w.text.write!(|old| Str.concat(old, t))
+      w.status.write!(|_| "pasted")
+    }
 
-		Err(Empty) => w.status.write!(|_| "the clipboard is empty")
-	}
-	Ok({})
+    Err(Empty) => w.status.write!(|_| "the clipboard is empty")
+  }
+  Ok({})
 }
 
 ## `Timer.every!` is for work per tick; it does not drift (tick n is due at start + n * ms).
 ## For a model write per tick alone, `<boink:every>` (below) needs no task.
 clock! : Io({}), Writer(U64) => Try({}, _)
 clock! = |io, seconds|
-	Timer.every!(
-		io,
-		1_000,
-		|n, _c| {
-			seconds.write!(|_| n)
-			Ok({})
-		},
-	)
+  Timer.every!(
+    io,
+    1_000,
+    |n, _c| {
+      seconds.write!(|_| n)
+      Ok({})
+    },
+  )
 
 ## Hand a URL or a file to its default app (`xdg-open`), or show a notification
 ## (`notify-send`). Both wait for the hand-over and report a failed opener as `OpenFailed`.
@@ -139,9 +139,9 @@ clock! = |io, seconds|
 ## `help! : Io({}) => ...` there fails ("Each fits the type of run! by itself").
 help! : Io(Model) => Try({}, _)
 help! = |io| {
-	Desktop.open!(io, "https://www.roc-lang.org")?
-	Desktop.notify!(io, "Notes", "Opened the help page")?
-	Ok({})
+  Desktop.open!(io, "https://www.roc-lang.org")?
+  Desktop.notify!(io, "Notes", "Opened the help page")?
+  Ok({})
 }
 </script>
 
@@ -151,32 +151,32 @@ init! = |args, _ctx| { path: Args.first_or(args, ""), text: "", status: "", seco
 </script>
 
 <main>
-	<!-- Task nodes: `name=` runs while it is mounted; `key={e}` restarts when e changes. -->
-	<boink:effect name="clock" on={|_| ctx.at(seconds).run!(clock!)} />
-	<boink:effect key={path} on={|_| ctx.at(text).run!(|io, w| follow!(path, io, w))} />
-	<boink:every ms="500" on={|_| ticks = ticks + 1} />
-	<p id="path">{if path == "" "(no file)" else path}</p>
-	<!-- An input, not a textarea: a `<textarea value={text}>` that the follow task filled at -->
-	<!-- startup stayed empty in some headless runs, while the model held the text. -->
-	<input id="text" value={text} oninput={|e| text = e} />
-	<button id="open" onclick={|_| ctx.at(opened: (path, status)).run!(open!)}>Open</button>
-	<button id="save" onclick={|_| ctx.at(status).run!(|io, w| save!(path, text, io, w))}>Save</button>
-	<button id="count" onclick={|_| ctx.at(words).run!(|io, w| count!(text, io, w))}>Count</button>
-	<!-- A model write inside the task's lambda, `status = "copied"`, is the error WRITE: -->
-	<!-- write through the writer. -->
-	<button id="copy" onclick={|_| ctx.at(status).run!(|io, w| { Clipboard.set_text!(io, text); w.write!(|_| "copied"); Ok({}) })}>Copy</button>
-	<button id="paste" onclick={|_| ctx.at(text, status).run!(paste!)}>Paste</button>
-	<!-- One `ctx.at` per handler: another `ctx` task or reply beside it (`ctx.run!`, -->
-	<!-- `ctx.after!`) is the error PLACE; `ctx.focus!` and the other methods with no reply are allowed. -->
-	<button id="help" onclick={|_| ctx.run!(help!)}>Help</button>
-	<!-- Window.focus! is a plain effectful call (no Io): any `name!` call makes the handler a -->
-	<!-- Ctx handler. It raises the window that holds the first match (false when nothing -->
-	<!-- matches) but leaves the keyboard focus where it was. `ctx.focus!` moves the focus to -->
-	<!-- the element, raising its window too. -->
-	<button id="raise" onclick={|_| if !Window.focus!("#text") { status = "no editor" }}>Raise</button>
-	<button id="edit" onclick={|_| ctx.focus!("#text")}>Edit</button>
-	<p id="status">{status}</p>
-	<p id="words">{words}</p>
-	<p id="seconds">{seconds} s</p>
-	<p id="ticks">{ticks}</p>
+  <!-- Task nodes: `name=` runs while it is mounted; `key={e}` restarts when e changes. -->
+  <boink:effect name="clock" on={|_| ctx.at(seconds).run!(clock!)} />
+  <boink:effect key={path} on={|_| ctx.at(text).run!(|io, w| follow!(path, io, w))} />
+  <boink:every ms="500" on={|_| ticks = ticks + 1} />
+  <p id="path">{if path == "" "(no file)" else path}</p>
+  <!-- An input, not a textarea: a `<textarea value={text}>` that the follow task filled at -->
+  <!-- startup stayed empty in some headless runs, while the model held the text. -->
+  <input id="text" value={text} oninput={|e| text = e} />
+  <button id="open" onclick={|_| ctx.at(opened: (path, status)).run!(open!)}>Open</button>
+  <button id="save" onclick={|_| ctx.at(status).run!(|io, w| save!(path, text, io, w))}>Save</button>
+  <button id="count" onclick={|_| ctx.at(words).run!(|io, w| count!(text, io, w))}>Count</button>
+  <!-- A model write inside the task's lambda, `status = "copied"`, is the error WRITE: -->
+  <!-- write through the writer. -->
+  <button id="copy" onclick={|_| ctx.at(status).run!(|io, w| { Clipboard.set_text!(io, text); w.write!(|_| "copied"); Ok({}) })}>Copy</button>
+  <button id="paste" onclick={|_| ctx.at(text, status).run!(paste!)}>Paste</button>
+  <!-- One `ctx.at` per handler: another `ctx` task or reply beside it (`ctx.run!`, -->
+  <!-- `ctx.after!`) is the error PLACE; `ctx.focus!` and the other methods with no reply are allowed. -->
+  <button id="help" onclick={|_| ctx.run!(help!)}>Help</button>
+  <!-- Window.focus! is a plain effectful call (no Io): any `name!` call makes the handler a -->
+  <!-- Ctx handler. It raises the window that holds the first match (false when nothing -->
+  <!-- matches) but leaves the keyboard focus where it was. `ctx.focus!` moves the focus to -->
+  <!-- the element, raising its window too. -->
+  <button id="raise" onclick={|_| if !Window.focus!("#text") { status = "no editor" }}>Raise</button>
+  <button id="edit" onclick={|_| ctx.focus!("#text")}>Edit</button>
+  <p id="status">{status}</p>
+  <p id="words">{words}</p>
+  <p id="seconds">{seconds} s</p>
+  <p id="ticks">{ticks}</p>
 </main>

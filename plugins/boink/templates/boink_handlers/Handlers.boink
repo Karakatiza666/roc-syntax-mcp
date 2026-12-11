@@ -25,9 +25,9 @@ reset = |m| { ..m, rows: [], draft: "", picked: "", status: "cleared" }
 
 boot! : Io(Model) => Try({}, [Canceled])
 boot! = |io| {
-	io.sleep!(10)?
-	io.write!(|m| { ..m, booted: Bool.True })
-	Ok({})
+  io.sleep!(10)?
+  io.write!(|m| { ..m, booted: Bool.True })
+  Ok({})
 }
 
 # An effectful script function may take the handler's `ctx`. Calling any `name!` makes
@@ -38,9 +38,9 @@ note! = |ctx, line| ctx.log!("note: ${line}")
 # The task of `ctx.at(status)`: one path with no name gives the writer itself.
 flash! : Io({}), Writer(Str) => Try({}, [Canceled])
 flash! = |io, w| {
-	io.sleep!(1000)?
-	w.write!(|_| "")
-	Ok({})
+  io.sleep!(1000)?
+  w.write!(|_| "")
+  Ok({})
 }
 </script>
 
@@ -50,63 +50,70 @@ flash! = |io, w| {
 # syntax, not a `Ctx` method, so a task started in `init!` gets `Io(Model)`.
 init! : Str, Ctx(Model) => Model
 init! = |_args, ctx| {
-	ctx.run!(boot!)
-	{ draft: "", rows: [], next: 1, picked: "", size: 14, status: "", booted: Bool.False, last_key: "" }
+  ctx.run!(boot!)
+  { draft: "", rows: [], next: 1, picked: "", size: 14, status: "", booted: Bool.False, last_key: "" }
 }
 </script>
 
 <main>
-	<!-- The payload `e` is a Str for every element event: "" for click, the field's text for
-	     input, the key name ("Enter", "a") for keydown and keyup, "true"/"false" for a
-	     checkbox's change. A subscription's `e` is its own: here the key name of a keydown
-	     anywhere in the window. -->
-	<boink:window event="keydown" on={|e| last_key = e} />
-	<!-- One parameter: `|e, m|` is HANDLER PARAMETER (there is no model parameter; write
-	     fields by name). `;` splits statements on one line, and `if` needs no `else`. -->
-	<input id="draft" value={draft} oninput={|e| draft = e} onkeydown={|e| if e == "Enter" and draft != "" { rows = rows.append(row(next, draft)); next = next + 1; draft = "" }} />
-	<!-- submit's `e` is the value of the form's FIRST text field, and the desktop never
-	     loads a page, so there is nothing to prevent. -->
-	<form id="add" onsubmit={|e| if e != "" { rows = rows.append(row(next, e)); next = next + 1 }}>
-		<input name="title" />
-		<button type="submit">add</button>
-	</form>
-	<!-- A statement reads what the statements before it wrote: `status` gets the new size. -->
-	<button id="bigger" onclick={|_| size = clamp(size + 2); status = "size ${size.to_str()}"}>A+</button>
-	<!-- `|shape` and `|full` are promises about what the handler changes, not checks:
-	     `onclick|shape={|_| size = size + 1}` compiles, and the plain desktop platform runs
-	     it unflagged. boink infers the mode; write one only for a handler that only
-	     reshapes lists, as this one. -->
-	<button id="pop" onclick|shape={|_| rows = rows.drop_last(1)}>pop</button>
-	<!-- `model = f(model)` writes all: every hole of the view runs again. Prefer field writes.
-	     The other writes of all: a `ctx.run!(t!)` task's `io.write!`, the replies of
-	     `ctx.after!`, `ctx.get!` and the like, and `ctx.at(model)`. On the ops flavor a
-	     `ctx.run!` task's write refreshes only this handler's write set (an upstream bug
-	     at 6ae2e2f; see boink_tasks). -->
-	<button id="clear" onclick={|_| model = reset(model)}>clear</button>
-	<!-- `ctx` is in scope in every handler. A lambda inside the body must not name its
-	     parameter `m` (or `env`, `d`, `ev`): NAME CLASH, they are generated names. -->
-	<button id="save" onclick={|_| note!(ctx, "saved"); status = "saved"; ctx.after!(500, |s| { ..s, status: "" })}>save</button>
-	<!-- `ctx.at(paths).run!(t!)` gives the task writers for those paths only. In the same
-	     handler, `ctx.run!`, `ctx.after!` or `ctx.get!` is PLACE; `ctx.log!`, `ctx.cancel!`,
-	     `ctx.focus!` are fine. -->
-	<button id="flash" onclick={|_| status = "flash"; ctx.at(status).run!(flash!)}>flash</button>
-	<ul>
-		<!-- select={picked}: `selected` is true for the item whose key equals `picked`, and the
-		     statement `select` writes it, refreshing only the old and the new item. Such an
-		     item may read only itself, its index and `selected`: `status = r.title` here is
-		     SELECT. Without `select=`, an item may read and write outer fields, and their
-		     change refreshes every item. -->
-		{#each rows as r (r.id) select={picked}}
-			<li class:sel={selected}>
-				<!-- `r.done = e` is a roc type error (Str for Bool): decode the payload. -->
-				<input class="done" type="checkbox" checked={r.done} onchange={|e| r.done = e == "true"} />
-				<span class="t">{r.title}</span>
-				<button class="pick" onclick={|_| select}>pick</button>
-				<!-- drop(item) removes this item from its list. `drop(rows)` is DROP: it takes
-				     an item of an enclosing {#each}. -->
-				<button class="x" onclick={|_| drop(r)}>x</button>
-			</li>
-		{/each}
-	</ul>
-	<p id="status">{if booted status else "booting"} {size} {picked} {last_key}</p>
+  <!-- The payload `e` is a Str for element events: "" for click, the field's text for
+       input, "true"/"false" for a checkbox's change. keydown and keyup are the exception
+       (since 0.0.1): `e` is an Html.KeyEvent { key, code, mods, repeat }, and `e == "Enter"`
+       is the error KEY EVENT. A subscription's `e` is its own: here the key name (a Str)
+       of a keydown anywhere in the window. -->
+  <boink:window event="keydown" on={|e| last_key = e} />
+  <!-- One parameter: `|e, m|` is HANDLER PARAMETER (there is no model parameter; write
+       fields by name). `;` splits statements on one line, and `if` needs no `else`. -->
+  <input id="draft" value={draft} oninput={|e| draft = e} onkeydown={|e| if e.key == "Enter" and draft != "" { rows = rows.append(row(next, draft)); next = next + 1; draft = "" } else if e.key == "k" and e.mods == { ..Html.no_mods, primary: Bool.True } { draft = "" }} />
+  <!-- A shortcut is a key and exactly its modifiers: `primary` is Command on a Mac and Ctrl
+       elsewhere. `e.key` is the W3C key value ("k", "Enter"); a misspelt name such as
+       "Entr" is the error KEY VALUE. `e.code` is the physical key ("KeyK"). -->
+  <!-- submit's `e` is the value of the form's FIRST text field. The desktop never loads
+       a page, so a submit needs no `|prevent`. -->
+  <form id="add" onsubmit={|e| if e != "" { rows = rows.append(row(next, e)); next = next + 1 }}>
+    <input name="title" />
+    <button type="submit">add</button>
+  </form>
+  <!-- An action is a <button>. `<a onclick={...}>` with no `href` is the warning CLICKABLE
+       LINK: Enter does not follow it on every host. Navigation is `<a href>`.
+       A statement reads what the statements before it wrote: `status` gets the new size. -->
+  <button id="bigger" onclick={|_| size = clamp(size + 2); status = "size ${size.to_str()}"}>A+</button>
+  <!-- `|shape` and `|full` are promises about what the handler changes, not checks:
+       `onclick|shape={|_| size = size + 1}` compiles with no error or warning. boink
+       infers the mode; write one only for a handler that only reshapes lists, as this
+       one. -->
+  <button id="pop" onclick|shape={|_| rows = rows.drop_last(1)}>pop</button>
+  <!-- `model = f(model)` writes all: every hole of the view runs again. Prefer field writes.
+       The other writes of all: a `ctx.run!(t!)` task's `io.write!`, the replies of
+       `ctx.after!`, `ctx.get!` and the like, and `ctx.at(model)`. -->
+  <button id="clear" onclick={|_| model = reset(model)}>clear</button>
+  <!-- `ctx` is in scope in every handler. A lambda inside the body must not name its
+       parameter `m` (or `env`, `d`, `ev`): NAME CLASH, they are generated names. -->
+  <button id="save" onclick={|_| note!(ctx, "saved"); status = "saved"; ctx.after!(500, |s| { ..s, status: "" })}>save</button>
+  <!-- `ctx.at(paths).run!(t!)` gives the task writers for those paths only. In the same
+       handler, `ctx.run!`, `ctx.after!` or `ctx.get!` is PLACE; `ctx.log!`, `ctx.cancel!`,
+       `ctx.focus!` are fine. -->
+  <button id="flash" onclick={|_| status = "flash"; ctx.at(status).run!(flash!)}>flash</button>
+  <ul>
+    <!-- select={picked}: `selected` is true for the item whose key equals `picked`, and the
+         statement `select` writes it, refreshing only the old and the new item. Such an
+         item may read only itself, its index and `selected`: `status = r.title` here is
+         SELECT. Without `select=`, an item may read and write outer fields, and their
+         change refreshes every item. -->
+    {#each rows as r (r.id) select={picked}}
+      <!-- A click anywhere on the row selects it... -->
+      <li class:sel={selected} onclick={|_| select}>
+        <!-- `r.done = e` is a roc type error (Str for Bool): decode the payload. -->
+        <input class="done" type="checkbox" checked={r.done} onchange={|e| r.done = e == "true"} />
+        <span class="t">{r.title}</span>
+        <!-- drop(item) removes this item from its list. `drop(rows)` is DROP: it takes
+             an item of an enclosing {#each}. ...but not a click on x: `|stop` ends the
+             click here (stopPropagation), so the <li>'s handler does not run.
+             `|prevent` cancels the default action (preventDefault): on a checkbox, the
+             toggle and its change event. They chain: `onclick|prevent|stop`. -->
+        <button class="x" onclick|stop={|_| drop(r)}>x</button>
+      </li>
+    {/each}
+  </ul>
+  <p id="status">{if booted status else "booting"} {size} {picked} {last_key}</p>
 </main>

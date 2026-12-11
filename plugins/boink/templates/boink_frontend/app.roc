@@ -1,7 +1,7 @@
-app [Model, init!, ops, view] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
+app [Model, main] {
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
 	gauge: "gauge/main.roc",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
 }
 
 # A Boink frontend is three parts, laid out as packages/html, macos and dvui are:
@@ -13,25 +13,27 @@ app [Model, init!, ops, view] {
 # Run a vocabulary on its own platform.
 #
 # TRAP: boink never reads a boink.zon at run time. Every schema is compiled into boink, and
-# the released boink knows only html, dvui and macos: `boink gen --target=gauge` prints
-# "boink: no target `gauge`: the targets are `html`, `dvui` and `macos`". To target a new
-# schema, build your own boink from the Boink source with these changes:
-#   build.zig (addSchemas) and zig/boink/build.zig:
-#     m.addAnonymousImport("gauge_boink", .{ .root_source_file = b.path("<dir>/boink.zon") });
+# the released boink knows only html, dvui, macos and blitz: `boink gen --target=gauge`
+# prints "boink: no target `gauge`: the targets are `html`, `dvui`, `macos` and `blitz`".
+# To target a new schema, build your own boink from the Boink source with these changes:
+#   zig/boink/build.zig, in the list of addModules (the root build.zig calls it too):
+#     .{ "gauge_boink", "<dir>/boink.zon" },
 #   zig/boink/src/schema.zig:
 #     const gauge_file: Schema = @import("gauge_boink");
 #     pub const gauge: Schema = resolve(gauge_file);
-#     pub const targets = [_]*const Schema{ &html, &dvui, &macos, &gauge };
+#     pub const targets = [_]*const Schema{ &html, &dvui, &macos, &blitz, &gauge };
 #     // and `.{ .name = "gauge", .s = gauge_file }` in `files` if another schema includes it
 # The schema can be in any directory that build.zig names. Keeping it beside the package
 # is only a convention. An error in the schema is a compile error of boink, not of the app.
 #
 # TRAP: a `.boink` file has no target line. Without `--target`, boink takes the platform
 # line of the nearest app.roc: a platform path in a directory listed in `.platforms`, or a
-# URL that contains a name listed in `.releases`. A bundle named only by its hash, as in
-# this header, matches nothing, so the target is HTML. boink reports no error. It writes
-# `View.el`, an open vocabulary and `boink_str` holes. So Panel.roc here is
+# URL of Boink's own release, by the bundle's name (roc-boink-web-HASH: html; -blitz-,
+# -macos-, -dvui-platform-). A schema of your own can claim no URL, so for this header the
+# target is blitz, the desktop's HTML. boink reports no error: it writes `View.el`, an open
+# vocabulary and `boink_str` holes. So Panel.roc here is
 #   boink emit --target=gauge Panel.boink > Panel.roc
+import core.App
 import core.View
 import core.Ctx
 import core.Lens
@@ -41,6 +43,8 @@ import gauge.Gauge
 import Panel
 
 Model : Panel.Model
+
+main = App.{ init!, view, ops }
 
 init! : Str, Ctx(Model) => Model
 init! = |args, ctx| Panel.init!(args, ctx)
@@ -93,8 +97,8 @@ codes = |t| t.ops_of().map(|o| o.code)
 
 expect codes(Template.lower(view, |_| Ctx.none({}))) == [1, 10, 5, 9, 1, 10, 10, 13, 12, 20, 1, 10, 11, 11, 1, 20, 3, 8]
 
-# On the ops flavor (and always on macOS) the platform takes `ops` instead of lowering
-# `view`, and boink writes it with read and write sets. Two ops are added. The first op is
+# When `main` has `ops` (`main = App.{ init!, view, ops }`; macOS requires it), the platform
+# takes `ops` instead of lowering `view`, and boink writes it with read and write sets. Two ops are added. The first op is
 # a label table (7 with `n` 2) whose `a` names the mask bits. An each over a root list gets
 # a stored mark (7 with `n` 1, `a` "="). Each hole's or handler's `b` is a mask over the
 # label table: the turn handler writes "8", which is `knobs[].level`. A schema with

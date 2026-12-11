@@ -23,58 +23,60 @@ shown = |f, c| f == "all" or (f == "open") == !c.done
 <script module lang="roc">
 init! : Str, Ctx(Model) => Model
 init! = |_args, _ctx| {
-	cards: [{ id: 1, title: "a", votes: 0, done: Bool.False }, { id: 2, title: "b", votes: 3, done: Bool.True }],
-	title: "Board",
-	scale: 1,
-	picked: "",
-	filter: "all",
-	clicks: 0,
-	next_id: 3,
+  cards: [{ id: 1, title: "a", votes: 0, done: Bool.False }, { id: 2, title: "b", votes: 3, done: Bool.True }],
+  title: "Board",
+  scale: 1,
+  picked: "",
+  filter: "all",
+  clicks: 0,
+  next_id: 3,
 }
 </script>
 
 <main>
-	<!-- reads title. Typing in the input below wakes these two holes and nothing else. -->
-	<h1 id="title">{title}</h1>
-	<input id="title-in" bind:value={title} />
-	<!-- A field passed to a function reads the whole field: reads cards. -->
-	<p id="open">{open_count(cards)} open</p>
-	<!-- The same count with the lambda inline reads only cards.done: a vote does not wake it. -->
-	<p id="open2">{cards.count_if(|c| !c.done)} open</p>
-	<!-- `model` (or a function of it) reads ALL: this hole runs after every handler. -->
-	<p id="summary">{summary(model)}</p>
-	<!-- writes clicks; writes scale. -->
-	<button id="click" onclick={|_| clicks = clicks + 1}>{clicks}</button>
-	<button id="scale" onclick={|_| scale = scale + 1}>x{scale}</button>
-	<!-- `xs = xs.append(e)` is an edit statement: the plain each over cards mounts one item, no keys call. -->
-	<button id="add" onclick={|_| cards = cards.append({ id: next_id, title: "new", votes: 0, done: Bool.False }); next_id = next_id + 1}>Add</button>
-	<!-- `model = f(model)` writes ALL: boink cannot see which fields f changed. -->
-	<button id="reset" onclick={|_| model = reset(model)}>Reset</button>
-	<!-- Each if/else arm has its own write set; the host wakes the readers of the arm that ran. -->
-	<button id="filter" onclick={|_| if filter == "all" { filter = "open" } else { filter = "all" }}>{filter}</button>
-	<ul id="cards">
-		<!-- select={field}: in the body `selected` is key == field, and the statement `select` -->
-		<!-- writes it, refreshing only the old and the new selected item. Such an item may read -->
-		<!-- only the item, its index and `selected`: a model field here is the error SELECT. -->
-		{#each cards as card (card.id) select={picked}}
-			<li class:picked={selected}>
-				<button class="pick" onclick={|_| select}>pick</button>
-				<span>{card.title}: {card.votes}</span>
-				<!-- An item write is item-local: writes cards[].votes, and the list's keys stay. -->
-				<button class="vote" onclick={|_| card.votes = card.votes + 1}>+1</button>
-				<input type="checkbox" bind:checked={card.done} />
-				<!-- drop(item) of the innermost each: the host reads one key, not the list. -->
-				<button class="del" onclick={|_| drop(card)}>x</button>
-			</li>
-		{/each}
-	</ul>
-	<ol id="scaled">
-		<!-- A derived list: the items are still items of cards (writes go to cards). -->
-		<!-- Its keys read cards and filter. No index is allowed with keep_if. -->
-		{#each cards.keep_if(|c| shown(filter, c)) as card (card.id)}
-			<!-- An item that reads a model field (scale) makes it an OUTER field of the each, -->
-			<!-- and an item that writes one (clicks) too: a write of either refreshes every item. -->
-			<li>{card.title} = {card.votes * scale}<button class="bump" onclick={|_| clicks = clicks + 1}>!</button></li>
-		{/each}
-	</ol>
+  <!-- reads title. Typing in the input below wakes these two holes and nothing else. -->
+  <h1 id="title">{title}</h1>
+  <input id="title-in" bind:value={title} />
+  <!-- A field passed to a function reads the whole field: reads cards. -->
+  <p id="open">{open_count(cards)} open</p>
+  <!-- The same count with the lambda inline reads only cards.done: a vote does not wake it. -->
+  <p id="open2">{cards.count_if(|c| !c.done)} open</p>
+  <!-- boink follows `summary` into the script: this hole reads cards and clicks. A function -->
+  <!-- that uses `model` whole (Str.inspect), or one boink cannot see, reads ALL: such a hole -->
+  <!-- runs after every handler. -->
+  <p id="summary">{summary(model)}</p>
+  <!-- writes clicks; writes scale. -->
+  <button id="click" onclick={|_| clicks = clicks + 1}>{clicks}</button>
+  <button id="scale" onclick={|_| scale = scale + 1}>x{scale}</button>
+  <!-- `xs = xs.append(e)` is an edit statement: the plain each over cards mounts one item, no keys call. -->
+  <button id="add" onclick={|_| cards = cards.append({ id: next_id, title: "new", votes: 0, done: Bool.False }); next_id = next_id + 1}>Add</button>
+  <!-- `model = f(model)` writes ALL: boink cannot see which fields f changed. -->
+  <button id="reset" onclick={|_| model = reset(model)}>Reset</button>
+  <!-- Each if/else arm has its own write set; the host wakes the readers of the arm that ran. -->
+  <button id="filter" onclick={|_| if filter == "all" { filter = "open" } else { filter = "all" }}>{filter}</button>
+  <ul id="cards">
+    <!-- select={field}: in the body `selected` is key == field, and the statement `select` -->
+    <!-- writes it, refreshing only the old and the new selected item. Such an item may read -->
+    <!-- only the item, its index and `selected`: a model field here is the error SELECT. -->
+    {#each cards as card (card.id) select={picked}}
+      <li class:picked={selected}>
+        <button class="pick" onclick={|_| select}>pick</button>
+        <span>{card.title}: {card.votes}</span>
+        <!-- An item write is item-local: writes cards[].votes, and the list's keys stay. -->
+        <button class="vote" onclick={|_| card.votes = card.votes + 1}>+1</button>
+        <input type="checkbox" bind:checked={card.done} />
+        <!-- drop(item) of the innermost each: the host reads one key, not the list. -->
+        <button class="del" onclick={|_| drop(card)}>x</button>
+      </li>
+    {/each}
+  </ul>
+  <ol id="scaled">
+    <!-- A derived list: the items are still items of cards (writes go to cards). -->
+    <!-- Its keys read cards and filter. No index is allowed with keep_if. -->
+    {#each cards.keep_if(|c| shown(filter, c)) as card (card.id)}
+      <!-- An item that reads a model field (scale) makes it an OUTER field of the each, -->
+      <!-- and an item that writes one (clicks) too: a write of either refreshes every item. -->
+      <li>{card.title} = {card.votes * scale}<button class="bump" onclick={|_| clicks = clicks + 1}>!</button></li>
+    {/each}
+  </ol>
 </main>

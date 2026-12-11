@@ -1,7 +1,8 @@
 <script lang="roc" component>
-# `component`: this template works on a part of a root model it does not know. `Model` is
-# that part (the use site's `state={path}`), `Props` (optional) its read-only props.
-Model : { value : I64, step : I64 }
+# `component`: this template works on parts of a model it does not know. `Binds` are the
+# parts it reads and writes: the use binds each one to a path with `bind:name={path}`.
+# `Props` (optional) are read-only values. There is no `Model` and no `state=` (before 0.0.1).
+Binds : { value : I64, step : I64 }
 
 Props : { label : Str, unit : Str }
 </script>
@@ -9,7 +10,11 @@ Props : { label : Str, unit : Str }
 <!-- A component's handlers are pure: an effect or `ctx` here is the error COMPONENT. -->
 <!-- A prop cannot be written: `label = "x"` is WRITE ("not a model field or an item"). -->
 <span class="stepper">
-	<button class="dec" onclick={|_| value = value - step}>-</button>
-	<b>{label}: {value} {unit}</b>
-	<button class="inc" onclick={|_| value = value + step}>+</button>
+  <button class="dec" onclick={|_| value = value - step}>-</button>
+  <!-- A slot with a fallback: the use fills `title` with {#snippet title()}, else {label}
+       shows. `{@render title()}` has no body, so with no snippet it would show nothing. -->
+  <b>{#render title()}{label}{/render}: {value} {unit}</b>
+  <button class="inc" onclick={|_| value = value + step}>+</button>
+  <!-- `children` is the markup between the tags of the use; nothing when there is none. -->
+  {@render children()}
 </span>

@@ -1,0 +1,8 @@
+# The modules of the files a plugin claims (boink emit --app=app.roc Tea.steps > Tea.roc)
+Tea.roc
+.boink/
+app
+# boink: generated files (begin)
+Site.roc
+Site.roc.map
+# boink: generated files (end)

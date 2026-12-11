@@ -7,10 +7,10 @@
     // The `--target=gauge` name.
     .name = "gauge",
     // Target selection when no `--target` is given: an app whose platform file is in this
-    // directory, or whose platform URL names this release. A bundle named only by its hash
-    // matches no release name, and then the target is HTML.
+    // directory. A platform URL selects only Boink's own targets, by the bundle's name
+    // (roc-boink-web-HASH: html; -blitz-, -macos-, -dvui-platform-); any other URL gets
+    // HTML, so pass --target=gauge.
     .platforms = .{"platforms/gauge"},
-    .releases = .{"boink-gauge"},
     // The core schema: the subscriptions `<boink:every>`, `<boink:port>` and the task node
     // `<boink:effect>`.
     .include = .{"core"},

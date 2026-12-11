@@ -1,10 +1,11 @@
 ## A keyboard calculator: one keydown match, each branch wakes only the readers of its fields
-app [Model, init!, view, ops] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
+app [Model, main] {
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
 }
 
+import core.App
 import core.View
 import core.Ctx
 import core.Template
@@ -16,12 +17,14 @@ import Calc
 # tests/e2e/calc_tpl_test.roc counts the hole calls of each key.
 Model : Calc.Model
 
+main = App.{ init!, view, ops }
+
 init! : Str, Ctx(Model) => Model
 init! = |flags, ctx| Calc.init!(flags, ctx)
 
 view : View(Model)
 view = Calc.view
 
-# The op list for the release-ops platform flavor (scripts/roc-build-app.sh).
+# The op list (`main` gives it; the platform runs it in place of lowering `view`).
 ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
 ops = Calc.ops

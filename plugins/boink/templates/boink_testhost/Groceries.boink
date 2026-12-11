@@ -19,26 +19,28 @@ init! = |_args, _ctx| { draft: "", items: [], next_id: 1, note: "" }
 <!-- The tests in app.roc and the --boink-ui script find elements by CSS selector, so give -->
 <!-- each target an id. -->
 <div id="app">
-	<input id="draft" aria-label="New item" bind:value={draft} />
-	<!-- TRAP for tests: `items = items.append(...)` here is an edit statement. boink then -->
-	<!-- makes the handler a Ctx handler, because it reports the edit with Ctx.edit!. -->
-	<!-- TestHost.fire_on runs only pure handlers and SKIPS this one: the model stays as it was, -->
-	<!-- with no error. Native.check fails the step. The edit statements are append, prepend, -->
-	<!-- concat, insert, drop_at, swap, update, set and `items = []`, each on a list that an -->
-	<!-- {#each} shows. Through a helper (`added`), the handler is a plain write of items. It -->
-	<!-- is pure and testable, and it loses only the edit report. On the ops flavor, the {#each} -->
-	<!-- then calls its keys again: adding the 2nd item made 7 hole calls, not 5. -->
-	<button id="add" onclick={|_| if !draft.is_empty() { items = added(items, next_id, draft); next_id = next_id + 1; draft = "" }}>Add</button>
-	<ul>
-		{#each items as item (item.id)}
-			<!-- An item write (bind:checked on item.done) is pure, so fire_on runs it. -->
-			<li><label><input type="checkbox" bind:checked={item.done} /> {item.name}</label></li>
-		{/each}
-	</ul>
-	<span id="left">{items.count_if(|i| !i.done)} left</span>
-	<!-- keep_if is not an edit statement, so this handler is pure. -->
-	<button id="clear" onclick={|_| items = items.keep_if(|i| !i.done)}>Clear done</button>
-	<!-- reads and writes only `note`: the hole the harness counts in `expect calls 1`. -->
-	<button id="note" onclick={|_| note = "noted"}>Note</button>
-	<p id="noted">{note}</p>
+  <input id="draft" aria-label="New item" bind:value={draft} />
+  <!-- TRAP for tests: `items = items.append(...)` here is an edit statement. boink then -->
+  <!-- makes the handler a Ctx handler, because it reports the edit with Ctx.edit!. -->
+  <!-- TestHost.fire_on runs only pure handlers: on this one it stops the test with "handler -->
+  <!-- takes a Ctx: use fire_on_with!". fire_on_with! is an effect, so an `expect` cannot -->
+  <!-- call it: run it in a program. Native.check fails the step. The edit statements are -->
+  <!-- append, prepend, concat, insert, drop_at, swap, update, set and `items = []`, each on -->
+  <!-- a list that an {#each} shows. Through a helper (`added`), the handler is a plain write -->
+  <!-- of items. It is pure and testable, and it loses only the edit report: on the desktop -->
+  <!-- build of this app, the {#each} then calls its keys again, and adding the 2nd item -->
+  <!-- made 7 hole calls, not 5. -->
+  <button id="add" onclick={|_| if !draft.is_empty() { items = added(items, next_id, draft); next_id = next_id + 1; draft = "" }}>Add</button>
+  <ul>
+    {#each items as item (item.id)}
+      <!-- An item write (bind:checked on item.done) is pure, so fire_on runs it. -->
+      <li><label><input type="checkbox" bind:checked={item.done} /> {item.name}</label></li>
+    {/each}
+  </ul>
+  <span id="left">{items.count_if(|i| !i.done)} left</span>
+  <!-- keep_if is not an edit statement, so this handler is pure. -->
+  <button id="clear" onclick={|_| items = items.keep_if(|i| !i.done)}>Clear done</button>
+  <!-- reads and writes only `note`: the hole the harness counts in `expect calls 1`. -->
+  <button id="note" onclick={|_| note = "noted"}>Note</button>
+  <p id="noted">{note}</p>
 </div>

@@ -13,8 +13,10 @@
 ## Before this program can run (none of it is in a Boink bundle):
 ##   1. Build the template app to wasm, from its directory (roc does not create site/):
 ##        mkdir -p site
-##        boink build --roc=roc --opt=speed --target=wasm32 --wasm-memory=0 \
-##          --wasm-stack-size=1048576 --output=site/app.wasm app.roc
+##        boink build --roc=roc --opt=speed --target=wasm32 --wasm-stack-size=1048576 \
+##          --output=site/app.wasm app.roc
+##      (roc 67e986d refuses --wasm-memory=0: "a multiple of 65536". Without the flag roc
+##      sizes the memory from the data segments and the stack.)
 ##      (or `boink gen .`, then the same flags to `roc build`).
 ##   2. Put next to it the bundle's runtime.js (www/runtime.js inside the roc-boink-web
 ##      bundle) and an index.html with <div id="app"></div> and a module script that does
@@ -40,7 +42,7 @@
 app [main!] {
 	pf: platform "https://github.com/niclas-ahden/basic-cli/releases/download/0.32.0/3MnQnCrtfe6XS5qx58MnAGU6iWk8i1N24MYfoejcWeax.tar.zst",
 	playwright: "https://github.com/niclas-ahden/roc-playwright/releases/download/0.15.1/3tP6sNB4zffazkHJkdzQTxcme4m7x2Fk6fzL7zFKj4C6.tar.zst",
-	roc: "nightly-2026-11-15-f25da45",
+	roc: "nightly-2026-11-30-67e986d",
 }
 
 import pf.Cmd

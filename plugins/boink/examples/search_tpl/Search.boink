@@ -14,17 +14,17 @@ Model : { query : Str, retry : U64, count : U64, note : Str }
 # design, and a write while it waits keeps the law (BOINK_CONSOLIDATE TC2).
 search! : Str, U64, Io({}) => Try(Str, [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
 search! = |q, retry, io| {
-	path = if q == "fail" and retry == 0 "/none/missing.txt" else if q.starts_with("slow") "/after/2000" else "/after/300"
-	body = io.get_text!(path)?
-	Ok("${q}: ${body}")
+  path = if q == "fail" and retry == 0 "/none/missing.txt" else if q.starts_with("slow") "/after/2000" else "/after/300"
+  body = io.get_text!(path)?
+  Ok("${q}: ${body}")
 }
 
 # The short form's task gives a list (AW6.4): the `{:then}` part shows it with a read-only
 # `{#each}`, whose keys and items read nothing a write changes.
 words! : Io({}) => Try(List(Str), [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
 words! = |io| {
-	body = io.get_text!("/after/100")?
-	Ok(["got", body])
+  body = io.get_text!("/after/100")?
+  Ok(["got", body])
 }
 </script>
 
@@ -34,24 +34,24 @@ init! = |flags, _ctx| { query: "a", retry: 0, count: 0, note: "note ${flags}".re
 </script>
 
 <main>
-	<input id="q" bind:value={query} />
-	<button id="inc" onclick={|_| count = count + 1}>inc</button>
-	<p id="count">count {count}</p>
-	<section id="out">
-		{#await |io| search!(query, retry, io)}
-			<p id="loading">Searching {query}</p>
-		{:then hits}
-			<p id="hits">{hits} n={count}</p>
-		{:catch err}
-			<div id="error">
-				<p id="why">{Str.inspect(err)}</p>
-				<button id="retry" onclick={|_| retry = retry + 1}>Retry</button>
-			</div>
-		{/await}
-	</section>
-	<section id="short">
-		{#await |io| words!(io) then words key={"once"}}
-			<b id="short-got">{#each words as w (w)}<i>{w}</i>{/each}</b>
-		{/await}
-	</section>
+  <input id="q" bind:value={query} />
+  <button id="inc" onclick={|_| count = count + 1}>inc</button>
+  <p id="count">count {count}</p>
+  <section id="out">
+    {#await |io| search!(query, retry, io)}
+      <p id="loading">Searching {query}</p>
+    {:then hits}
+      <p id="hits">{hits} n={count}</p>
+    {:catch err}
+      <div id="error">
+        <p id="why">{Str.inspect(err)}</p>
+        <button id="retry" onclick={|_| retry = retry + 1}>Retry</button>
+      </div>
+    {/await}
+  </section>
+  <section id="short">
+    {#await |io| words!(io) then words key={"once"}}
+      <b id="short-got">{#each words as w (w)}<i>{w}</i>{/each}</b>
+    {/await}
+  </section>
 </main>

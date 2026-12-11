@@ -2,12 +2,13 @@
 ## and `View` (core) directly, with no `.boink` template. L3 and a template lower to the same
 ## `View`, but only the template compiler derives read and write sets: in L3 every hole reads
 ## all and every handler writes all (its scope) unless you add `Html.scope` and `.writes`.
-app [Model, init!, view] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
+app [Model, main] {
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
 }
 
+import core.App
 import html.Html exposing [attr, class, el, focus, on_click, scope, show, text, text_of]
 import html.Anim
 import core.View
@@ -41,6 +42,8 @@ Model : {
 	ticks : U64,
 	dark : Bool,
 }
+
+main = App.{ init!, view }
 
 init! : Str, Ctx(Model) => Model
 init! = |_args, _ctx| {
@@ -101,17 +104,17 @@ header =
 			text("Todos: "),
 			text_of(|m| m.todos.len().to_str()),
 			# A field's `value` is a DOM property: `prop_of` (the static render prints it as an attribute).
-			# `on_key` gets the key name as a `Str` ("Enter"), not a record: `k.key` is a type error.
-			# For `KeyEvent` fields (ctrl, shift) use the `keyboard`/`on_key_down` subscriptions below.
+			# `on_key` gets an `Html.KeyEvent` (`key`, `code`, `mods`, `repeat`), not a `Str`:
+			# `e == "Enter"` is a type error. `Html.on("keydown", ...)` crashes the build of the view.
 			el("input", [Html.prop_of("value", |m| m.draft), Html.on_input(|v, m| { ..m, draft: v }), Html.on_key(add_on_enter)], []),
 			el("input", [attr("type", "checkbox"), Html.bool_of("checked", |m| m.dark), Html.on("change", |v, m| { ..m, dark: v == "true" })], []),
 		],
 	)
 
-# The key name of `on_key` is the DOM's ("Enter"); every event handler is `Str, s -> s`.
-add_on_enter : Str, Model -> Model
-add_on_enter = |key, m|
-	if key == "Enter" and m.draft != "" {
+# `e.key` is the DOM's key name ("Enter"); every other event handler is `Str, s -> s`.
+add_on_enter : Html.KeyEvent, Model -> Model
+add_on_enter = |e, m|
+	if e.key == "Enter" and m.draft != "" {
 		{ ..m, draft: "", next_id: m.next_id + 1, todos: m.todos.append({ id: m.next_id, title: m.draft, done: Bool.False }) }
 	} else {
 		m
@@ -301,7 +304,9 @@ subs_part =
 			scope("ticks", Html.every(1000, |_ms, m| { ..m, ticks: m.ticks + 1 })),
 			Html.on_window("resize", |_, m| m),
 			Html.keyboard("keydown", ["Escape"], Bool.True, |_k, m| { ..m, draft: "" }),
-			Html.on_key_down(|k, m| if (k.ctrl and k.key == "z") { ..m, todos: m.todos.drop_last(1) } else m),
+			# Modifiers are `k.mods` (no `ctrl`/`meta`): `primary` is Cmd on Apple and Ctrl elsewhere.
+			# Compare the whole set, so Ctrl+Shift+Z is not Ctrl+Z.
+			Html.on_key_down(|k, m| if (k.key == "z" and k.mods == { ..Html.no_mods, primary: Bool.True }) { ..m, todos: m.todos.drop_last(1) } else m),
 			Html.on_scheme(|s, m| { ..m, dark: s == Dark }),
 			Html.on_reduced_motion(|_reduce, m| m),
 			el("input", [attr("type", "file"), Html.on_file(|f, m| { ..m, draft: f.name })], []),
@@ -334,7 +339,7 @@ derived_part =
 			Lift.focus_eq(profile, text_of(|p| p.note)),
 			# Experimental direct style: the task waits in place, then returns the write.
 			el("button", [Html.on_click_await(stamp!)], [text("now")]),
-			el("form", [Html.on_submit(|v, m| { ..m, draft: v }), Html.on_with("keyup", logged!)], []),
+			el("form", [Html.on_submit(|v, m| { ..m, draft: v }), Html.on_key_with(logged!)], []),
 			# The Tailwind kind: the host sets data-closed/data-enter; your classes do the motion.
 			show(|m| m.dark, el("div", [Html.transition(Anim.css({})), class("transition duration-200 data-closed:opacity-0")], [])),
 		],
@@ -347,9 +352,9 @@ stamp! = |aw| {
 	|m| { ..m, ticks: t.to_u64_wrap() }
 }
 
-logged! : Str, Model, Ctx(Model) => Model
-logged! = |_ev, m, ctx| {
-	ctx.log!("keyup")
+logged! : Html.KeyEvent, Model, Ctx(Model) => Model
+logged! = |e, m, ctx| {
+	ctx.log!(e.key)
 	m
 }
 

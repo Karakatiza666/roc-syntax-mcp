@@ -1,0 +1,111 @@
+<script lang="roc">
+import core.Ctx
+import core.View
+import core.Lens
+import core.Lift
+import html.Html exposing [el, text, text_of, on_click, on_input, prop_of, scope, class, attr]
+import Cart
+import CartBadge
+
+# Shared state is the `shared` field of the one model: there is no store outside it.
+# A template sees every model field anyway; `shared` matters to components (they bind it)
+# and to L3 views (`Html.Shared` parts read it), and it keeps the composables' types open.
+Shared : { cart : Cart.State, currency : Str }
+
+Product : { id : Str, name : Str, cents : U64, qty : U64 }
+
+Model : { shared : Shared, products : List(Product), extras : List(Product), profile : { note : Str } }
+
+price : U64, Str -> Str
+price = |cents, cur| if cur == "EUR" "EUR ${(cents * 9 // 1000).to_str()}" else "USD ${(cents // 100).to_str()}"
+
+# A second list in L3 (`extras`), for the API a template has no syntax for: `Html.each_with` gives each
+# item the part `Html.Shared(Product, Shared)`, `{ local, shared }`. `Html.each_shared` and
+# `Html.focus_shared` do not exist ("html.Html.each_shared does not exist"): use
+# `Html.each_with(list, key, Lens.shared({}), item)` and `Lift.focus_shared`.
+extras_lens : Lens(Model, List(Product))
+extras_lens = Lens.new(|m| m.extras, |m, f| { ..m, extras: f(m.extras) })
+
+profile_lens : Lens(Model, { note : Str })
+profile_lens = Lens.new(|m| m.profile, |m, f| { ..m, profile: f(m.profile) })
+
+row : View(Html.Shared(Product, Shared))
+row =
+  el(
+    "li",
+    [],
+    [
+      text_of(|p| "${p.local.name} ${price(p.local.cents, p.shared.currency)}"),
+      text_of(|p| p.local.qty.to_str()),
+      # `.writes("@local")`: this handler writes its row only, so only its row refreshes.
+      # Without the label it writes both sides, as "buy" does: every reader of `shared`, in
+      # this list and outside it, runs again (4 hole calls with the label, 18 without).
+      el("button", [class("more"), on_click(|p| { ..p, local: { ..p.local, qty: p.local.qty + 1 } }).writes("@local")], [text("+")]),
+      # A write of the shared side: every row refreshes, as each reads `shared`.
+      el("button", [class("buy"), on_click(|p| { ..p, local: { ..p.local, qty: 0 }, shared: { ..p.shared, cart: Cart.add(p.local.qty, p.local.cents, p.shared.cart) } })], [text("buy")]),
+      Cart.badge({}),
+    ],
+  )
+
+# The pair scope names the list, then the shared state: a write whose labels meet `shared`
+# refreshes every row, any other refreshes the writer's row. Without it every write to the
+# list refreshes every row.
+rows : View(Model)
+rows = el("ul", [attr("id", "l3")], [scope("extras|shared", Html.each_with(extras_lens, |p| p.id, Lens.shared({}), row))])
+
+# `Lift.focus_shared(local, view)`: one component part `{ local, shared }` for a scope.
+card : View(Html.Shared({ note : Str }, Shared))
+card =
+  el(
+    "section",
+    [],
+    [
+      Cart.badge({}),
+      el("input", [attr("id", "note"), prop_of("value", |p| p.local.note), on_input(|v, p| { ..p, local: { note: v } }).writes("@local")], []),
+    ],
+  )
+
+# Named `profile_view`: a script definition named like a model field (`profile`) is NAME
+# CLASH ("`profile` is a field of `Model` and a definition in `<script>`: rename one").
+profile_view : View(Model)
+profile_view = scope("profile|shared", Lift.focus_shared(profile_lens, card))
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  shared: { cart: Cart.init, currency: "USD" },
+  products: [{ id: "p1", name: "Tea", cents: 400, qty: 0 }, { id: "p2", name: "Cake", cents: 250, qty: 0 }],
+  extras: [{ id: "x1", name: "Jam", cents: 600, qty: 0 }, { id: "x2", name: "Honey", cents: 900, qty: 0 }],
+  profile: { note: "" },
+}
+</script>
+
+<div>
+  <header>
+    <!-- Two uses bind the same path, so both show one cart. boink labels each use with its -->
+    <!-- binds (`labels shared.cart`): a write elsewhere calls none of its holes. -->
+    <CartBadge bind:cart={shared.cart} label="Cart" />
+    <!-- A composable function on the state, given the path: reads shared.cart only. -->
+    <b id="total">{Cart.total(shared.cart)}</b>
+    <button id="eur" onclick={|_| shared.currency = "EUR"}>EUR</button>
+  </header>
+  <ul id="tpl">
+    <!-- An item may read and write a place outside its item: boink makes the list's -->
+    <!-- "outer fields: shared" (`boink explain`; a whole field of the model, not -->
+    <!-- `shared.cart`), and a write there refreshes every item. "+" writes only the item. -->
+    {#each products as p (p.id)}
+      <li>
+        <span class="price">{price(p.cents, shared.currency)}</span>
+        <span class="qty">{p.qty}</span>
+        <button class="more" onclick={|_| p.qty = p.qty + 1}>+</button>
+        <button class="buy" onclick={|_| { shared.cart = Cart.add(p.qty, p.cents, shared.cart); p.qty = 0 }}>buy</button>
+        <CartBadge bind:cart={shared.cart} label={p.name} />
+      </li>
+    {/each}
+  </ul>
+  <!-- A plain view of the script, mounted once. Its scope is labelled all (`{@render}`: no -->
+  <!-- place), yet its own scopes and labels decide what reruns inside it. -->
+  {@render rows}
+  {@render profile_view}
+</div>

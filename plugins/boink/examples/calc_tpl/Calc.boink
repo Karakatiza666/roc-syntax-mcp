@@ -22,23 +22,23 @@ is_digit = |k| ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].contains(k)
 
 op_of : Str -> Op
 op_of = |k|
-	match k {
-		"+" => Add
-		"-" => Sub
-		"*" => Mul
-		"/" => Div
-		_ => None
-	}
+  match k {
+    "+" => Add
+    "-" => Sub
+    "*" => Mul
+    "/" => Div
+    _ => None
+  }
 
 sign : Op -> Str
 sign = |o|
-	match o {
-		Add => "+"
-		Sub => "-"
-		Mul => "*"
-		Div => "/"
-		None => ""
-	}
+  match o {
+    Add => "+"
+    Sub => "-"
+    Mul => "*"
+    Div => "/"
+    None => ""
+  }
 
 ## The digit `k` typed on `d`: a fresh display (after an operator or `=`) starts again.
 type : Str, Bool, Str -> Str
@@ -47,13 +47,13 @@ type = |d, fresh, k| if fresh or d == "0" k else "${d}${k}"
 ## `acc op x`; a division by zero leaves `acc` (the `=` key reports it).
 calc : I64, Op, I64 -> I64
 calc = |a, o, x|
-	match o {
-		Add => a + x
-		Sub => a - x
-		Mul => a * x
-		Div => if x == 0 a else a // x
-		None => x
-	}
+  match o {
+    Add => a + x
+    Sub => a - x
+    Mul => a * x
+    Div => if x == 0 a else a // x
+    None => x
+  }
 
 back : Str -> Str
 back = |d| if d.count_utf8_bytes() <= 1 "0" else d.drop_last_bytes(1) ?? "0"
@@ -68,63 +68,63 @@ init! = |_flags, _ctx| { display: "0", acc: 0, op: None, fresh: Bool.True, memor
 </script>
 
 <div class="calc" tabindex="0" onkeydown={|e|
-	match e {
-		k if is_digit(k) => {
-			display = type(display, fresh, k)
-			fresh = Bool.False
-		}
-		"+" | "-" | "*" | "/" => {
-			acc = calc(acc, op, value(display))
-			op = op_of(e)
-			fresh = Bool.True
-		}
-		"=" | "Enter" if op == Div and value(display) == 0 => { error = "Division by zero" }
-		"=" | "Enter" => {
-			history = history.append({ expr: "${(history.len() + 1).to_str()}: ${acc.to_str()} ${sign(op)} ${display}", result: calc(acc, op, value(display)) })
-			acc = calc(acc, op, value(display))
-			display = acc.to_str()
-			op = None
-			fresh = Bool.True
-		}
-		"Backspace" => { display = back(display) }
-		"Escape" => {
-			display = "0"
-			acc = 0
-			op = None
-			fresh = Bool.True
-			error = ""
-		}
-		"m" => { memory = value(display) }
-		_ => {}
-	}
+  match e.key {
+    k if is_digit(k) => {
+      display = type(display, fresh, k)
+      fresh = Bool.False
+    }
+    "+" | "-" | "*" | "/" => {
+      acc = calc(acc, op, value(display))
+      op = op_of(e.key)
+      fresh = Bool.True
+    }
+    "=" | "Enter" if op == Div and value(display) == 0 => { error = "Division by zero" }
+    "=" | "Enter" => {
+      history = history.append({ expr: "${(history.len() + 1).to_str()}: ${acc.to_str()} ${sign(op)} ${display}", result: calc(acc, op, value(display)) })
+      acc = calc(acc, op, value(display))
+      display = acc.to_str()
+      op = None
+      fresh = Bool.True
+    }
+    "Backspace" => { display = back(display) }
+    "Escape" => {
+      display = "0"
+      acc = 0
+      op = None
+      fresh = Bool.True
+      error = ""
+    }
+    "m" => { memory = value(display) }
+    _ => {}
+  }
 }>
-	<div class="display" class:fresh={fresh}>{display}</div>
-	<div class="status"><span class="op">{sign(op)}</span>{#if memory != 0}<span class="mem">M</span>{/if}</div>
-	{#if !error.is_empty()}<div class="error">{error}</div>{/if}
-	<div class="keys">
-		<button class="d7" onclick={|_| display = type(display, fresh, "7"); fresh = Bool.False}>7</button>
-		<button class="d8" onclick={|_| display = type(display, fresh, "8"); fresh = Bool.False}>8</button>
-		<button class="d9" onclick={|_| display = type(display, fresh, "9"); fresh = Bool.False}>9</button>
-		<button class="div" class:active={op == Div} onclick={|_| acc = calc(acc, op, value(display)); op = Div; fresh = Bool.True}>/</button>
-		<button class="d4" onclick={|_| display = type(display, fresh, "4"); fresh = Bool.False}>4</button>
-		<button class="d5" onclick={|_| display = type(display, fresh, "5"); fresh = Bool.False}>5</button>
-		<button class="d6" onclick={|_| display = type(display, fresh, "6"); fresh = Bool.False}>6</button>
-		<button class="mul" class:active={op == Mul} onclick={|_| acc = calc(acc, op, value(display)); op = Mul; fresh = Bool.True}>*</button>
-		<button class="d1" onclick={|_| display = type(display, fresh, "1"); fresh = Bool.False}>1</button>
-		<button class="d2" onclick={|_| display = type(display, fresh, "2"); fresh = Bool.False}>2</button>
-		<button class="d3" onclick={|_| display = type(display, fresh, "3"); fresh = Bool.False}>3</button>
-		<button class="sub" class:active={op == Sub} onclick={|_| acc = calc(acc, op, value(display)); op = Sub; fresh = Bool.True}>-</button>
-		<button class="d0" onclick={|_| display = type(display, fresh, "0"); fresh = Bool.False}>0</button>
-		<button class="back" onclick={|_| display = back(display)}>&lt;</button>
-		<button class="clear" onclick={|_| display = "0"; acc = 0; op = None; fresh = Bool.True; error = ""}>C</button>
-		<button class="add" class:active={op == Add} onclick={|_| acc = calc(acc, op, value(display)); op = Add; fresh = Bool.True}>+</button>
-		<button class="mem" onclick={|_| memory = value(display)}>M</button>
-		<button class="eq" onclick={|_| if op == Div and value(display) == 0 { error = "Division by zero" } else { history = history.append({ expr: "${(history.len() + 1).to_str()}: ${acc.to_str()} ${sign(op)} ${display}", result: calc(acc, op, value(display)) }); acc = calc(acc, op, value(display)); display = acc.to_str(); op = None; fresh = Bool.True }}>=</button>
-	</div>
-	<p class="count">{history.len()} in history</p>
-	<ol class="history">
-		{#each history as h (h.expr)}
-			<li>{h.expr} = {h.result.to_str()}</li>
-		{/each}
-	</ol>
+  <div class="display" class:fresh={fresh}>{display}</div>
+  <div class="status"><span class="op">{sign(op)}</span>{#if memory != 0}<span class="mem">M</span>{/if}</div>
+  {#if !error.is_empty()}<div class="error">{error}</div>{/if}
+  <div class="keys">
+    <button class="d7" onclick={|_| display = type(display, fresh, "7"); fresh = Bool.False}>7</button>
+    <button class="d8" onclick={|_| display = type(display, fresh, "8"); fresh = Bool.False}>8</button>
+    <button class="d9" onclick={|_| display = type(display, fresh, "9"); fresh = Bool.False}>9</button>
+    <button class="div" class:active={op == Div} onclick={|_| acc = calc(acc, op, value(display)); op = Div; fresh = Bool.True}>/</button>
+    <button class="d4" onclick={|_| display = type(display, fresh, "4"); fresh = Bool.False}>4</button>
+    <button class="d5" onclick={|_| display = type(display, fresh, "5"); fresh = Bool.False}>5</button>
+    <button class="d6" onclick={|_| display = type(display, fresh, "6"); fresh = Bool.False}>6</button>
+    <button class="mul" class:active={op == Mul} onclick={|_| acc = calc(acc, op, value(display)); op = Mul; fresh = Bool.True}>*</button>
+    <button class="d1" onclick={|_| display = type(display, fresh, "1"); fresh = Bool.False}>1</button>
+    <button class="d2" onclick={|_| display = type(display, fresh, "2"); fresh = Bool.False}>2</button>
+    <button class="d3" onclick={|_| display = type(display, fresh, "3"); fresh = Bool.False}>3</button>
+    <button class="sub" class:active={op == Sub} onclick={|_| acc = calc(acc, op, value(display)); op = Sub; fresh = Bool.True}>-</button>
+    <button class="d0" onclick={|_| display = type(display, fresh, "0"); fresh = Bool.False}>0</button>
+    <button class="back" onclick={|_| display = back(display)}>&lt;</button>
+    <button class="clear" onclick={|_| display = "0"; acc = 0; op = None; fresh = Bool.True; error = ""}>C</button>
+    <button class="add" class:active={op == Add} onclick={|_| acc = calc(acc, op, value(display)); op = Add; fresh = Bool.True}>+</button>
+    <button class="mem" onclick={|_| memory = value(display)}>M</button>
+    <button class="eq" onclick={|_| if op == Div and value(display) == 0 { error = "Division by zero" } else { history = history.append({ expr: "${(history.len() + 1).to_str()}: ${acc.to_str()} ${sign(op)} ${display}", result: calc(acc, op, value(display)) }); acc = calc(acc, op, value(display)); display = acc.to_str(); op = None; fresh = Bool.True }}>=</button>
+  </div>
+  <p class="count">{history.len()} in history</p>
+  <ol class="history">
+    {#each history as h (h.expr)}
+      <li>{h.expr} = {h.result.to_str()}</li>
+    {/each}
+  </ol>
 </div>

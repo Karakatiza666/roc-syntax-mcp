@@ -1,0 +1,50 @@
+<script lang="roc">
+import core.Ctx
+import html.Html
+
+# `open` mirrors the dialog: the render law compares the window with a static render of the
+# model, and that render writes `open` only from the model. `draft` is what the dialog edits,
+# and `name` what it gave back.
+Model : { open : Bool, draft : Str, name : Str, deletes : U64, cancels : U64, closes : U64, bumps : U64, strict : Bool }
+
+# Escape, swallowed while this node is mounted: the dialog gets no `cancel` and stays open.
+no_escape = Html.keyboard("keydown", ["Escape"], Bool.True, |_, m| m)
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { open: Bool.False, draft: "", name: "", deletes: 0, cancels: 0, closes: 0, bumps: 0, strict: Bool.False }
+</script>
+
+<div>
+  <!-- `show_modal!` opens the dialog after this update, and `open = Bool.True` keeps the
+       model in step. TRAP: `open = Bool.True` alone shows a dialog that is NOT modal: the
+       focus stays on this button, the page still takes clicks, and Escape does nothing.
+       TRAP: the selector is not checked. `show_modal!("#nope")` opens nothing and logs
+       nothing. -->
+  <button id="delete" onclick={|_| ctx.show_modal!("#confirm"); open = Bool.True}>Delete</button>
+  <button id="bump" onclick={|_| bumps = bumps + 1}>Bump</button>
+  <label><input id="strict" type="checkbox" bind:checked={strict} /> Escape does not close</label>
+  <p id="counts">deletes {deletes}, cancels {cancels}, closes {closes}, bumps {bumps}, name {name}</p>
+  {#if strict and open}
+    {@render no_escape}
+  {/if}
+  <!-- TRAP: without `open={open}` the window has `open` and the static render does not, so
+       `--boink-check` fails the render law while the dialog is open. Write `open = Bool.False`
+       in `onclose`: it comes after every way of closing (close_modal!, Escape, the form), so
+       the model never keeps a dialog open that the window closed. `oncancel` comes only for
+       Escape, before `onclose`. -->
+  <dialog id="confirm" open={open} oncancel={|_| cancels = cancels + 1} onclose={|_| closes = closes + 1; open = Bool.False}>
+    <p>Type the name to delete</p>
+    <input id="name" autofocus bind:value={draft} />
+    <!-- Return a value through the model, as here. The `close` payload is "" on Blitz, also
+         from a `<button value="keep">` in the form: Blitz keeps no `returnValue`. -->
+    <button id="yes" onclick={|_| ctx.close_modal!("#confirm"); open = Bool.False; deletes = deletes + 1; name = draft}>Delete</button>
+    <!-- A button of a `<form method="dialog">` closes the dialog with no handler and no submit. -->
+    <form method="dialog">
+      <button id="no">Keep</button>
+    </form>
+  </dialog>
+  <!-- TRAP: a dialog that the view removes (an `{#if}` around it turning false) closes with
+       no `close` event, so `open` stays true. Set `open = Bool.False` in the same handler. -->
+</div>

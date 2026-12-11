@@ -1,0 +1,151 @@
+<script lang="roc">
+import core.Ctx
+import core.Lens
+import html.Html
+import ui.Ui
+
+# Each widget keeps its state in a field of the model, of the type that `Ui` names.
+Model : { fruit : Ui.Select, menu : Ui.Menu, volume : Ui.Slider, tree : Ui.Tree, table : Ui.Table, people : List(Person), dialog : Ui.Dialog, toasts : Ui.Toasts, name : Str, log : Str }
+
+Person : { id : U64, name : Str, age : U64 }
+
+# A widget reaches its state through a lens on the model.
+fruit_lens : Lens(Model, Ui.Select)
+fruit_lens = Lens.new(|m| m.fruit, |m, f| { ..m, fruit: f(m.fruit) })
+
+menu_lens : Lens(Model, Ui.Menu)
+menu_lens = Lens.new(|m| m.menu, |m, f| { ..m, menu: f(m.menu) })
+
+volume_lens : Lens(Model, Ui.Slider)
+volume_lens = Lens.new(|m| m.volume, |m, f| { ..m, volume: f(m.volume) })
+
+tree_lens : Lens(Model, Ui.Tree)
+tree_lens = Lens.new(|m| m.tree, |m, f| { ..m, tree: f(m.tree) })
+
+table_lens : Lens(Model, Ui.Table)
+table_lens = Lens.new(|m| m.table, |m, f| { ..m, table: f(m.table) })
+
+people_lens : Lens(Model, List(Person))
+people_lens = Lens.new(|m| m.people, |m, f| { ..m, people: f(m.people) })
+
+dialog_lens : Lens(Model, Ui.Dialog)
+dialog_lens = Lens.new(|m| m.dialog, |m, f| { ..m, dialog: f(m.dialog) })
+
+toasts_lens : Lens(Model, Ui.Toasts)
+toasts_lens = Lens.new(|m| m.toasts, |m, f| { ..m, toasts: f(m.toasts) })
+
+# An option's value names its element (`#fruit-opt-plum`): letters, digits, `-` and `_` only.
+fruits : List(Ui.Option)
+fruits = [{ value: "apple", label: "Apple" }, { value: "pear", label: "Pear" }, { value: "plum", label: "Plum" }]
+
+files : List(Ui.TreeItem)
+files = [{ id: "src", label: "src", depth: 0 }, { id: "main", label: "main.roc", depth: 1 }, { id: "docs", label: "docs", depth: 0 }]
+
+# A column sorts by `order`. Str has no comparison, so compare the bytes.
+columns : List(Ui.Column(Person))
+columns = [
+  { title: "Name", width: 160, cell: Html.text_of(|p| p.name), order: |a, b| cmp_bytes(a.name.to_utf8(), b.name.to_utf8()) },
+  { title: "Age", width: 80, cell: Html.text_of(|p| p.age.to_str()), order: |a, b| cmp(a.age, b.age) },
+]
+
+cmp : U64, U64 -> [Before, Same, After]
+cmp = |a, b| if a < b Before else if a > b After else Same
+
+cmp_bytes : List(U8), List(U8) -> [Before, Same, After]
+cmp_bytes = |x, y| {
+  n = U64.min(x.len(), y.len())
+  # `collect` needs to know what it builds: annotate the list.
+  orders : List([Before, Same, After])
+  orders = (0.U64..<n).iter().map(|i| cmp((x.get(i) ?? 0).to_u64(), (y.get(i) ?? 0).to_u64())).collect()
+  orders.find_first(|o| o != Same) ?? cmp(x.len(), y.len())
+}
+
+# The widgets are plain Roc views of the script, built once and mounted with `{@render}`.
+# TRAP: `{fruit_select}` as a hole is a roc error, "missing method ... to_str" on View(Model):
+# a hole shows text. Mount a View with `{@render fruit_select}`.
+styles = Html.el("style", [], [Html.text(Ui.css)])
+
+# `labels` ("fruit|fruit") names the caller's paths that the option list reads and that the
+# state lives at: the list sits in an `Html.scope`, so a write elsewhere skips it.
+# TRAP: a wrong path ("log|log") compiles and the choice still shows in the template, but
+# the check of the read sets (`--boink-check`) fails: "broken promise: read set: after the
+# "click" handler, ... a hole changed from "pear" to "plum"".
+fruit_select = Ui.select("fruit|fruit", "fruit", fruit_lens, |_| fruits)
+
+file_menu = Ui.menu(
+  "file",
+  "File",
+  menu_lens,
+  [
+    { label: "New", act: |m| { ..m, log: "new" } },
+    { label: "Save", act: |m| { ..m, log: "save", toasts: Ui.toast(m.toasts, "Saved") } },
+  ],
+)
+
+volume_slider = Ui.slider("volume", "Volume", volume_lens, { min: 0, max: 100, step: 5 })
+
+file_tree = Ui.tree("tree|tree", "files", "Files", tree_lens, |_| files)
+
+# `labels` here is the path of the table state alone; the row key gives a Str.
+# TRAP, measured on the pinned nightly: `boink build app.roc` (roc's default `--opt=speed`) of
+# this app did not finish in 600 s, also with the Age order alone; without the table it takes
+# 12 s. `boink build --opt=dev app.roc` builds it in about 1 s, and `roc check` and
+# `boink check` are not affected.
+people_table = Ui.table("table", "people", table_lens, people_lens, |p| p.id.to_str(), columns)
+
+# The opener of a dialog is `Ui.open_dialog` in a Roc view: it opens the dialog, moves the
+# focus to its first field and records `back`, the selector that gets the focus back.
+# TRAP: a template handler `dialog = { open: Bool.True, back: "#rename" }` opens the dialog
+# but leaves the focus outside it, so Escape and Tab do nothing there. `ctx.focus!("#dlg-name")`
+# in that handler is the boink error UNKNOWN ID: boink sees only the template's own ids, not
+# those inside a `{@render}`ed view.
+rename = Html.el("button", [Html.attr("id", "rename"), Html.attr("type", "button"), Ui.open_dialog(dialog_lens, "dlg", "#rename")], [Html.text("Rename")])
+
+# The dialog's children are Roc views too. Escape, a click on the backdrop or a button with
+# `Ui.close_dialog` closes it; put your own handler before it to act on the model.
+rename_dialog = Ui.dialog(
+  "dlg",
+  dialog_lens,
+  "Rename",
+  [
+    Html.el("input", [Html.attr("id", "dlg-name"), Html.prop_of("value", |m| m.name), Html.on_input(|v, m| { ..m, name: v })], []),
+    Html.el("button", [Html.attr("id", "dlg-ok"), Html.attr("type", "button"), Html.on_click(|m| { ..m, log: "renamed ${m.name}" }), Ui.close_dialog(dialog_lens)], [Html.text("OK")]),
+  ],
+)
+
+toast_area = Ui.toasts("toasts", toasts_lens)
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  fruit: Ui.select_state("pear"),
+  menu: Ui.menu_state,
+  volume: Ui.slider_state(40),
+  tree: Ui.tree_state,
+  table: Ui.table_state(28, 168),
+  people: [{ id: 1, name: "Dora", age: 41 }, { id: 2, name: "Ada", age: 36 }, { id: 3, name: "Chen", age: 29 }],
+  dialog: Ui.dialog_state,
+  toasts: Ui.toasts_state,
+  name: "",
+  log: "",
+}
+</script>
+
+<div id="app">
+  <!-- Ui.css once, in a style element: colours, radius and spacing are `--ui-*` properties. -->
+  {@render styles}
+  <!-- The template reads what a widget wrote, as any field: this hole shows the choice. -->
+  <p id="status">{fruit.value} {volume.value.to_str()} {tree.selected} {log}</p>
+  {@render fruit_select}
+  {@render file_menu}
+  {@render volume_slider}
+  {@render file_tree}
+  {@render people_table}
+  {@render rename}
+  <!-- A template handler writes widget state as any field. A toast stays until its close -->
+  <!-- button, `Ui.toast_drop` or a timer removes it, and it fades as it goes. -->
+  <button id="hello" onclick={|_| toasts = Ui.toast(toasts, "Hi")}>Toast</button>
+  {@render rename_dialog}
+  {@render toast_area}
+</div>

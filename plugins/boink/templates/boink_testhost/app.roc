@@ -1,7 +1,7 @@
-app [Model, init!, view, ops] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
+app [Model, main] {
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
 }
 
 # Unit tests of a template app with core.TestHost, plus the desktop's headless harness,
@@ -11,6 +11,7 @@ app [Model, init!, view, ops] {
 # Run the expects with `boink test --roc=roc app.roc`, which regenerates Groceries.roc
 # first, or with `roc test app.roc` once `boink gen .` has written it. `roc check` and
 # `boink check` type-check the expects but run none of them.
+import core.App
 import core.View
 import core.Ctx
 import core.Template
@@ -19,11 +20,13 @@ import Groceries
 
 Model : Groceries.Model
 
+main = App.{ init!, view, ops }
+
 init! : Str, Ctx(Model) => Model
 init! = |args, ctx| Groceries.init!(args, ctx)
 
 # TestHost takes this `view`, never `ops`, so it has none of the template's read sets: after
-# each handler it calls every hole, as the plain platform does.
+# each handler it calls every hole, as a platform does for an app whose `main` has no `ops`.
 view : View(Model)
 view = Groceries.view
 
@@ -61,8 +64,8 @@ expect {
 # with three. writes() counts DOM writes: 8 either way. To test that only what changed was
 # written, assert writes(). An evals() count breaks as soon as the data grows.
 # TRAP: evals() does not show the template's read sets. The Note click writes only `note`,
-# yet evals() is 10, every hole; on the ops flavor that click calls 1 hole (`expect calls`
-# in the harness, below).
+# yet evals() is 10, every hole; the desktop build of this app, whose `main` names `ops`,
+# calls 1 hole for that click (`expect calls` in the harness, below).
 expect {
 	one = TestHost.start(view, { ..empty, draft: "jam", next_id: 2, items: [{ id: 1, name: "a", done: Bool.False }] }).fire_on("#add", 0, "click", "")
 	more = TestHost.start(view, three).fire_on("#add", 0, "click", "")
@@ -115,14 +118,14 @@ expect {
 #   screenshot shots/list.png
 #   expect pixels list.png
 #
-# - `expect calls` and `labels` show which holes ran, so they depend on the platform flavor.
-#   The counts above are from the ops flavor, which reads `ops` (boink_reactivity shows how
-#   to build it). The plain bundle in this header reads only `view` and calls every hole:
-#   there the script fails with "FAIL 8 hole call(s) in the last update, expected 1", then
-#   6 for the toggle and 14 since `mark a`, and `labels` prints "reading all 5", meaning
-#   every hole reads all. Assert counts only on the build you ship.
-# - `--boink-check` also checks the render law after every step, and on the ops flavor it
-#   checks that no hole it skipped went stale.
+# - `expect calls` and `labels` show which holes ran, so they depend on `main`. The counts
+#   above are this app's, whose `main` names `ops`: the platform runs the template's op list
+#   with its read sets. Drop `ops` from `main = App.{ init!, view, ops }` and the platform
+#   lowers `view` and calls every hole: the script fails with "FAIL 8 hole call(s) in the
+#   last update, expected 1", then 6 for the toggle and 14 since `mark a`, and `labels`
+#   prints "reading all 5", meaning every hole reads all.
+# - `--boink-check` also checks the render law after every step, and with `ops` it checks
+#   that no hole it skipped went stale.
 # - `screenshot PATH` writes a PNG painted on the CPU with vello_cpu. It is deterministic:
 #   the bundled font only, at scale 1. PATH is relative to the working directory, and
 #   missing directories are created. The viewport is 480x640 unless `size W H [SCALE]` sets

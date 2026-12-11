@@ -12,19 +12,21 @@
 ## | Short form | `{#await t then v}...{/await}`: no pending part |
 ##
 ## Limits, each a boink error: `AWAIT EACH` (writes, `bind:`, `select=` or
-## `ctx` in the item of an `{#each}` over a part value); `AWAIT TARGET` (macOS
-## templates). What works: an `{#await}` in a component (its task may read the
+## `ctx` in the item of an `{#each}` over a part value); `AWAIT TARGET` (a target
+## whose schema has `.awaits = false`, such as your own frontend's; html, blitz,
+## dvui and macos all take `{#await}`). What works: an `{#await}` in a component (its task may read the
 ## component's state and props, and each use starts its own task); a task that
 ## reads an `{#each}` item, also inside a `{:then}` or `{:catch}` part; a task
 ## that reads the index `i`, which restarts when its row shifts; and an
 ## `Html.await` in a plain Roc view mounted with `{@render}`, which settles.
 
-app [Model, init!, ops, view] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-core-8V9AD6huMLa2dmfo67jbZ6KmGLWaTePt1Z9GbYpCvawJ.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-html-47YEuY4gpcbWJDLNdkLyYAcW6RWs9iURUxgZ9XEKNA5U.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/roc-boink-blitz-8uB63S61QrQkhMhPMBmsCuEBtQPjw4Lzcx7j5W7ett1n.tar.zst",
+app [Model, main] {
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
 }
 
+import core.App
 import core.View
 import core.Ctx
 import core.Template
@@ -32,13 +34,15 @@ import Lookup
 
 Model : Lookup.Model
 
+main = App.{ init!, view, ops }
+
 init! : Str, Ctx(Model) => Model
 init! = |args, ctx| Lookup.init!(args, ctx)
 
 view : View(Model)
 view = Lookup.view
 
-# The op list with the template's read and write sets, for the `ops` flavor of
-# the platform. The plain platform takes `view` and ignores `ops`.
+# The op list with the template's read and write sets. `main` names it, so the platform
+# runs it in place of lowering `view`.
 ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
 ops = Lookup.ops

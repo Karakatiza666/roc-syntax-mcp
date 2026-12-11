@@ -4,7 +4,8 @@
 #
 # Build and run (no checkout, no Rust or Zig: the desktop bundle carries a prebuilt host):
 #     boink check --roc=roc app.roc   # generates Notes.roc, checks; errors at the .boink line
-#     boink build --roc=roc app.roc   # writes ./app, a native x86_64 Linux executable
+#     boink build --roc=roc app.roc   # writes ./app, a native executable (Linux x86_64 or
+#                                     # arm64, Windows x86_64)
 #     boink run --roc=roc app.roc draft.txt --about   # build, then run with these arguments
 # `roc build app.roc` works too once Notes.roc is written (`boink gen .`), but then a roc
 # error in a hole points into the generated Notes.roc, not at this file.
@@ -17,14 +18,20 @@
 # needs no display, so it is how an app is tested and how CI runs it. Headless, the main
 # window is the harness viewport (480x640, or a `size W H` line), not its `size=`.
 #
-# Both builds above use the PLAIN platform of the bundle: every hole runs after every
-# handler. The precompiled read and write sets of the template need the `ops` flavor, which
-# the bundle does not carry. Make it once from the bundle's own main.roc:
-#     mkdir pf && tar --zstd -xf <the desktop .tar.zst> -C pf    # keep targets/ beside it
-#     boink flavor --platform=blitz --axes=ops -o pf/ops.roc pf/main.roc
-# then build with this one command:
-#     boink build --roc=roc --replace-dep <the desktop URL of the header> pf/ops.roc app.roc
-# Measured here: a Save click calls 1 hole with ops, 6 with the plain platform.
+# Hot reload: `boink dev app.roc` builds, runs and watches the directory. An edit of markup
+# only (static text, elements, classes, the order of blocks) is "level 2": no build, the
+# running app swaps the markup and keeps its model ("markup 1 with no build (level 2) in
+# 1 ms"). An edit of a hole, a handler or any .roc file is "level 1": a build and a restart
+# ("Counter.boink: a new hole or handler: level 1"), with the model kept when its type did
+# not change (boink adds `keep` to its copy of `main`). TRAP, 0.0.2: from the release,
+# `boink dev` runs only web apps (it serves on :8788, `--port=N`). On Blitz it needs a Boink
+# checkout ("boink dev: cannot find platforms/blitz/main.roc"); DVUI and macOS apps have no
+# dev host ("cannot find platforms/web/www/dev.mjs"). Use `boink run` there.
+# `--max-seconds=N` and `--max-builds=N` stop it, for scripts.
+#
+# `boink build` and `roc build` make the same executable. Its `main` names `ops`, so the
+# platform runs the template's read and write sets: a Save click calls 1 hole, where an app
+# whose `main` has no `ops` calls all 6 after every handler.
 import core.Ctx
 import html.Html
 # A platform module imports in the script as in any Roc module.
@@ -37,10 +44,10 @@ save = |m| { ..m, saves: m.saves + 1 }
 
 # A shortcut with a modifier is plain Roc: `Html.keyboard` is a node, not an attribute. It
 # listens while it is mounted, in the window it is mounted in. The keys are logical key names;
-# `Bool.True` prevents the default action of a matched key; Ctrl is a field of the event.
+# `Bool.True` prevents the default action of a matched key; `k.mods.primary` is Cmd on Apple, Ctrl elsewhere.
 # `<boink:window event="keydown" on={|e| ...} />` gives only the key name: ctrl+s and s both
 # arrive as "s". The plain view's handler writes the whole model ("writing all" in `labels`).
-shortcuts = Html.keyboard("keydown", ["s"], Bool.True, |k, m| if (k.ctrl) save(m) else m)
+shortcuts = Html.keyboard("keydown", ["s"], Bool.True, |k, m| if (k.mods == { ..Html.no_mods, primary: Bool.True }) save(m) else m)
 </script>
 
 <script module lang="roc">
@@ -49,10 +56,10 @@ shortcuts = Html.keyboard("keydown", ["s"], Bool.True, |k, m| if (k.ctrl) save(m
 # `Args.list`, `Args.first_or`, `Args.get` and `Args.flag(args, "name")` (`--name=v`, `--name v`).
 init! : Str, Ctx(Model) => Model
 init! = |args, _ctx| {
-	file: Args.first_or(args, "untitled.txt"),
-	saves: 0,
-	about: Args.list(args).contains("--about"),
-	running: Bool.True,
+  file: Args.first_or(args, "untitled.txt"),
+  saves: 0,
+  about: Args.list(args).contains("--about"),
+  running: Bool.True,
 }
 </script>
 
@@ -61,52 +68,55 @@ init! = |args, _ctx| {
 <!-- max-width, max-height, x, y, resizable="false". A title with a hole is live. The first -->
 <!-- window mounted is the main window. With no `boink-window` at all, the whole view is -->
 <!-- shown in a main window of 800x600 titled "Boink". Wrapping `view` in `Window.window` -->
-<!-- in app.roc works only on the plain platform: the `ops` flavor mounts `ops`, the -->
+<!-- in app.roc does nothing here: with `ops` in `main`, the platform mounts `ops`, the -->
 <!-- template alone. -->
 <div>
-	<!-- Quit: unmount the main window. That ends the app; there is no exit call in a view. -->
-	{#if running}
-		<!-- onclose runs on the window manager's close button. Without one, closing the main -->
-		<!-- window ends the app. -->
-		<boink-window id="main_window" title="Notes: {file}" size="480x320" min-width="320" min-height="200" onclose={|_| running = Bool.False}>
-			<!-- The content goes in a slot: `{#if Bool.True}`, as Window.window does. Without it -->
-			<!-- the main window still shows its content in place, but a second window stays -->
-			<!-- empty: "[host] a boink-window has content of its own, not in a slot: make it -->
-			<!-- with Window.window (it stays unpainted)". -->
-			{#if Bool.True}
-				<main>
-					<!-- Each window is a document of its own: a `style` outside every window -->
-					<!-- styles only the main one. Put the stylesheet in each window's content. -->
-					<style>
-						body { margin: 0; font-family: sans-serif; }
-						main { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
-						#title { font-size: 20px; font-weight: bold; }
-					</style>
-					<p id="title">{file}</p>
-					<p id="saves">{saves}</p>
-					<button id="save" onclick={|_| saves = saves + 1}>Save</button>
-					<button id="open_about" onclick={|_| about = Bool.True}>About</button>
-					<button id="quit" onclick={|_| running = Bool.False}>Quit</button>
-					<!-- A plain Roc view of the script, built once: it may not read a template -->
-					<!-- name (the error RENDER). -->
-					{@render shortcuts}
-				</main>
-			{/if}
-		</boink-window>
-	{/if}
-	<!-- A second window: show it to open it, hide it to close it. Without an onclose, the -->
-	<!-- window manager's close button leaves it open. -->
-	{#if about}
-		<boink-window id="about" title="About" size="240x120" resizable="false" onclose={|_| about = Bool.False}>
-			{#if Bool.True}
-				<main>
-					<style>
-						body { margin: 0; font-family: sans-serif; }
-					</style>
-					<p id="about_text">Notes 1.0</p>
-					<button id="close_about" onclick={|_| about = Bool.False}>Close</button>
-				</main>
-			{/if}
-		</boink-window>
-	{/if}
+  <!-- Quit: unmount the main window. That ends the app; there is no exit call in a view. -->
+  {#if running}
+    <!-- onclose runs on the window manager's close button. Without one, closing the main -->
+    <!-- window ends the app. -->
+    <boink-window id="main_window" title="Notes: {file}" size="480x320" min-width="320" min-height="200" onclose={|_| running = Bool.False}>
+      <!-- The content goes in a slot: `{#if Bool.True}`, as Window.window does. Without it -->
+      <!-- the main window still shows its content in place, but a second window stays -->
+      <!-- empty: "[host] a boink-window has content of its own, not in a slot: make it -->
+      <!-- with Window.window (it stays unpainted)". -->
+      {#if Bool.True}
+        <main>
+          <!-- Each window is a document of its own: a `style` outside every window -->
+          <!-- styles only the main one. Put the stylesheet in each window's content. -->
+          <style>
+            body { margin: 0; font-family: sans-serif; }
+            main { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+            #title { font-size: 20px; font-weight: bold; }
+          </style>
+          <p id="title">{file}</p>
+          <p id="saves">{saves}</p>
+          <!-- Blitz has no URL and no ports: `<boink:url>` and `<boink:port>` are the error -->
+          <!-- SUBSCRIPTION here. It draws a <select> as a drop-down of one choice, so -->
+          <!-- `multiple` or a `size` over 1 is REFUSED ATTRIBUTE: use checkboxes. -->
+          <button id="save" onclick={|_| saves = saves + 1}>Save</button>
+          <button id="open_about" onclick={|_| about = Bool.True}>About</button>
+          <button id="quit" onclick={|_| running = Bool.False}>Quit</button>
+          <!-- A plain Roc view of the script, built once: it may not read a template -->
+          <!-- name (the error RENDER). -->
+          {@render shortcuts}
+        </main>
+      {/if}
+    </boink-window>
+  {/if}
+  <!-- A second window: show it to open it, hide it to close it. Without an onclose, the -->
+  <!-- window manager's close button leaves it open. -->
+  {#if about}
+    <boink-window id="about" title="About" size="240x120" resizable="false" onclose={|_| about = Bool.False}>
+      {#if Bool.True}
+        <main>
+          <style>
+            body { margin: 0; font-family: sans-serif; }
+          </style>
+          <p id="about_text">Notes 1.0</p>
+          <button id="close_about" onclick={|_| about = Bool.False}>Close</button>
+        </main>
+      {/if}
+    </boink-window>
+  {/if}
 </div>

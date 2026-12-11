@@ -13,88 +13,88 @@ import pf.Window
 # not a record type".
 Model : { prefs : Bool, bare : Bool, main_open : Bool, name : Str, main_saves : U64, child_saves : U64, prefs_closes : U64, closes : U64, raised : Str, wide : Bool }
 
-# A Ctrl shortcut is an `Html.keyboard` node (`<boink:window event="keydown">` sees ctrl+s as
+# A Ctrl (Cmd on Apple: `mods.primary`) shortcut is an `Html.keyboard` node (`<boink:window event="keydown">` sees ctrl+s as
 # "s"). It listens in the window it is mounted in, so each window gets its own: the same Ctrl+S
 # counts `main_saves` in the main window and `child_saves` in the preferences window.
-main_keys = Html.keyboard("keydown", ["s"], Bool.True, |k, m| if (k.ctrl) { ..m, main_saves: m.main_saves + 1 } else m)
-prefs_keys = Html.keyboard("keydown", ["s"], Bool.True, |k, m| if (k.ctrl) { ..m, child_saves: m.child_saves + 1 } else m)
+main_keys = Html.keyboard("keydown", ["s"], Bool.True, |k, m| if (k.mods == { ..Html.no_mods, primary: Bool.True }) { ..m, main_saves: m.main_saves + 1 } else m)
+prefs_keys = Html.keyboard("keydown", ["s"], Bool.True, |k, m| if (k.mods == { ..Html.no_mods, primary: Bool.True }) { ..m, child_saves: m.child_saves + 1 } else m)
 </script>
 
 <script module lang="roc">
 init! : Str, Ctx(Model) => Model
 init! = |args, _ctx| {
-	prefs: Args.list(args).contains("prefs"),
-	bare: Args.list(args).contains("bare"),
-	main_open: Bool.True,
-	name: "",
-	main_saves: 0,
-	child_saves: 0,
-	prefs_closes: 0,
-	closes: 0,
-	raised: "",
-	wide: Bool.False,
+  prefs: Args.list(args).contains("prefs"),
+  bare: Args.list(args).contains("bare"),
+  main_open: Bool.True,
+  name: "",
+  main_saves: 0,
+  child_saves: 0,
+  prefs_closes: 0,
+  closes: 0,
+  raised: "",
+  wide: Bool.False,
 }
 </script>
 
 <div>
-	<!-- The first window mounted is the main window; unmounting it ends the app. -->
-	{#if main_open}
-		<!-- A title with a hole is live. This onclose only counts: the window manager's close -->
-		<!-- button runs it and the window stays, because only `main_open` unmounts it. -->
-		<boink-window id="main_window" title={if prefs "Windows (prefs open)" else "Windows"} size="420x320" onclose={|_| closes = closes + 1}>
-			{#if Bool.True}
-				<div id="main">
-					<!-- Each window is its own document: every window carries its stylesheet. -->
-					<style>
-						body { margin: 0; font-size: 14px; }
-						button, input { display: block; margin: 4px; font-size: 14px; }
-					</style>
-					<button id="open_prefs" onclick={|_| prefs = Bool.True}>Preferences</button>
-					<button id="toggle_bare" onclick={|_| bare = !bare}>Bare window</button>
-					<!-- ctx.focus! moves the keyboard focus to the first match, in whichever window -->
-					<!-- holds it, and raises that window. Nothing matches while prefs is closed. -->
-					<button id="edit_name" onclick={|_| ctx.focus!("#prefs_name")}>Edit name</button>
-					<!-- Window.focus! raises the window holding the first match and returns false -->
-					<!-- when nothing matches; the keyboard focus stays where it was. -->
-					<button id="raise" onclick={|_| raised = if Window.focus!("#prefs") "yes" else "no"}>Raise</button>
-					<button id="quit" onclick={|_| main_open = Bool.False}>Quit</button>
-					<!-- `name` is typed in the other window: one model, every window sees it. -->
-					<p id="echo">{name}</p>
-					<p id="closes">closes: {closes}</p>
-					<p id="raised">raised: {raised}</p>
-					<p id="main_saves">{main_saves}</p>
-					{@render main_keys}
-				</div>
-			{/if}
-		</boink-window>
-	{/if}
-	<!-- A second window: showing it opens it, hiding it closes it. onclose must hide it -->
-	<!-- (`prefs = Bool.False`), or the close button leaves it open. -->
-	{#if prefs}
-		<!-- Window.min_size and max_size of Html are these attributes; a hole in size= resizes. -->
-		<boink-window id="prefs" title="Preferences" size={if wide "400x200" else "300x200"} min-width="200" min-height="150" max-width="800" max-height="600" onclose={|_| { prefs = Bool.False; prefs_closes = prefs_closes + 1 }}>
-			<!-- A second window's content must sit in this slot, or the window stays unpainted. -->
-			{#if Bool.True}
-				<div id="prefs_body">
-					<style>
-						body { margin: 0; font-size: 14px; }
-						button, input { display: block; margin: 4px; font-size: 14px; }
-					</style>
-					<input id="prefs_name" value={name} oninput={|e| name = e} />
-					<button id="prefs_wide" onclick={|_| wide = !wide}>Wider</button>
-					<button id="prefs_done" onclick={|_| prefs = Bool.False}>Done</button>
-					<p id="child_saves">{child_saves}</p>
-					{@render prefs_keys}
-				</div>
-			{/if}
-		</boink-window>
-	{/if}
-	<!-- No onclose: the window manager's close button does nothing. Only the model closes it. -->
-	{#if bare}
-		<boink-window id="bare" title="Bare" size="240x120" resizable="false">
-			{#if Bool.True}
-				<p id="bare_text">No onclose: closing does nothing</p>
-			{/if}
-		</boink-window>
-	{/if}
+  <!-- The first window mounted is the main window; unmounting it ends the app. -->
+  {#if main_open}
+    <!-- A title with a hole is live. This onclose only counts: the window manager's close -->
+    <!-- button runs it and the window stays, because only `main_open` unmounts it. -->
+    <boink-window id="main_window" title={if prefs "Windows (prefs open)" else "Windows"} size="420x320" onclose={|_| closes = closes + 1}>
+      {#if Bool.True}
+        <div id="main">
+          <!-- Each window is its own document: every window carries its stylesheet. -->
+          <style>
+            body { margin: 0; font-size: 14px; }
+            button, input { display: block; margin: 4px; font-size: 14px; }
+          </style>
+          <button id="open_prefs" onclick={|_| prefs = Bool.True}>Preferences</button>
+          <button id="toggle_bare" onclick={|_| bare = !bare}>Bare window</button>
+          <!-- ctx.focus! moves the keyboard focus to the first match, in whichever window -->
+          <!-- holds it, and raises that window. Nothing matches while prefs is closed. -->
+          <button id="edit_name" onclick={|_| ctx.focus!("#prefs_name")}>Edit name</button>
+          <!-- Window.focus! raises the window holding the first match and returns false -->
+          <!-- when nothing matches; the keyboard focus stays where it was. -->
+          <button id="raise" onclick={|_| raised = if Window.focus!("#prefs") "yes" else "no"}>Raise</button>
+          <button id="quit" onclick={|_| main_open = Bool.False}>Quit</button>
+          <!-- `name` is typed in the other window: one model, every window sees it. -->
+          <p id="echo">{name}</p>
+          <p id="closes">closes: {closes}</p>
+          <p id="raised">raised: {raised}</p>
+          <p id="main_saves">{main_saves}</p>
+          {@render main_keys}
+        </div>
+      {/if}
+    </boink-window>
+  {/if}
+  <!-- A second window: showing it opens it, hiding it closes it. onclose must hide it -->
+  <!-- (`prefs = Bool.False`), or the close button leaves it open. -->
+  {#if prefs}
+    <!-- Window.min_size and max_size of Html are these attributes; a hole in size= resizes. -->
+    <boink-window id="prefs" title="Preferences" size={if wide "400x200" else "300x200"} min-width="200" min-height="150" max-width="800" max-height="600" onclose={|_| { prefs = Bool.False; prefs_closes = prefs_closes + 1 }}>
+      <!-- A second window's content must sit in this slot, or the window stays unpainted. -->
+      {#if Bool.True}
+        <div id="prefs_body">
+          <style>
+            body { margin: 0; font-size: 14px; }
+            button, input { display: block; margin: 4px; font-size: 14px; }
+          </style>
+          <input id="prefs_name" value={name} oninput={|e| name = e} />
+          <button id="prefs_wide" onclick={|_| wide = !wide}>Wider</button>
+          <button id="prefs_done" onclick={|_| prefs = Bool.False}>Done</button>
+          <p id="child_saves">{child_saves}</p>
+          {@render prefs_keys}
+        </div>
+      {/if}
+    </boink-window>
+  {/if}
+  <!-- No onclose: the window manager's close button does nothing. Only the model closes it. -->
+  {#if bare}
+    <boink-window id="bare" title="Bare" size="240x120" resizable="false">
+      {#if Bool.True}
+        <p id="bare_text">No onclose: closing does nothing</p>
+      {/if}
+    </boink-window>
+  {/if}
 </div>
