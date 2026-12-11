@@ -483,6 +483,15 @@ module and the app that imports it, so each topic must include an app under
 `checks`. An older host ignores the field and serves the first file of the
 topic in a roc fence. `reference/manifest.md` in the author skill has the rules.
 
+`rocFlags` is data in the same way. It names flags that `roc check` needs for a
+program that pins one of the plugin's releases, because a platform and its
+nightly can need one (Boink's nightly crashes `roc check` without
+`--specialize=yes`). The host passes only flags from its own list
+(`ROC_FLAGS_ALLOWED` in `src/scopes.ts`, mirrored in `scripts/nightlies.mjs`)
+and refuses a manifest that names another, so no plugin chooses an argument of
+`roc` such as an output path. The gates and the `roc_check` tool pass the same
+flags. An older host ignores the field, and its `roc_check` runs without them.
+
 Detection is declarative, with no regex. Every Roc platform is pinned by a
 release URL, and a regex from an untrusted manifest adds only the risk of ReDoS
 (regular expression denial of service). The host builds

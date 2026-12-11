@@ -546,7 +546,29 @@ export interface PluginManifest {
   maintainer?: string;
   /** The nightly the corpora were built against, reported when it differs. */
   compiler?: string;
+  /**
+   * Flags that `roc check` needs for a program that pins one of these
+   * releases, as when the pinned nightly crashes without `--specialize=yes`.
+   * Only `ROC_FLAGS_ALLOWED`: a manifest is data, and names no other argument.
+   */
+  rocFlags?: string[];
   corpora: ManifestCorpus[];
+}
+
+/**
+ * The flags a manifest's `rocFlags` may hold. `ROC_FLAGS_ALLOWED` in
+ * scripts/nightlies.mjs must hold the same flags, because the gates read them there.
+ */
+export const ROC_FLAGS_ALLOWED: readonly string[] = ["--specialize=yes"];
+
+/**
+ * The `rocFlags` of the plugin whose release `source` pins, or none. The
+ * roc_check tool passes them to `roc check`, as the gates do (scripts/nightlies.mjs
+ * `flagsFor`). The first plugin with a pinned release wins.
+ */
+export function rocFlagsFor(source: string, plugins: readonly LoadedPlugin[]): string[] {
+  const p = plugins.find((p) => (p.manifest.rocFlags?.length ?? 0) > 0 && p.manifest.corpora.some((c) => c.release && source.includes(`"${c.release}"`)));
+  return p ? [...p.manifest.rocFlags!] : [];
 }
 
 /** How the host got a manifest. This sets the tier and the shipper of its packages. */
@@ -678,6 +700,13 @@ export function fromManifest(dir: string, raw: unknown, opts: LoadOptions = {}):
     throw new Error("schema must be a positive integer, the manifest's schema version");
   }
   if (!Array.isArray(m.corpora) || m.corpora.length === 0) throw new Error("corpora must be a non-empty list");
+  if (m.rocFlags !== undefined) {
+    const allowed = ROC_FLAGS_ALLOWED.map((f) => `"${f}"`).join(", ");
+    if (!Array.isArray(m.rocFlags) || m.rocFlags.some((f) => typeof f !== "string" || !ROC_FLAGS_ALLOWED.includes(f))) {
+      throw new Error(`rocFlags may hold only ${allowed}`);
+    }
+    if (new Set(m.rocFlags).size !== m.rocFlags.length) throw new Error("rocFlags names a flag twice");
+  }
   const manifest = m as unknown as PluginManifest;
   const at = (p: string) => path.normalize(path.join(dir, p));
   const host = opts.tier === 3;

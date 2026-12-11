@@ -70,6 +70,7 @@ nothing reads those fields. `reference/package-plugin.md` covers packages.
 | `schema` | positive integer | Yes | The manifest's schema version, `1`. The host reports it when it is older than the host's version, and never refuses it |
 | `maintainer` | string | By `validate` | The person who answers for every corpus here. The scope listing prints it unchanged. If it is absent, the listing says that no maintainer is named |
 | `compiler` | string | No | The compiler that the corpora were built against: a nightly (`nightly-<date>-<commit>`), a release of roc-lang/roc by its tag (`0.1.0-RC2`, unpacked at the repo root as `roc-<target>-<tag>/`), or a fork (`<branch>-<40-hex commit>`). The host reports it when it differs from the host's nightly, and never refuses it. `validate` checks the programs that pin these releases with it |
+| `rocFlags` | array of strings | No | Flags that `roc check` needs for a program that pins one of these releases, such as `"--specialize=yes"` when the pinned nightly crashes without it. Only the flags in `ROC_FLAGS_ALLOWED` (`src/scopes.ts`, today `--specialize=yes` alone): any other value, or a flag named twice, refuses the manifest. The gates of `validate` and the `roc_check` tool pass them. A host older than the field ignores it, and its `roc_check` then runs without them |
 | `corpora` | array, not empty | Yes | See below |
 
 ## Corpus fields

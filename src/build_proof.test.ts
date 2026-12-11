@@ -165,4 +165,10 @@ test("validate names the proof, and the compiled row wants each module before th
   fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
   assert.deepEqual(compiledCheck(dir), { name: "compiled", status: "ok", detail: "1 .tpl files, each with its module" });
   assert.equal(compiledCheck(plugin("no-language")), null);
+
+  // Two corpora that declare one language name it once.
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
+  m.corpora.push({ ...m.corpora[0] });
+  fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
+  assert.equal(compiledCheck(dir)?.detail, "1 .tpl files, each with its module");
 });

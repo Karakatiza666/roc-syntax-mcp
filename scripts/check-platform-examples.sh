@@ -173,8 +173,8 @@ compiler_for() {
   fi
   pin=$(grep -m1 -oE '^\s*roc:\s*"nightly-[^"]+"' "$1" | grep -oE 'nightly-[^"]+')
   if [ -z "$pin" ]; then
-    while IFS='|' read -r release nightly; do
-      [ -n "$release" ] && grep -qF "\"$release\"" "$1" && { pin="$nightly"; break; }
+    while IFS='|' read -r release nightly _; do
+      [ -n "$release" ] && [ -n "$nightly" ] && grep -qF "\"$release\"" "$1" && { pin="$nightly"; break; }
     done <<<"$NIGHTLIES"
   fi
   if [ -z "$pin" ] || [[ "$RUNNING" == *"$pin"* ]]; then printf '%s' "$ROC"; return; fi
@@ -185,10 +185,22 @@ compiler_for() {
   return 1
 }
 
+# Prints the roc flags for file $1: the `rocFlags` of the plugin whose release it
+# pins (scripts/nightlies.mjs allows only a fixed set), space-separated.
+flags_for() {
+  local release nightly flags
+  while IFS='|' read -r release nightly flags; do
+    [ -n "$release" ] && grep -qF "\"$release\"" "$1" && { printf '%s' "$flags"; return; }
+  done <<<"$NIGHTLIES"
+}
+
+# Checks file $1. The compiler and the flags follow the pins of file $2 (default
+# $1): an override's copy pins a patched path, and keeps its original's flags.
 check() {
-  local out code roc
+  local out code roc flags
   roc=$(compiler_for "$1") || { printf '%s' "$roc"; return; }
-  out=$(timeout "$deadline" "$roc" check --no-color "$1" 2>&1)
+  read -r -a flags <<<"$(flags_for "${2:-$1}")"
+  out=$(timeout "$deadline" "$roc" check "${flags[@]}" --no-color "$1" 2>&1)
   code=$?
   [ "$code" -eq 124 ] && out="roc check did not finish in ${deadline}s (set ROC_CHECK_TIMEOUT)"
   [ "$code" -ge 128 ] && [ "$code" -ne 124 ] && out="roc check died with signal $((code - 128))"$'\n'"$out"
@@ -259,7 +271,7 @@ for f in "${files[@]}"; do
       out="$out"$'\n'"the override did not apply: $(tail -n 3 "$WRAPPED/override.err")"
     elif [ -n "$used" ]; then
       FORK_OF[$copy]="${FORK_OF[$f]:-}"
-      out=$(check "$copy")
+      out=$(check "$copy" "$f")
       # The compiler prints the path of the copy as absolute and as relative.
       # Replace both with the path of the original file.
       out="${out//"$(realpath --relative-to=. "$copy" 2>/dev/null)"/"$(realpath --relative-to=. "$f" 2>/dev/null)"}"

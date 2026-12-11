@@ -29,7 +29,11 @@ import {
   pinFromUrl,
   readIndexFiles,
   resolvePackage,
+  ROC_FLAGS_ALLOWED,
+  rocFlagsFor,
 } from "./scopes.ts";
+// @ts-expect-error a script, with no types
+import { ROC_FLAGS_ALLOWED as GATE_ROC_FLAGS, flagsFor as gateFlagsFor, rocFlagsOf } from "../scripts/nightlies.mjs";
 import { indexText, releaseHash, type TreeSnapshot } from "./release.ts";
 import { snippets } from "./plugin_cli.ts";
 import { matchPlatformRef } from "./detect.ts";
@@ -816,6 +820,33 @@ test("a manifest carrying fields this host does not know still loads", () => {
   });
   assert.equal(loaded.defs[0].name, "roc-ray");
   assert.equal(loaded.defs[0].version, "0.7.0");
+});
+
+// A manifest is data: `rocFlags` names only flags from a fixed list, so no plugin
+// can pass `roc check` an argument of its choice (an output path, another file).
+test("rocFlags holds only the allowed flags, and the gate allows the same ones", () => {
+  assert.deepEqual([...ROC_FLAGS_ALLOWED], GATE_ROC_FLAGS);
+  const loaded = fromManifest(RAY_DIR, { ...MINIMAL, rocFlags: ["--specialize=yes"] });
+  assert.deepEqual(loaded.manifest.rocFlags, ["--specialize=yes"]);
+  for (const bad of [["--output=/etc/passwd"], ["--specialize=yes", "--specialize=yes"], "--specialize=yes", [7]]) {
+    assert.throws(() => fromManifest(RAY_DIR, { ...MINIMAL, rocFlags: bad as never }), /rocFlags/, JSON.stringify(bad));
+  }
+  // The gate drops what the loader refuses, so an unknown flag never reaches roc.
+  assert.deepEqual(rocFlagsOf({ rocFlags: ["--specialize=yes", "--emit-llvm-ir"] }), ["--specialize=yes"]);
+});
+
+// roc_check and the gate pass a plugin's flags only to a program that pins one of
+// its releases.
+test("rocFlagsFor follows the release that a program pins", () => {
+  const plain = fromManifest(RAY_DIR, MINIMAL);
+  const flagged = fromManifest(RAY_DIR, { ...MINIMAL, rocFlags: ["--specialize=yes"] });
+  const app = `app [main!] { pf: platform "${RAY_RELEASE}" }`;
+  assert.deepEqual(rocFlagsFor(app, [flagged]), ["--specialize=yes"]);
+  assert.deepEqual(rocFlagsFor(app, [plain]), []);
+  assert.deepEqual(rocFlagsFor(`app [main!] { pf: platform "https://elsewhere/x.tar.zst" }`, [flagged]), []);
+  const nightlies = [{ release: RAY_RELEASE, nightly: null, flags: ["--specialize=yes"] }];
+  assert.deepEqual(gateFlagsFor(app, nightlies), ["--specialize=yes"]);
+  assert.deepEqual(gateFlagsFor("app [main!] {}", nightlies), []);
 });
 
 // The registry reads the name, the version, the detection pattern and the kind

@@ -35,6 +35,7 @@ import {
   ScopeRegistry,
   loadCatalog,
   renderParts,
+  rocFlagsFor,
   staleness,
   type Catalog,
   type ScopeIndex,
@@ -2059,9 +2060,13 @@ export function createServer(config: ServerConfig): McpServer {
     [key: string]: unknown;
   };
 
-  async function runRocCheck(targetPath: string, timeout: number): Promise<RocCheckResult> {
+  /**
+   * `flags` are the allowed `rocFlags` of the plugin whose release the program
+   * pins (`rocFlagsFor`), as the gates pass them.
+   */
+  async function runRocCheck(targetPath: string, timeout: number, flags: readonly string[] = []): Promise<RocCheckResult> {
     try {
-      const { stdout, stderr } = await execFileAsync(rocCommand(config.argv, config.env), ["check", "--no-color", targetPath], {
+      const { stdout, stderr } = await execFileAsync(rocCommand(config.argv, config.env), ["check", ...flags, "--no-color", targetPath], {
         timeout,
         maxBuffer: 4 * 1024 * 1024,
       });
@@ -2166,7 +2171,7 @@ export function createServer(config: ServerConfig): McpServer {
           }
         }
 
-        const raw = await runRocCheck(target, timeoutFor(header));
+        const raw = await runRocCheck(target, timeoutFor(header), rocFlagsFor(header, catalog.plugins));
         const report = parseReport(raw.stderr);
         if (wrapped) {
           report.user = report.user.map((d) => remap(d, target, wrapped.offset));

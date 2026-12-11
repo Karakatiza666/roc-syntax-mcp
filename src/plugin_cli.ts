@@ -950,7 +950,7 @@ export function compiledCheck(dir: string): Check | null {
   if (missing.length > 0) {
     return bad("compiled", `no module beside ${missing.join(", ")}: compile them with the platform's tool first (the plugin's UPSTREAM says how)`);
   }
-  return ok("compiled", `${sources.length} ${languages.map((l) => l.extension).join(", ")} files, each with its module`);
+  return ok("compiled", `${sources.length} ${[...new Set(languages.map((l) => l.extension))].join(", ")} files, each with its module`);
 }
 
 export async function validate(

@@ -8,7 +8,8 @@
 // nightly before every platform has a release for it.
 //
 // Usage: node scripts/nightlies.mjs [plugin-dir ...]
-//   prints `release|nightly` for each platform release, one per line.
+//   prints `release|nightly|flags` for each platform release, one per line.
+//   `flags` is the plugin's `rocFlags`, space-separated, often empty.
 // Usage: node scripts/nightlies.mjs --all
 //   prints each nightly that the gates of this repo use, one per line, for CI.
 // Usage: node scripts/nightlies.mjs --fork <plugin-dir>
@@ -36,10 +37,23 @@ const ROOT = path.join(import.meta.dirname, "..");
 const field = (text, key) => text.match(new RegExp(`^${key}\\s+(\\S+)`, "m"))?.[1];
 
 /**
+ * The flags that a manifest's `rocFlags` may hold. A gate and the roc_check tool
+ * pass them to `roc check` for a program that pins one of the plugin's releases.
+ * A manifest is data, so it cannot name any other argument. `ROC_FLAGS_ALLOWED`
+ * in src/scopes.ts must hold the same flags.
+ */
+export const ROC_FLAGS_ALLOWED = ["--specialize=yes"];
+
+/** The allowed `rocFlags` of a manifest, in order, without repeats. */
+export const rocFlagsOf = (manifest) =>
+  Array.isArray(manifest?.rocFlags) ? [...new Set(manifest.rocFlags.filter((f) => ROC_FLAGS_ALLOWED.includes(f)))] : [];
+
+/**
  * The releases of each platform corpus of this repo, then of each plugin
- * directory in `dirs`, with their nightly. The release comes from plugin.json.
- * The nightly is its `compiler` field, else the `compiler` line of UPSTREAM. A
- * directory that names no nightly adds nothing.
+ * directory in `dirs`, with their nightly and roc flags. The release comes from
+ * plugin.json. The nightly is its `compiler` field, else the `compiler` line of
+ * UPSTREAM, else null. A directory that names neither a nightly nor a flag adds
+ * nothing.
  */
 export function releaseNightlies(dirs = []) {
   const platforms = path.join(ROOT, "corpus", "platforms");
@@ -47,9 +61,10 @@ export function releaseNightlies(dirs = []) {
   return all.flatMap((dir) => {
     const read = (name) => (fs.existsSync(path.join(dir, name)) ? fs.readFileSync(path.join(dir, name), "utf-8") : "");
     const manifest = JSON.parse(read("plugin.json") || "{}");
-    const nightly = manifest.compiler ?? field(read("UPSTREAM"), "compiler");
-    if (!nightly) return [];
-    return (manifest.corpora ?? []).filter((c) => c.release).map((c) => ({ release: c.release, nightly }));
+    const nightly = manifest.compiler ?? field(read("UPSTREAM"), "compiler") ?? null;
+    const flags = rocFlagsOf(manifest);
+    if (!nightly && flags.length === 0) return [];
+    return (manifest.corpora ?? []).filter((c) => c.release).map((c) => ({ release: c.release, nightly, flags }));
   });
 }
 
@@ -118,7 +133,12 @@ const PIN = /^\s*roc:\s*"(nightly-[^"]+)"/m;
 /** The nightly for a program: its own `roc:` pin, else the nightly of the platform release it pins, else null. */
 export function nightlyFor(source, nightlies = releaseNightlies()) {
   const pin = source.match(PIN)?.[1];
-  return pin ?? nightlies.find((n) => source.includes(`"${n.release}"`))?.nightly ?? null;
+  return pin ?? nightlies.find((n) => n.nightly && source.includes(`"${n.release}"`))?.nightly ?? null;
+}
+
+/** The roc flags for a program: those of the first plugin release it pins, else none. */
+export function flagsFor(source, nightlies = releaseNightlies()) {
+  return nightlies.find((n) => source.includes(`"${n.release}"`))?.flags ?? [];
 }
 
 /**
@@ -145,5 +165,5 @@ if (process.argv[1] === import.meta.filename) {
     const reasons = proofReasons(process.argv[3]);
     if (reasons.length > 0) console.log(reasons.join("\n"));
   }
-  else for (const n of releaseNightlies(process.argv.slice(2))) console.log(`${n.release}|${n.nightly}`);
+  else for (const n of releaseNightlies(process.argv.slice(2))) console.log(`${n.release}|${n.nightly ?? ""}|${n.flags.join(" ")}`);
 }
