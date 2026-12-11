@@ -6,6 +6,7 @@
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -151,6 +152,21 @@ test("the digest leaves out the build output, so a checkout without it has the s
   // A source is content.
   fs.writeFileSync(path.join(dir, "checks/greet/Greet.tpl"), "<p>{name}!</p>\n");
   assert.equal(proofCheck(dir).status, "fail");
+});
+
+test("a file that git ignores, such as a tool's staging directory, does not change the digest", () => {
+  const dir = templated("ignored");
+  fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
+  const git = (...args: string[]) => execFileSync("git", ["-c", "init.defaultBranch=main", ...args], { cwd: dir, stdio: "ignore" });
+  git("init", "-q");
+  const before = contentDigest(dir);
+  fs.mkdirSync(path.join(dir, "checks/greet/.boink/app"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "checks/greet/.boink/.gitignore"), "*\n");
+  fs.writeFileSync(path.join(dir, "checks/greet/.boink/app/Greet.boink"), "<p>{name}</p>\n");
+  assert.equal(contentDigest(dir), before);
+  // A file that git does not ignore is content.
+  fs.writeFileSync(path.join(dir, "checks/greet/notes.txt"), "x\n");
+  assert.notEqual(contentDigest(dir), before);
 });
 
 test("validate names the proof, and the compiled row wants each module before the gates", () => {

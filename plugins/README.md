@@ -83,8 +83,9 @@ modules, as `.boink` templates do. Those modules are build output: they are
 not in git (the template tool's own `.gitignore` lists them), and CI never
 runs a plugin's tool to write them. Write them with the platform's tool, then
 run `validate --attest`. Its `compiled` row fails while a module is missing.
-The digest leaves the modules out, so it is the same on a checkout that has
-none; `BUILD-PROOF` records their own digest on an `output` line, for a
+The digest leaves out the modules and every other file that git ignores
+(such as the `.boink/` staging directory of `boink check`), so it is the same
+on a checkout that has none of them; `BUILD-PROOF` records their own digest on an `output` line, for a
 reader. `plugins/boink/` is the worked example. `node scripts/nightlies.mjs
 --proof <dir>` prints why a plugin takes this path, or nothing.
 

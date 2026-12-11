@@ -146,8 +146,9 @@ the modules in one. CI never runs the tool, so it cannot compile such a plugin,
 and the plugin is validated as a fork plugin is. Write the modules, run
 `plugin validate <dir> --attest`, and commit `BUILD-PROOF`, which CI checks
 with `validate --offline --proof`. The `compiled` row of `validate` fails
-while a template has no module beside it. The proof's digest leaves the
-modules out, so a checkout with none has the same digest.
+while a template has no module beside it. The proof's digest leaves out the
+modules and every other file that git ignores (a tool's staging directory),
+so a checkout with none of them has the same digest.
 
 The loader refuses a topic file whose extension no language of its corpus
 declares, and so `validate` fails the `manifest` row. An older host ignores

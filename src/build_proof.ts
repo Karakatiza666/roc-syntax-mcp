@@ -25,6 +25,7 @@
 // .github/workflows/ci.yml. The gates keep checking a fork plugin with
 // roc_<compiler>/roc (scripts/nightlies.mjs).
 
+import { spawnSync } from "node:child_process";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -94,20 +95,43 @@ const sha = (data: string | Buffer) => crypto.createHash("sha256").update(data).
 const digestOf = (dir: string, files: readonly string[]): string =>
   `sha256:${sha(files.map((rel) => `${sha(fs.readFileSync(path.join(dir, rel)))}  ${rel}\n`).join(""))}`;
 
-/** The packed files, split into the content and the build output of a compiled language. */
+/**
+ * Which of `files` (relative to `dir`) git ignores. A CI checkout has none of
+ * them, such as the `.boink/` staging directory that `boink check` leaves. An
+ * empty set outside a git work tree, or with no git.
+ */
+function gitIgnored(dir: string, files: readonly string[]): Set<string> {
+  if (files.length === 0) return new Set();
+  const run = spawnSync("git", ["check-ignore", "--stdin"], { cwd: dir, input: ["package.json", ...files].join("\n"), encoding: "utf-8" });
+  // 0: some are ignored, 1: none is, 128: not a work tree.
+  if (run.error || run.status !== 0) return new Set();
+  const ignored = new Set(run.stdout.split("\n").filter(Boolean));
+  // An ignored package.json means the plugin itself is in an ignored directory
+  // (a scratch copy), where every file would count as ignored.
+  return ignored.has("package.json") ? new Set() : ignored;
+}
+
+/**
+ * The packed files, split into the content and the build output of a compiled
+ * language. Other files that git ignores are in neither, so a leftover of a
+ * local tool does not change the digest.
+ */
 function split(dir: string): { content: string[]; output: string[] } {
   const languages = compiledLanguages(manifestOf(dir));
   const content: string[] = [];
   const output: string[] = [];
-  for (const rel of packedFiles(dir)) (isCompiledOutput(path.join(dir, rel), languages) ? output : content).push(rel);
+  const rest: string[] = [];
+  for (const rel of packedFiles(dir)) (isCompiledOutput(path.join(dir, rel), languages) ? output : rest).push(rel);
+  const ignored = gitIgnored(dir, rest);
+  for (const rel of rest) if (!ignored.has(rel)) content.push(rel);
   return { content, output };
 }
 
 /**
  * The sha256 over the files that npm packs: package.json and everything under
- * the `files` list of package.json, minus BUILD-PROOF and minus the modules
- * that a compiled language writes. A CI checkout has no such module, so the
- * digest is the same there as on the author's machine.
+ * the `files` list of package.json, minus BUILD-PROOF, the modules that a
+ * compiled language writes, and the files that git ignores. A CI checkout has
+ * none of these, so the digest is the same there as on the author's machine.
  */
 export function contentDigest(dir: string): string {
   return digestOf(dir, split(dir).content);
