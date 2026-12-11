@@ -55,12 +55,13 @@ jobs:
           echo "$out"
           grep -qF "roc-syntax-mcp: serving MCP over stdio" <<<"$out"
 
-  # The Roc gates below do not check plugins/. A plugin whose compiler is a fork
-  # is validated only on its author's machine, so this job checks that its
+  # The Roc gates below do not check plugins/. A plugin that CI cannot validate
+  # (a fork compiler, or templates whose Roc modules are not in git) is
+  # validated only on its author's machine, so this job checks that its
   # BUILD-PROOF still matches its files. A stale proof then fails here, and not
   # first in the publish workflow.
-  fork-plugins:
-    name: BUILD-PROOF of fork plugins
+  proof-plugins:
+    name: BUILD-PROOF of plugins
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,7 +74,7 @@ jobs:
         run: |
           status=0
           for dir in plugins/*/; do
-            [ -n "$(node scripts/nightlies.mjs --fork "$dir")" ] || continue
+            [ -n "$(node scripts/nightlies.mjs --proof "$dir")" ] || continue
             echo "::group::$dir"
             node bin/roc-syntax-mcp.js plugin validate "$dir" --offline --proof || status=1
             echo "::endgroup::"

@@ -1,0 +1,19 @@
+<script lang="roc">
+import core.Ctx
+import Tea
+
+Model : { cups : U64 }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { cups: 2 }
+</script>
+
+<main>
+  <!-- `Tea` is the module that the plugin `steps` makes from Tea.steps (Build.roc): a
+       component like one from a `.boink` file. A roc error in one of its holes, or a boink
+       error in its markup, is told at its line and column in Tea.steps. -->
+  <button id="more" onclick={|_| cups = cups + 1}>One more cup</button>
+  <Tea bind:cups={cups} />
+</main>

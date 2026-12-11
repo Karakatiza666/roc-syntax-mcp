@@ -1,0 +1,41 @@
+{
+  "name": "@roc-syntax/boink",
+  "version": "0.0.1",
+  "description": "The Boink UI framework for Roc: the desktop (Blitz, HTML/CSS), web, macOS (AppKit) and DVUI platforms, .boink templates, build plugins, and the core, html, ui widgets, appkit, dvui and plugin-api packages.",
+  "author": "Heorhii Bulakh",
+  "license": "UPL-1.0",
+  "files": [
+    "BUILD-PROOF",
+    "LICENSE",
+    "UPSTREAM",
+    "docs",
+    "examples",
+    "index.json",
+    "overview.md",
+    "plugin.json",
+    "sample.roc",
+    "scaffold.roc",
+    "templates",
+    "topics",
+    "verify",
+    "verify-web"
+  ],
+  "keywords": [
+    "roc",
+    "roc-syntax-mcp",
+    "roc-syntax-mcp-plugin",
+    "boink",
+    "boink-html",
+    "desktop",
+    "blitz",
+    "wasm"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Karakatiza666/roc-syntax-mcp.git",
+    "directory": "plugins/boink"
+  }
+}

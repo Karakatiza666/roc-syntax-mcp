@@ -1,0 +1,98 @@
+<script lang="roc">
+import core.Ctx
+import macos.Mac
+
+# The animation engine of this target is `macos.MacAnim`: `in:fade={{ duration: 200 }}` lowers
+# to `MacAnim.intro(MacAnim.fade({ duration: 200 }))`, a static attribute the host plays. It is
+# not html's `Anim`: the same template on Blitz or the web takes other options (below, `fly`).
+Model : { open : Bool, detail : Bool, items : List(U64), rows : List(U64), next : U64, win : Mac.ListWindow }
+
+# A kind of your own: a script function of an options record that gives a `MacAnim`, used as
+# `in:spin`. Each frame is a time (0 to 1) and a `MacAnim.Frame`: `opacity`, `dx`, `dy`
+# (points), `mx`, `my` (multiples of the FLIP move), `sx`, `sy` (scale) and `rotate` (degrees,
+# clockwise). A layer animates opacity and transform only; a misspelt field is a roc error.
+spin : {} -> MacAnim
+spin = |{}| MacAnim.keyframes({ duration: 200, easing: Linear, frames: [(0, { rotate: 90 }), (1, {})] })
+
+# The last item first: each item moves, and `animate:flip` plays the moves.
+rotate : List(U64) -> List(U64)
+rotate = |xs|
+  match xs.last() {
+    Ok(z) => [z].concat(xs.drop_last(1))
+    Err(_) => xs
+  }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  open: Bool.False,
+  detail: Bool.False,
+  items: [1, 2, 3],
+  rows: (0.U64..<1000).iter().map(|i| i).collect(),
+  next: 1000,
+  win: Mac.list_window(20),
+}
+</script>
+
+<vstack spacing={8} padding={All(16)}>
+  <button onclick={|_| open = !open}>Toggle</button>
+  {#if open}
+    <!-- An intro does not play on the first mount, only when `open` turns true. -->
+    <text in:fade={{ duration: 200 }} out:fade>Hello</text>
+    <!-- TRAP: `fly`, `slide` and `scale` take `timing`, not `easing`: `{ y: 20, easing: OutCubic }`
+         is a roc type error, which `boink check` shows at this line ("But the function needs
+         the first argument to be: MacAnim.Fly"). Html's `fly` takes `easing`, so a template
+         moved from Blitz or the web fails here. Write `timing: Curve(OutCubic)`, or a spring, which lasts
+         its own settling time and ignores `duration`. `Spring({})` is Core Animation's default
+         (mass 1, stiffness 100, damping 10). `fade` keeps `easing` and takes no spring. -->
+    <text transition:fly={{ y: 20, opacity: 1, timing: Spring({ damping: 15 }) }}>Card</text>
+    <!-- `slide` scales the layer on its axis and paints only: the layout keeps the element's
+         place. To open and close the place itself, use `disclose` (below). -->
+    <text in:slide={{ axis: X, timing: Curve(OutBack) }}>Slid</text>
+    <text in:spin>Turned</text>
+  {/if}
+  <button onclick={|_| items = rotate(items)}>Rotate</button>
+  {#each items as n (n)}
+    <!-- FLIP takes `easing`, never a spring: `timing: Spring(...)` is a roc type error. -->
+    <text animate:flip={{ duration: 200, easing: OutCubic }}>Item {n}</text>
+  {/each}
+  <button onclick={|_| detail = !detail}>Flip</button>
+  <!-- One CATransition on the stack when its `{#if}` (or `{#match}`, `{#key}`) swaps branches.
+       On a `<text>` it is the error PLACE. A swap on a stack with no such branch compiles and
+       plays nothing. A swap takes no easing: `easing:` is a roc type error. -->
+  <vstack transition:swap={{ kind: Push(Left) }}>
+    {#if detail}
+      <text>Detail</text>
+    {:else}
+      <text>Master</text>
+    {/if}
+  </vstack>
+  <vstack spacing={4}>
+    <text>Header</text>
+    {#if open}
+      <!-- The stack opens the child's place and `Footer` moves down. Only on a direct child
+           of a `<vstack>` or `<hstack>`: in a `<list>` row it is PLACE. -->
+      <text in:disclose out:disclose={{ duration: 300 }}>Details</text>
+    {/if}
+    <text>Footer</text>
+  </vstack>
+  <button onclick={|_| {
+    rows = [next].concat(rows)
+    next = next + 1
+  }}>Add</button>
+  <button onclick={|_| rows = rows.drop_first(1)}>Drop</button>
+  <!-- A `<list>` is an NSTableView: each `{#each}` item's `<row>` is a table row, and the
+       table animates rows itself. `in:fade` on a row is the error ROW KIND (use `row_fade`);
+       `in:row_fade` off a row is PLACE. `out:row_gap` is REFUSED KIND: a gap is an insert
+       only. In a windowed list (`window={win}`) a row that a model write inserts or removes
+       plays its intro or outro; a row that a scroll, or the window edge, mounts or unmounts
+       does not. `animate:flip` on a row compiles, and the table plays no FLIP. -->
+  <list opening-height={320} width={Fill} height={Fill}>
+    {#each rows as n (n) window={win}}
+      <row in:row_slide|always={{ dir: Down }} out:row_fade>
+        <text>Row {n}</text>
+      </row>
+    {/each}
+  </list>
+</vstack>

@@ -1,0 +1,88 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+import core.Writer
+
+Model : { query : Str, retry : U64, saved : Str, busy : Bool, tick : U64, picked : Str }
+
+Item : { id : Str, name : Str }
+
+# An await task gets `Io({})`: HTTP, time and child tasks, but no model. An
+# `io.write!(|m| { ..m, saved: body })` here fails: "a record with no fields".
+# Its error list is checked: `Try(Str, [Canceled])` with `get_text!(...)?` fails.
+# `_retry` is unused, but reading it puts `retry` in the await's default key,
+# so the Retry button below restarts the task.
+lookup! : Str, U64, Io({}) => Try(Str, [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
+lookup! = |q, _retry, io| {
+  io.sleep!(250)?
+  io.get_text!("https://api.example.com/search?q=${q}")
+}
+
+items! : Io({}) => Try(List(Item), [Canceled])
+items! = |io| {
+  io.sleep!(100)?
+  Ok([{ id: "1", name: "one" }, { id: "2", name: "two" }])
+}
+
+# A task that writes the model gets writers from `ctx.at(...)` where it starts:
+# `ctx.at(saved, busy)` gives `{ saved : Writer(Str), busy : Writer(Bool) }`.
+# Each write wakes only the holes that read its field.
+save! : Str, Io({}), { saved : Writer(Str), busy : Writer(Bool) } => Try({}, [Canceled])
+save! = |text, io, w| {
+  w.busy.write!(|_| Bool.True)
+  w.busy.defer!(|_| Bool.False)
+  io.sleep!(200)?
+  w.saved.write!(|_| text)
+  Ok({})
+}
+
+# `ctx.at(tick)`, one path with no name, gives the writer itself.
+clock! : Io({}), Writer(U64) => Try({}, [Canceled])
+clock! = |io, w| {
+  while True {
+    io.sleep!(1000)?
+    w.write!(|n| n + 1)
+  }
+}
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { query: "", retry: 0, saved: "", busy: Bool.False, tick: 0, picked: "" }
+</script>
+
+<main>
+  <input bind:value={query} />
+  <!-- The default key is the model fields the task reads (query, retry): a write
+       to one cancels the running task, shows the pending part and starts again.
+       `key={retry}` would replace it, and typing would no longer restart. -->
+  {#await |io| lookup!(query, retry, io)}
+    <p>Looking up {query}</p>
+  {:then hit}
+    <!-- `hit` is a constant of this part. A task started here is owned by the
+         part, so a new query cancels it with the part. `ctx.at(...)` and a
+         `ctx.run!` in one handler is the boink error PLACE. -->
+    <button onclick={|_| ctx.at(saved, busy).run!(|io, w| save!(hit, io, w))}>Save {hit}</button>
+  {:catch err}
+    <!-- Any `Err` but `Canceled`. Each part has ONE root element: a `<p>` and
+         a `<button>` side by side is the boink error ONE ROOT. -->
+    <div>
+      <p>{Str.inspect(err)}</p>
+      <button onclick={|_| retry = retry + 1}>Retry</button>
+    </div>
+  {/await}
+  <!-- The short form: no pending part. `key={"once"}` never changes, so the
+       task runs once per mount. An `{#each}` over a part value is read-only:
+       `x.name = "z"` is the boink error AWAIT EACH; a model field is fine. -->
+  {#await |io| items!(io) then xs key={"once"}}
+    <ul>
+      {#each xs as x (x.id)}
+        <li onclick={|_| picked = x.name}>{x.name}</li>
+      {/each}
+    </ul>
+  {/await}
+  <!-- A task node: it runs while its block is mounted. With `key={e}` a new
+       key cancels the task and starts another. -->
+  <boink:effect name="clock" on={|_| ctx.at(tick).run!(clock!)} />
+  <p>{saved} {if busy "saving" else ""} {tick} {picked}</p>
+</main>

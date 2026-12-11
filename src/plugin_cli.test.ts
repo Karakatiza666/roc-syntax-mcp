@@ -345,9 +345,11 @@ test("a topic under no checks directory is named", () => {
     description: "How a game is put together.",
     keywords: ["game"],
   };
+  // The gate compiles only files with an app header.
+  const app = (n: string) => `# ${n}\napp [main!] { pf: platform "${RAY}" }\n`;
   const loose = ray(
     { topics: [topic], checks: ["verify"] },
-    { "topics/ray_game.roc": "# a\n", "verify/snippets.roc": "# b\n" },
+    { "topics/ray_game.roc": app("a"), "verify/snippets.roc": app("b") },
     "-loose"
   );
   assert.equal(check(loose, "topics").status, "fail");
@@ -355,7 +357,7 @@ test("a topic under no checks directory is named", () => {
 
   const gated = ray(
     { topics: [topic], checks: ["topics", "verify"] },
-    { "topics/ray_game.roc": "# a\n", "verify/snippets.roc": "# b\n" },
+    { "topics/ray_game.roc": app("a"), "verify/snippets.roc": app("b") },
     "-gated"
   );
   assert.equal(check(gated, "topics").status, "ok");
@@ -461,6 +463,44 @@ test("the gate checks a program of a fork plugin with the fork, not with its own
   });
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stdout, /FAIL {2}pinned\n\s+needs the fork test-\w+\. Build it and link the binary at .*roc_test-\w+\/roc/);
+});
+
+// A template compiles to a module next to the app that imports it. The module
+// checked alone fails on names that only its app supplies, so the gate compiles
+// apps only, at any depth, and fails a top-level file that is no app.
+test("the gate compiles each app of a checks directory, nested ones too, and fails a stray module", () => {
+  const app = `app [main!] {\n\tpf: platform "${RAY}",\n}\n\nimport Counter\n`;
+  const dir = plugin("ray-templates", {
+    "plugin.json": {
+      schema: 1,
+      compiler: FORK,
+      corpora: [{
+        release: RAY,
+        description: "A graphics platform.",
+        checks: ["checks"],
+        topics: [{ name: "ray_counter", file: "checks/templates/counter/app.roc", description: "d", keywords: ["k"] }],
+      }],
+    },
+    "index.json": indexed({ [RAY]: { "main.roc": PLATFORM, "Draw.roc": DRAW } }),
+    "checks/top.roc": app,
+    "checks/templates/counter/app.roc": app,
+    "checks/templates/counter/Counter.roc": "# Generated.\nCounter := [].{\n    view : U8\n}\n",
+    "checks/stray.roc": "Stray := [].{\n    x : U8\n}\n",
+  });
+  // The nested app is a compiled program, so its topic is gated.
+  assert.equal(check(dir, "topics").status, "ok", check(dir, "topics").detail);
+  assert.equal(check(dir, "programs").status, "fail");
+  assert.match(check(dir, "programs").detail!, /no app header, so no gate compiles: checks\/stray\.roc/);
+  // `true` stands in for roc, and the fork has no build, so no compiler runs.
+  const run = spawnSync(path.join(ROOT, "scripts", "check-platform-examples.sh"), [dir], {
+    encoding: "utf-8",
+    env: { ...process.env, ROC: "true" },
+  });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  const failed = [...run.stdout.matchAll(/^FAIL {2}(\S+)/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(failed, ["stray", "templates/counter/app", "top"], run.stdout);
+  assert.match(run.stdout, /stray\.roc has no app header, so the gate does not compile it alone/);
+  assert.match(run.stdout, /pass=0 fail=3/);
 });
 
 // -----------------------------------------------------------------------------
@@ -1155,4 +1195,58 @@ test("budget passes a plugin that fits every tool, and fails one that alone does
   const over = await budgetCheck(big);
   assert.equal(over.status, "fail", over.detail);
   assert.match(over.detail!, /get_roc_syntax\s+\+\d+, over the ceiling/);
+});
+
+// -----------------------------------------------------------------------------
+// languages
+// -----------------------------------------------------------------------------
+
+/** A copy of the languages fixture, with its manifest and overview changed by `edit`. */
+function languagesPlugin(name: string, edit: (m: any) => void, overview?: string): string {
+  const dir = path.join(tmp, name);
+  fs.cpSync(path.join(ROOT, "src", "testdata", "plugin-languages"), dir, { recursive: true });
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
+  edit(m);
+  fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
+  if (overview !== undefined) fs.writeFileSync(path.join(dir, "overview.md"), overview);
+  return dir;
+}
+
+test("the languages fixture validates, with a topic counted by its checked app", () => {
+  const dir = path.join(ROOT, "src", "testdata", "plugin-languages");
+  const failed = staticChecks(dir).filter((c) => c.status === "fail");
+  assert.deepEqual(failed, []);
+  assert.equal(check(dir, "topics").detail, "2 served by name");
+  const rows = staticChecks(dir).filter((c) => c.name === "snippets").map((c) => c.detail);
+  assert.deepEqual(rows, [
+    "tpl-demo: all 1 tpl appear in a .tpl file under checks",
+    "tpl-demo: all 1 appear in an app the gate compiles",
+  ]);
+  assert.deepEqual(snippets(fs.readFileSync(path.join(dir, "overview.md"), "utf-8"), "tpl"), ["<p>Hello, {name}!</p>"]);
+});
+
+test("validate fails a topic file in an undeclared language", () => {
+  const dir = languagesPlugin("langs-undeclared", (m) => delete m.corpora[0].languages);
+  assert.equal(check(dir, "manifest").status, "fail");
+  assert.match(check(dir, "manifest").detail!, /Greet\.tpl is in no language this corpus declares/);
+});
+
+test("validate fails a topic with no app a gate compiles", () => {
+  // A plain module, not Greet.roc: the loader already refuses a compiled module as a topic file.
+  const dir = languagesPlugin("langs-no-app", (m) => (m.corpora[0].topics[0].files = ["checks/greet/Util.roc"]));
+  fs.writeFileSync(path.join(dir, "checks", "greet", "Util.roc"), "module [shout]\n\nshout = |s| s\n");
+  const topics = check(dir, "topics");
+  assert.equal(topics.status, "fail");
+  assert.equal(topics.detail, "served and compiled by no gate: tpl_greet");
+});
+
+test("validate fails a template snippet that no checked file of its language holds", () => {
+  const page = "# tpl-demo\n\n```tpl\n<p>Goodbye, {name}!</p>\n```\n";
+  const dir = languagesPlugin("langs-snippet", () => {}, page);
+  const row = check(dir, "snippets");
+  assert.equal(row.status, "fail");
+  assert.match(row.detail!, /1 of 1 tpl are in no \.tpl file under checks:\n<p>Goodbye, \{name\}!<\/p>/);
+  // A file list that names a missing file fails `paths` and, packed, `tarball`.
+  const missing = languagesPlugin("langs-missing", (m) => m.corpora[0].topics[0].files.push("checks/greet/Gone.tpl"));
+  assert.match(check(missing, "paths").detail!, /declared and not there: checks\/greet\/Gone\.tpl/);
 });

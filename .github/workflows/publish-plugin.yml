@@ -13,10 +13,12 @@
 # corpus/language/UPSTREAM. For example, roc-ray pins an older one (see
 # plugins/roc-ray/UPSTREAM).
 #
-# A plugin whose manifest names a fork of Roc as its compiler (such as
-# reify-<commit>) is not compiled here, because building a fork takes too long
-# for this job. Its author runs `plugin validate --attest` locally, which writes
-# BUILD-PROOF. This job runs the checks that need no compiler, and checks that
+# Some plugins are not compiled here: one whose manifest names a fork of Roc as
+# its compiler (such as reify-<commit>), because building a fork takes too long
+# for this job, and one with a language that `compiles` to Roc modules (Boink
+# templates), because those modules are not in git and this job runs no
+# plugin's tool. `node scripts/nightlies.mjs --proof` names the reasons. The
+# author runs `plugin validate --attest` locally, which writes BUILD-PROOF. This job runs the checks that need no compiler, and checks that
 # BUILD-PROOF names the same compiler and the same files (`--proof`).
 #
 # Authentication: an npm trusted publisher for this file when one is set up,
@@ -38,6 +40,7 @@ on:
           - cloudflare-workers
           - roc-websocket
           - surrealdb
+          - boink
       dry-run:
         description: Validate and pack, publish nothing
         type: boolean
@@ -98,34 +101,38 @@ jobs:
           echo "$name@$version as $tag"
 
       # One of two paths validates the plugin, by its `compiler`: a nightly
-      # path that compiles everything, or a proof path for a fork.
+      # path that compiles everything, or a proof path for a plugin that this
+      # job cannot compile (scripts/nightlies.mjs --proof).
       - name: Choose the validation path
         id: path
-        run: echo "fork=$(node scripts/nightlies.mjs --fork "$DIR")" >> "$GITHUB_OUTPUT"
+        run: |
+          reasons="$(node scripts/nightlies.mjs --proof "$DIR")"
+          echo "$reasons"
+          echo "proof=$([ -n "$reasons" ] && echo yes)" >> "$GITHUB_OUTPUT"
 
       # Path 1, a nightly. A program of the plugin that pins a bundled platform
       # release, such as joy's html_ssr on basic-webserver, is checked with that
       # release's nightly, so the repo root needs those nightlies too.
       - name: Read the plugin's nightlies
-        if: ${{ steps.path.outputs.fork == '' }}
+        if: ${{ steps.path.outputs.proof == '' }}
         id: nightly
         run: |
           echo "tag=$(node -p "require('./$DIR/plugin.json').compiler")" >> "$GITHUB_OUTPUT"
           { echo "more<<EOF"; node scripts/nightlies.mjs "$DIR" | cut -d'|' -f2 | sort -u; echo "EOF"; } >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/roc-nightly
-        if: ${{ steps.path.outputs.fork == '' }}
+        if: ${{ steps.path.outputs.proof == '' }}
         with:
           tag: ${{ steps.nightly.outputs.tag }}
           more: ${{ steps.nightly.outputs.more }}
       - name: plugin validate
-        if: ${{ steps.path.outputs.fork == '' }}
+        if: ${{ steps.path.outputs.proof == '' }}
         run: node bin/roc-syntax-mcp.js plugin validate "$DIR"
 
-      # Path 2, a fork. This job cannot build it, so it runs the checks that
+      # Path 2, a proof. This job cannot compile the plugin, so it runs the checks that
       # need no compiler, and checks the BUILD-PROOF that the author's local
       # `plugin validate --attest` wrote (src/build_proof.ts).
       - name: Verify the build proof
-        if: ${{ steps.path.outputs.fork != '' }}
+        if: ${{ steps.path.outputs.proof != '' }}
         run: node bin/roc-syntax-mcp.js plugin validate "$DIR" --offline --proof
 
       # The last check, so that a dry run reports the result of every check above.

@@ -338,16 +338,32 @@ function load(dir: string): { loaded: LoadedPlugin | null; manifest: PluginManif
   }
 }
 
-/** Every program under the `checks` directories of a manifest, by absolute path. */
+/**
+ * Every program under the `checks` directories of a manifest, by absolute path:
+ * the apps that the gate compiles, as `S.gatedPrograms` picks them.
+ */
 function checkedPrograms(dir: string, manifest: PluginManifest): string[] {
   const dirs = new Set(manifest.corpora.flatMap((c) => c.checks ?? []).map((sub) => path.resolve(dir, sub)));
-  return [...dirs].flatMap((abs) => {
-    try {
-      return fs.readdirSync(abs).filter((f) => f.endsWith(".roc")).map((f) => path.join(abs, f));
-    } catch {
-      return [];
-    }
-  });
+  return [...dirs].flatMap((abs) => S.gatedPrograms(abs).programs);
+}
+
+/**
+ * Files at the top of an `examples` or `checks` directory that have no app
+ * header. The gate compiles only apps, so nothing would check such a file.
+ */
+function strayChecks(dir: string, manifest: PluginManifest): Check[] {
+  const dirs = new Set(
+    manifest.corpora.flatMap((c) => [c.examples, ...(c.checks ?? [])]).filter((d): d is string => typeof d === "string")
+  );
+  const strays = [...dirs].flatMap((sub) => S.gatedPrograms(path.resolve(dir, sub)).strays);
+  if (strays.length === 0) return [];
+  return [
+    bad(
+      "programs",
+      `no app header, so no gate compiles: ${strays.map((f) => path.relative(dir, f)).join(", ")}. ` +
+        "Put a module in a subdirectory beside the app that imports it"
+    ),
+  ];
 }
 
 /**
@@ -358,18 +374,24 @@ function checkedPrograms(dir: string, manifest: PluginManifest): string[] {
  * of those programs. A topic declaration makes one of those programs available
  * by name. A served topic that no check script compiles is a defect, because
  * no check finds out when that program stops compiling.
+ *
+ * A topic with `files` is checked through its app: one of its files must be an
+ * app that a gate compiles, and a template is checked through the app that
+ * imports it. The count is of those apps, so two topics on one app count once.
  */
 function topicChecks(dir: string, manifest: PluginManifest): Check[] {
   const compiled = new Set(checkedPrograms(dir, manifest));
   const topics = manifest.corpora.flatMap((c) => c.topics ?? []);
   if (topics.length === 0 && compiled.size === 0) return [];
-  const ungated = topics.filter((t) => !compiled.has(path.resolve(dir, t.file)));
+  const appOf = (t: (typeof topics)[number]) =>
+    [t.file, ...(Array.isArray(t.files) ? t.files : [])].map((f) => path.resolve(dir, f)).find((f) => compiled.has(f));
+  const ungated = topics.filter((t) => !appOf(t));
   if (ungated.length > 0) {
     return [
       bad("topics", `served and compiled by no gate: ${ungated.map((t) => t.name).join(", ")}`),
     ];
   }
-  const unserved = compiled.size - topics.length;
+  const unserved = compiled.size - new Set(topics.map(appOf)).size;
   return [
     ok(
       "topics",
@@ -423,7 +445,12 @@ export function staticChecks(dir: string): Check[] {
     out.push(...packageChecks(loaded));
   }
   out.push(...topicChecks(dir, manifest));
+  out.push(...strayChecks(dir, manifest));
   for (const c of manifest.corpora) out.push(...overviewChecks(dir, manifest, c));
+  const reasons = Proof.proofReasons(manifest);
+  if (reasons.length > 0) {
+    out.push(ok("ci", `CI checks the ${Proof.PROOF_FILE} that \`validate --attest\` writes, because ${reasons.join(", and ")}`));
+  }
   const fork = Proof.forkNote(manifest.compiler);
   if (fork) {
     out.push(ok("compiler", fork));
@@ -664,9 +691,77 @@ function packageChecks(loaded: LoadedPlugin): Check[] {
   return [ok(refused > 0 ? "packages (refused here)" : "packages", lines.join("\n"))];
 }
 
-/** Fenced Roc blocks on a page, trimmed, in the order they appear. */
-export function snippets(markdown: string): string[] {
-  return [...markdown.matchAll(/```roc\n([\s\S]*?)```/g)].map((m) => m[1].trim()).filter(Boolean);
+/** Fenced blocks of one language on a page, `roc` by default, trimmed, in the order they appear. */
+export function snippets(markdown: string, fence = "roc"): string[] {
+  // A fence name is `[a-z0-9-]+`, checked by the loader, so it is safe in a regex.
+  return [...markdown.matchAll(new RegExp("```" + fence + "\\n([\\s\\S]*?)```", "g"))]
+    .map((m) => m[1].trim())
+    .filter(Boolean);
+}
+
+/** Every file under `dir` whose name ends with `extension`, at any depth. */
+function filesUnder(dir: string, extension: string): string[] {
+  const out: string[] = [];
+  const walk = (at: string) => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(at, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const file = path.join(at, e.name);
+      if (e.isDirectory()) {
+        if (!e.name.startsWith(".") && e.name !== "node_modules") walk(file);
+      } else if (e.name.endsWith(extension)) {
+        out.push(file);
+      }
+    }
+  };
+  walk(dir);
+  return out.sort();
+}
+
+/**
+ * Whether the lines of `block` are a run of lines in `file`, up to indentation.
+ * The Roc check accepts lines spread over several apps, because the compiler
+ * checks each line in its context. A template line has no such check, so its
+ * block must stay whole.
+ */
+function holds(file: string, block: string): boolean {
+  const lines = file.split("\n").map((l) => l.trim());
+  const want = block.split("\n").map((l) => l.trim());
+  return lines.some((_, i) => want.every((w, j) => lines[i + j] === w));
+}
+
+/**
+ * The snippets on an overview page in a declared language: each must be in a
+ * file with that extension under `checks`. That file is checked through the
+ * app that imports it, so the page cannot show a template that does not build.
+ */
+function languageSnippetChecks(dir: string, manifest: PluginManifest, name: string, page: string, languages: unknown): Check[] {
+  if (!Array.isArray(languages)) return [];
+  const dirs = [...new Set(manifest.corpora.flatMap((c) => c.checks ?? []).map((sub) => path.resolve(dir, sub)))];
+  const out: Check[] = [];
+  for (const lang of languages as { extension: string; fence: string }[]) {
+    const blocks = snippets(page, lang.fence);
+    if (blocks.length === 0) continue;
+    const files = dirs.flatMap((d) => filesUnder(d, lang.extension)).map((f) => fs.readFileSync(f, "utf-8"));
+    if (files.length === 0) {
+      out.push(bad("snippets", `${name}: ${blocks.length} ${lang.fence} on the page, and no ${lang.extension} file under checks: to hold them`));
+      continue;
+    }
+    const absent = blocks.filter((b) => !files.some((f) => holds(f, b)));
+    out.push(
+      absent.length > 0
+        ? bad(
+            "snippets",
+            `${name}: ${absent.length} of ${blocks.length} ${lang.fence} are in no ${lang.extension} file under checks:\n${absent.join("\n\n")}`
+          )
+        : ok("snippets", `${name}: all ${blocks.length} ${lang.fence} appear in a ${lang.extension} file under checks`)
+    );
+  }
+  return out;
 }
 
 /**
@@ -690,6 +785,7 @@ function overviewChecks(dir: string, manifest: PluginManifest, corpus: PluginMan
       : ok("overview", `${name}: ~${cost} tokens, ceiling is ${OVERVIEW_CEILING}`),
   ];
 
+  out.push(...languageSnippetChecks(dir, manifest, name, page, corpus.languages));
   const blocks = snippets(page);
   if (blocks.length === 0) return out;
   const apps = checkedPrograms(dir, manifest).map((f) => fs.readFileSync(f, "utf-8"));
@@ -833,6 +929,30 @@ function gate(name: string, argv: readonly string[]): Check {
   return run.status === 0 ? ok(name, summary) : bad(name, `${run.stdout ?? ""}${run.stderr ?? ""}`.trim());
 }
 
+/**
+ * Whether each file of a compiled language has its module beside it. The host
+ * never runs the language's tool, so the author must, before the gates run.
+ * Null when no language of the plugin compiles.
+ */
+export function compiledCheck(dir: string): Check | null {
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
+  const languages = Proof.compiledLanguages(manifest);
+  if (languages.length === 0) return null;
+  const sources = (fs.readdirSync(dir, { recursive: true }) as string[])
+    .map((f) => f.split(path.sep).join("/"))
+    .filter((f) => !f.split("/").some((part) => part.startsWith(".") || part === "node_modules"))
+    .filter((f) => languages.some((l) => f.endsWith(l.extension)))
+    .sort();
+  const missing = sources.filter((f) => {
+    const l = languages.find((x) => f.endsWith(x.extension))!;
+    return !fs.existsSync(path.join(dir, f.slice(0, -l.extension.length) + ".roc"));
+  });
+  if (missing.length > 0) {
+    return bad("compiled", `no module beside ${missing.join(", ")}: compile them with the platform's tool first (the plugin's UPSTREAM says how)`);
+  }
+  return ok("compiled", `${sources.length} ${[...new Set(languages.map((l) => l.extension))].join(", ")} files, each with its module`);
+}
+
 export async function validate(
   dir: string,
   opts: { offline?: boolean; attest?: boolean; proof?: boolean } = {}
@@ -841,6 +961,8 @@ export async function validate(
   const out = staticChecks(dir);
   if (opts.proof) out.push(Proof.proofCheck(dir));
   if (opts.offline) return out;
+  const compiled = compiledCheck(dir);
+  if (compiled) out.push(compiled);
   out.push(await indexGate(dir));
   out.push(await budgetCheck(dir));
   out.push(gate("roc check", [path.join(ROOT, "scripts", "check-platform-examples.sh"), dir]));
@@ -1198,7 +1320,7 @@ function documents(dir: string, name: string): string {
   }
   const releases = (Array.isArray(manifest?.corpora) ? manifest.corpora : []).flatMap((c) => {
     const pin = typeof c?.release === "string" ? S.pinFromUrl(c.release) : null;
-    return pin ? [`${c.name ?? pin.id.split("/").at(-1)} ${pin.version}`] : [];
+    return pin ? [`${c.name ?? S.releaseName(c.release!)} ${pin.version}`] : [];
   });
   return releases.length > 0 ? ` (${releases.join(", ")})` : "";
 }

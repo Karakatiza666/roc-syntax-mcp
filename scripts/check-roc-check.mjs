@@ -173,13 +173,13 @@ if (pluginArg) {
   }
   for (const def of platforms) {
     // Detection reads the release URL and does not download it. So for a GitHub
-    // release, the tarball name here can be any name, and the scaffold has the
-    // real one. Detection identifies a bundle on any other host by its hash, so
+    // release, the hash here can be any name, and the scaffold has the real
+    // one. The bundle prefix stays, because it is part of the platform. Detection identifies a bundle on any other host by its hash, so
     // that pin uses the exact URL.
     const release = def.modules[0].release;
     const pin = S.isHashVersion(release)
       ? release
-      : `https://github.com/${S.pinFromUrl(release).id}/releases/download/${def.version}/detected.tar.zst`;
+      : release.replace(/\/[^/]+\/(?:([\w.-]+)-)?[^/]+$/, (_, prefix) => `/${def.version}/${prefix ? `${prefix}-` : ""}detected.tar.zst`);
     const root = workspace(`plugin-${def.name}`, { "main.roc": `app [main!] { pf: platform "${pin}" }\n` });
     const sample = fs.readFileSync(def.sample, "utf-8");
     // The second call sends a fragment that declares nothing. The scaffold then

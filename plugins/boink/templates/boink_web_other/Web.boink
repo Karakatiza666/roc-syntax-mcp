@@ -1,0 +1,77 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+
+Page : [Home, About, Search]
+
+Model : { page : Page, query : Str, theme : Str, level : I64, visits : U64 }
+
+# Routing is plain Roc: the URL is a `Str` (path, query and fragment), and the page a tag.
+page_of : Str -> Page
+page_of = |url|
+  if url.contains("page=about") About else if url.contains("page=search") Search else Home
+
+# Storage in a task is direct style. Values are strings: encode a typed value yourself.
+# `io.storage_get!` gives `Try(Str, [Missing])`.
+count_visit! : Io(Model) => Try({}, [Canceled])
+count_visit! = |io| {
+  n = U64.from_str(io.storage_get!("visits") ?? "0") ?? 0
+  io.storage_set!("visits", (n + 1).to_str())
+  io.write!(|m| { ..m, visits: n + 1 })
+  Ok({})
+}
+
+# Hand code you do not own a narrowed `Io`: `Io.restrict` lets it do only what the record
+# allows (here storage and nothing else), and the tasks it starts inherit the limit.
+counted! : Io(Model) => Try({}, [Canceled])
+counted! = |io| count_visit!(Io.restrict(io, { net: Bool.False, stdio: Bool.False, files: Bool.False, storage: Bool.True, processes: Bool.False, desktop: Bool.False }))
+</script>
+
+<script module lang="roc">
+# `init!` reads the URL of the first load (a deep link) and the saved theme with replies:
+# each reply is `|value| |model| new_model`, applied after `init!` returns.
+#   TRAP: `ctx.storage_get!("theme", |r| r ?? "light")` is a type error: "storage_get!
+#   needs the second argument to be: Try(Str, [Missing, ..]) -> (Web.Model -> Web.Model)".
+init! : Str, Ctx(Model) => Model
+init! = |_flags, ctx| {
+  ctx.current_url!(|u| |m| { ..m, page: page_of(u) })
+  ctx.storage_get!("theme", |r| |m| { ..m, theme: r ?? "light" })
+  ctx.port_send!("status", "listening")
+  ctx.run!(counted!)
+  { page: Home, query: "", theme: "light", level: 0, visits: 0 }
+}
+</script>
+
+<div class="app {theme}">
+  <!-- Runs when the user goes Back or Forward; the app's own push_url! already set `page`.
+       `u` is a Str: `level = u` is a type error. `<boink:url>` takes only
+       `on`: `name="x"` is SUBSCRIPTION ("`name` on `<boink:url>`: it takes `on`"). -->
+  <boink:url on={|u| page = page_of(u)} />
+  <!-- A port: JS's `app.sendPort("excitement", v)` runs this handler with `v` as a Str. A
+       port needs a static name: no name, or `name={...}`, is SUBSCRIPTION ("`name` of
+       `<boink:port>` is static text"). The handler answers JS with `ctx.port_send!`. -->
+  <boink:port name="excitement" on={|_| level = level + 1; ctx.port_send!("level", level.to_str())} />
+  <nav>
+    <!-- An in-app link: `|prevent` stops the browser's own navigation, the handler sets the
+         page and adds a history entry. The `href` keeps the link a link (CLICKABLE LINK
+         warns for an <a onclick> with no href). -->
+    <a href="?page=home" onclick|prevent={|_| page = Home; ctx.push_url!("?page=home")}>Home</a>
+    <a href="?page=about" onclick|prevent={|_| page = About; ctx.push_url!("?page=about")}>About</a>
+    <!-- `navigate!` is a full page load: the app starts again from `init!`. -->
+    <button onclick={|_| ctx.navigate!("?page=search")}>Reload on search</button>
+  </nav>
+  {#match page}
+    {:case Home}
+      <p>Visits: {visits}. Level: {level}.</p>
+    {:case About}
+      <p>About</p>
+    {:case Search}
+      <!-- `replace_url!` while typing: the URL follows the field, with no history entry per
+           key. -->
+      <input value={query} oninput={|q| query = q; ctx.replace_url!("?page=search&q=${q}")} />
+  {/match}
+  <!-- A statement reads what the statements before it wrote: `storage_set!` saves the new
+       theme. `session_set!` keeps a value until the tab closes. -->
+  <button onclick={|_| theme = if theme == "dark" "light" else "dark"; ctx.storage_set!("theme", theme)}>Theme</button>
+  <button onclick={|_| ctx.session_set!("seen", "1")}>Mark seen</button>
+</div>

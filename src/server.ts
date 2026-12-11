@@ -34,6 +34,8 @@ import {
   PLUGIN_TOOL_GROWTH,
   ScopeRegistry,
   loadCatalog,
+  renderParts,
+  rocFlagsFor,
   staleness,
   type Catalog,
   type ScopeIndex,
@@ -2058,9 +2060,13 @@ export function createServer(config: ServerConfig): McpServer {
     [key: string]: unknown;
   };
 
-  async function runRocCheck(targetPath: string, timeout: number): Promise<RocCheckResult> {
+  /**
+   * `flags` are the allowed `rocFlags` of the plugin whose release the program
+   * pins (`rocFlagsFor`), as the gates pass them.
+   */
+  async function runRocCheck(targetPath: string, timeout: number, flags: readonly string[] = []): Promise<RocCheckResult> {
     try {
-      const { stdout, stderr } = await execFileAsync(rocCommand(config.argv, config.env), ["check", "--no-color", targetPath], {
+      const { stdout, stderr } = await execFileAsync(rocCommand(config.argv, config.env), ["check", ...flags, "--no-color", targetPath], {
         timeout,
         maxBuffer: 4 * 1024 * 1024,
       });
@@ -2165,7 +2171,7 @@ export function createServer(config: ServerConfig): McpServer {
           }
         }
 
-        const raw = await runRocCheck(target, timeoutFor(header));
+        const raw = await runRocCheck(target, timeoutFor(header), rocFlagsFor(header, catalog.plugins));
         const report = parseReport(raw.stderr);
         if (wrapped) {
           report.user = report.user.map((d) => remap(d, target, wrapped.offset));
@@ -2356,7 +2362,15 @@ export function createServer(config: ServerConfig): McpServer {
       const names = examples.map((e) => e.name).join(", ");
       return `No example "${name}" in ${corpus}. ${names ? `Its examples: ${names}.` : "It bundles none."}`;
     }
-    return `## ${corpus}/${ex.name}\n\n${ex.title}\n\n\`\`\`roc\n${fs.readFileSync(ex.path, "utf-8").trimEnd()}\n\`\`\``;
+    const body = ex.parts ? renderParts(ex.parts) : `\`\`\`roc\n${fs.readFileSync(ex.path, "utf-8").trimEnd()}\n\`\`\``;
+    return `## ${corpus}/${ex.name}\n\n${ex.title}\n\n${body}`;
+  }
+
+  /** An example as its resource: one program as it is, or a directory's files as one page. */
+  function exampleResource(href: string, ex: ExampleFile) {
+    return ex.parts
+      ? { contents: [{ uri: href, mimeType: "text/markdown", text: renderParts(ex.parts) }] }
+      : { contents: [{ uri: href, mimeType: "text/x-roc", text: fs.readFileSync(ex.path, "utf-8") }] };
   }
 
   // -----------------------------------------------------------------------------
@@ -2623,7 +2637,7 @@ export function createServer(config: ServerConfig): McpServer {
             name: `roc-example-${sc}-${ex.name}`,
             title: ex.name,
             description: ex.title,
-            mimeType: "text/x-roc",
+            mimeType: ex.parts ? "text/markdown" : "text/x-roc",
           }))
         ),
       }),
@@ -2653,9 +2667,7 @@ export function createServer(config: ServerConfig): McpServer {
           `Unknown example: ${platform}/${wanted}. Call list_roc_index with kind='examples' to see available programs.`
         );
       }
-      return {
-        contents: [{ uri: uri.href, mimeType: "text/x-roc", text: fs.readFileSync(ex.path, "utf-8") }],
-      };
+      return exampleResource(uri.href, ex);
     }
   );
 
@@ -2701,7 +2713,7 @@ export function createServer(config: ServerConfig): McpServer {
             name: `roc-package-example-${d.name}-${ex.name}`,
             title: ex.name,
             description: ex.title,
-            mimeType: "text/x-roc",
+            mimeType: ex.parts ? "text/markdown" : "text/x-roc",
           }))
         ),
       }),
@@ -2731,9 +2743,7 @@ export function createServer(config: ServerConfig): McpServer {
           `Unknown example: ${pkg}/${wanted}. Call list_roc_index with kind='examples' to see available programs.`
         );
       }
-      return {
-        contents: [{ uri: uri.href, mimeType: "text/x-roc", text: fs.readFileSync(ex.path, "utf-8") }],
-      };
+      return exampleResource(uri.href, ex);
     }
   );
 

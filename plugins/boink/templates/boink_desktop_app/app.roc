@@ -1,0 +1,31 @@
+## The app root of Notes.boink: plain Roc that forwards what the generated Notes.roc exports.
+## The three URLs go together: the platform and the two packages it is built on. The app,
+## the html package and the platform must see the same `core`, or `View` and `Ctx` are
+## different types. Pin all three from the same release.
+## `main` is the whole app: `App.{ init!, view, ops }`. With `ops` the platform mounts the
+## template's op list, with its read and write sets, and never lowers `view`. So windows
+## belong in the template: a `Window.window` around `view` here is lost.
+app [Model, main] {
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+}
+
+import core.App
+import core.View
+import core.Ctx
+import core.Template
+import Notes
+
+Model : Notes.Model
+
+main = App.{ init!, view, ops }
+
+init! : Str, Ctx(Model) => Model
+init! = |args, ctx| Notes.init!(args, ctx)
+
+view : View(Model)
+view = Notes.view
+
+ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops = Notes.ops

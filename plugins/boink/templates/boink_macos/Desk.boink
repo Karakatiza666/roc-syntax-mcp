@@ -1,0 +1,154 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+import core.Writer
+import macos.Mac
+import pf.Worker
+
+# The vocabulary is closed: `<div>` is UNKNOWN ELEMENT ("the macos target has no element
+# `div`"), and an attribute that an element does not list is UNKNOWN ATTRIBUTE (`disabled` on
+# a button: write `enabled={Bool.False}`). Html's `View`/`Html` functions do not apply here.
+Note : { id : U64, title : Str, done : Bool }
+
+Model : { notes : List(Note), draft : Str, next_id : U64, filter : Str, size : I64, kind : Str, ticks : U64, scheme : Str, status : Str, total : U64, win : Mac.ListWindow }
+
+add : Model -> Model
+add = |m| {
+  title = m.draft.trim()
+  if title.is_empty() {
+    m
+  } else {
+    { ..m, notes: m.notes.append({ id: m.next_id, title, done: Bool.False }), draft: "", next_id: m.next_id + 1 }
+  }
+}
+
+shows : Str, Note -> Bool
+shows = |filter, n|
+  match filter {
+    "Open" => !n.done
+    "Done" => n.done
+    _ => Bool.True
+  }
+
+# A worker job is a pure function and its input. It runs on a thread of a pool, so the window
+# stays responsive. Its input and answer may hold no recursive type and no Box (`View`, `Iter`,
+# `Template` among them; upstream's pf.Worker docs).
+sum_to : U64 -> U64
+sum_to = |n| {
+  var $acc = 0.U64
+  for i in (0.U64).until(n + 1) {
+    $acc = $acc + i
+  }
+  $acc
+}
+
+# The task asks for the job and waits in place. Cancelling the task (a new `latest!` with the
+# same key, or its block going) cancels the job too.
+count! : U64, Io({}), Writer(U64) => Try({}, [Canceled])
+count! = |n, io, w| {
+  match Worker.ask!(io, { name: "sum" }, sum_to, n) {
+    Ok(total) => w.write!(|_| total)
+    Err(Canceled) => return Err(Canceled)
+    Err(_) => {}
+  }
+  Ok({})
+}
+
+# HTTP is core's `io.request!`, as on the other platforms. A 4xx or 5xx is an `Ok`.
+ping! : Io({}), Writer(Str) => Try({}, [Canceled])
+ping! = |io, w| {
+  line =
+    match io.request!({ url: "https://example.com/", timeout_ms: 2000 }) {
+      Ok(r) => "status ${r.status.to_str()}"
+      Err(HttpErr(_)) => "no answer"
+      Err(Canceled) => return Err(Canceled)
+    }
+  w.write!(|_| line)
+  Ok({})
+}
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  notes: [],
+  draft: "",
+  next_id: 0,
+  filter: "All",
+  size: 12,
+  kind: "Plain",
+  ticks: 0,
+  scheme: "light",
+  status: "",
+  total: 0,
+  win: Mac.list_window(20),
+}
+</script>
+
+<!-- A typed attribute takes a `Mac` tag in braces: `padding={All(16)}`, `width={AtLeast(360)}`.
+     `padding={16}` is a roc type error ("[All(U32), Axes(...), Each(Mac.Edges), Zero]"), and
+     `align={Top}` on a vstack is one too: a vstack aligns horizontally (`Leading`, `Center`,
+     `Trailing`, `Fill`), an hstack or a row vertically (`Top`, `Center`, `Bottom`, ...). -->
+<vstack spacing={8} padding={All(16)} align={Fill} width={AtLeast(360)}>
+  <!-- The subscriptions are `<boink:every>`, `<boink:effect>` and `<boink:media>`; `<boink:url>`
+       is SUBSCRIPTION. `ms` is static text: `ms={1000}` is SUBSCRIPTION ("`ms` of
+       `<boink:every>` is static text"). -->
+  <boink:every ms="1000" on={|_| ticks = ticks + 1} />
+  <!-- The system appearance: "dark" or "light" once at mount, then on each change. -->
+  <boink:media feature="prefers-color-scheme" on={|e| scheme = e} />
+  <!-- Window shortcuts: `keys` is a list of `Mac.Shortcut` (`Cmd(N)`, `CmdShift(Z)`,
+       `Plain(Escape)`, `With([Control, Option], K)`), the handler `onkey`. There is no
+       `onkeydown`: UNKNOWN EVENT lists the events, `onclick`, `oninput`, `onchange`,
+       `onsubmit`, `onselect`, `onhover`, `onkey`, `onshader` and `onfiles`. -->
+  <shortcut keys={[Cmd(N)]} onkey={|_| draft = ""} />
+  <hstack spacing={6} align={Center}>
+    <image symbol="note.text" color={Accent} text-style={Title2} aria-label="Notes" />
+    <!-- A static value of an attribute with a word list is checked: `text-style="Title2"` is
+         UNKNOWN VALUE ("Did you mean `title2`?"). `color`, `fill` and `background` have no
+         word list, so a static string is sent unchecked (`color="SecondaryLabel"` passes):
+         write the tag in braces, `color={SecondaryLabel}`. -->
+    <text text-style={Title2} weight={Semibold}>Notes</text>
+    <spacer />
+    <text text-style={Caption1} color={SecondaryLabel}>{scheme}, {ticks} s</text>
+  </hstack>
+  <!-- Return in the field, or the `submit` button, sends the form's `submit`. -->
+  <form spacing={8} onsubmit={|_| model = add(model)}>
+    <text-field bind:value={draft} placeholder="A new note" width={Fill} />
+    <button submit role={Default}>Add</button>
+  </form>
+  <!-- One choice of several is a `segmented` or a `dropdown`: `bind:group` is BIND ("the macos
+       target has no radio inputs"). `choices` is a `List(Str)`, the value the chosen title. -->
+  <segmented choices={["All", "Open", "Done"]} bind:value={filter} />
+  <!-- A `list` is its own scroll area of `opening-height` points. Each `{#each}` item is one
+       `<row>`. boink does not check that a `<row>` is in a `<list>`. Upstream: a `list` inside
+       a `scroll` has no height. -->
+  <list opening-height={240} width={Fill} height={Fill}>
+    {#each notes.keep_if(|n| shows(filter, n)) as note (note.id) window={win}}
+      <row spacing={8} align={Center}>
+        <checkbox title={note.title} bind:checked={note.done} width={Fill} />
+        <!-- `|stop` is accepted and changes nothing: a control sends its event to the
+             nearest handler only. `|prevent` is MODIFIER ("its controls do their action before
+             the event gets to the handler, so there is no default action to prevent"). -->
+        <button bezel={Borderless} icon={Symbol("trash")} title-display={Hidden} onclick|stop={|_| drop(note)}>Delete</button>
+      </row>
+    {/each}
+  </list>
+  <divider />
+  <box fill={ControlBackground} radius={8} padding={All(12)}>
+    <vstack spacing={6} align={Leading}>
+      <!-- A slider's `bind:value` is an `I64` field (boink decodes it with I64.from_str); on a
+           `Str` field it is a roc type error at this line. A text field binds a `Str`. -->
+      <slider min={8} max={32} bind:value={size} width={Fill} />
+      <dropdown choices={["Plain", "Bold"]} bind:value={kind} />
+      <!-- Sizes are `U32`: `Fixed(size)` with an `I64` is a roc type error ("[Fixed(I64),
+           Standard]" against Mac.FontSize). Convert it. -->
+      <text font-size={Fixed(size.to_u32_try() ?? 12)} overflow={TruncateTail}>Size {size}, {kind}</text>
+    </vstack>
+  </box>
+  <hstack spacing={8}>
+    <button onclick={|_| status = "counting"; ctx.at(total).latest!("sum", |io, w| count!(1_000_000, io, w))}>Sum</button>
+    <button onclick={|_| ctx.at(status).latest!("ping", ping!)}>Ping</button>
+    <progress indeterminate value={if status == "counting" 1 else 0} />
+    <text>{status} {total}</text>
+  </hstack>
+</vstack>

@@ -1,0 +1,42 @@
+app [Model, main] {
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+}
+
+# A template app: Inbox.boink next to this file. boink turns it into the type module
+# Inbox.roc, which exports `Model`, every type alias of `<script>`, `init!` (and the rest of
+# `<script module>`), `view : View(Model)` and `ops`. app.roc stays plain Roc and only
+# forwards them. The header still needs core and html: the generated module imports
+# core.View, core.Attr, core.Template and html.Anim.
+#
+# Run the template compiler through the app, not on the .boink alone:
+#   boink check --roc=roc app.roc     # compiles every .boink of this directory into
+#   boink build --roc=roc app.roc     # .boink/app/ (a staged copy), runs roc on it, and
+#   boink run --roc=roc app.roc       # reports roc's errors at the .boink line.
+# A plain `roc check app.roc` needs Inbox.roc written first (`boink gen .`), and then a roc
+# error in a hole or handler points into the generated Inbox.roc, not at the template.
+# `boink explain Inbox.boink` lists every hole, handler and what each reads and writes.
+import core.App
+import core.View
+import core.Ctx
+import core.Template
+import Inbox
+
+Model : Inbox.Model
+
+main = App.{ init!, view, ops }
+
+init! : Str, Ctx(Model) => Model
+init! = |args, ctx| Inbox.init!(args, ctx)
+
+# `view` is the template as a View. A platform lowers it at run time only when `main` has
+# no `ops`, and then calls every hole after every handler.
+view : View(Model)
+view = Inbox.view
+
+# `ops` is the op list with the read and write sets of the template. With `ops` in `main`
+# the platform runs it and calls only the holes that read what a handler wrote (see the
+# boink_reactivity template). Leave it out of `main` and the template still runs, slower.
+ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops = Inbox.ops

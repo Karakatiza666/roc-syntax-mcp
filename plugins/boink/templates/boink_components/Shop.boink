@@ -1,0 +1,47 @@
+<script lang="roc">
+import core.Ctx
+# A component is a sibling Stepper.boink, imported as a module. `Stepper.Binds` is the type
+# of the fields it binds, for a parent that stores them together.
+import Stepper
+
+Item : { id : U64, name : Str, qty : Stepper.Binds }
+
+Model : { items : List(Item), budget : Stepper.Binds, note : Str, title : Str }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  items: [{ id: 1, name: "pears", qty: { value: 0, step: 1 } }, { id: 2, name: "eggs", qty: { value: 6, step: 6 } }],
+  budget: { value: 50, step: 10 },
+  note: "",
+  title: "Shop",
+}
+</script>
+
+<main>
+  <!-- A snippet is expanded where it is rendered. A path argument (title) is an alias: -->
+  <!-- `text = e` writes title. Any other argument is a constant. The body sees only its -->
+  <!-- parameters and the model fields, not an {#each} item of the render site. -->
+  {#snippet field(label, text)}
+    <label>{label} <input value={text} oninput={|e| text = e} /></label>
+  {/snippet}
+  {@render field("Title", title)}
+  {@render field("Note", note)}
+  <!-- Every field of Binds needs a bind:, and each is a path (a model field or an item's, -->
+  <!-- with fields after it); every prop of Props needs a value. A missing one, a bind: of -->
+  <!-- a prop or a value for a bind is COMPONENT PROP. A bind of the wrong type is roc's -->
+  <!-- type error at this tag. -->
+  <Stepper bind:value={budget.value} bind:step={budget.step} label={title} unit="EUR" />
+  <ul>
+    {#each items as item (item.id)}
+      <li>
+        <!-- Content uses this template's names (item here), not the component's. -->
+        <Stepper bind:value={item.qty.value} bind:step={item.qty.step} label={item.name} unit="pcs">
+          {#snippet title()}<i>{item.name}</i>{/snippet}
+          <button class="clear" onclick={|_| item.qty.value = 0}>clear</button>
+        </Stepper>
+      </li>
+    {/each}
+  </ul>
+</main>

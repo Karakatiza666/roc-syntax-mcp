@@ -28,7 +28,17 @@
           "description": "Drawing a widget.",
           "keywords": [
             "widget"
+          ],
+          "files": [
+            "verify/widget.tpl"
           ]
+        }
+      ],
+      "languages": [
+        {
+          "extension": ".tpl",
+          "fence": "tpl",
+          "description": "A widget template"
         }
       ]
     }

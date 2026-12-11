@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "release": "https://github.com/niclas-ahden/roc-playwright/releases/download/0.15.1/3tP6sNB4zffazkHJkdzQTxcme4m7x2Fk6fzL7zFKj4C6.tar.zst",
+    "patch": "scripts/gate-patches/gate-roc-playwright-0.15.1-opaque-authenticator.patch",
+    "reason": "Playwright.roc:226 exposes VirtualAuthenticator's field of the private type PlaywrightPage. Nightly 2026-11-15 warns about it, and the warning fails every app that pins 0.15.1. Making the type opaque (::) removes it.",
+    "until": "a roc-playwright release with VirtualAuthenticator opaque, or that exposes PlaywrightPage"
+  }
+]

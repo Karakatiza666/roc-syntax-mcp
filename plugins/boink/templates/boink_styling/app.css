@@ -1,0 +1,10 @@
+@import "tailwindcss" source(none);
+@import "./boink.css";
+@source "./Theme.boink";
+@custom-variant dark {
+  &:where(.dark, .dark *) { @slot; }
+  @media (prefers-color-scheme: dark) { @slot; }
+}
+:root { --boink-surface: #ffffff; --boink-text: #141414; --boink-primary: #2864dc; --boink-primary-text: #ffffff; }
+.dark { --boink-surface: #18181c; --boink-text: #e6e6e6; }
+@media (prefers-color-scheme: dark) { :root { --boink-surface: #18181c; --boink-text: #e6e6e6; } }

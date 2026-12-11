@@ -161,7 +161,8 @@ export function releaseHash(url: string): string | null {
   // such as REPLACE_WITH_THE_TARBALL from `plugin init` must load, and then
   // fail at `plugin index`. A name can carry a prefix before the hash, as in
   // roc-ray's `default-<hash>.tar.zst`, and the compiler caches it by the hash.
-  const m = url.match(/^https:\/\/.+\/(?:[\w.]+-)?(\w{16,64})\.tar\.(?:zst|br|gz)$/);
+  // The prefix can hold `-` (Boink's `roc-boink-core-<hash>`): the hash has none.
+  const m = url.match(/^https:\/\/.+\/(?:[\w.-]+-)?(\w{16,64})\.tar\.(?:zst|br|gz)$/);
   return m ? m[1] : null;
 }
 

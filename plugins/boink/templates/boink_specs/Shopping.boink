@@ -1,0 +1,41 @@
+<script lang="roc">
+import core.Ctx
+
+Item : { id : U64, name : Str, done : Bool }
+
+Model : { draft : Str, items : List(Item), next_id : U64, note : Str }
+
+# Adding goes through this helper. The comment at the Add button says why.
+added : List(Item), U64, Str -> List(Item)
+added = |xs, id, name| xs.append({ id, name, done: Bool.False })
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { draft: "", items: [], next_id: 1, note: "" }
+</script>
+
+<!-- A spec finds elements as a user does, by role and name, by label, by text or by -->
+<!-- data-testid, so this template needs no ids. -->
+<div>
+  <!-- (label "New item") finds this input by its aria-label. keydown gets an Html.KeyEvent: compare k.key. -->
+  <input aria-label="New item" bind:value={draft} onkeydown={|k| if k.key == "Enter" and !draft.is_empty() { items = added(items, next_id, draft); next_id = next_id + 1; draft = "" }} />
+  <!-- TRAP: with `items = items.append(...)` here, the spec fails at its click: -->
+  <!-- "a handler of click takes a Ctx; Native.check runs pure handlers only, Native.run! -->
+  <!-- on the spec platform runs them". An edit statement (append, prepend, concat, insert, -->
+  <!-- drop_at, swap, update, set, `items = []`, on a list an {#each} shows) makes boink -->
+  <!-- report the edit with Ctx.edit!, so the handler takes a Ctx. A helper keeps it pure. -->
+  <button onclick={|_| if !draft.is_empty() { items = added(items, next_id, draft); next_id = next_id + 1; draft = "" }}>Add</button>
+  <ul>
+    {#each items as item (item.id)}
+      <!-- (role checkbox :name "eggs") finds the box by the text of the label around it. -->
+      <li><label><input type="checkbox" bind:checked={item.done} />{item.name}</label></li>
+    {/each}
+  </ul>
+  <span data-testid="left" data-n={items.count_if(|i| !i.done)}>{items.count_if(|i| !i.done)} left</span>
+  <button onclick={|_| items = items.keep_if(|i| !i.done)}>Clear done</button>
+  <!-- reads and writes only `note`. The spec's (expect-calls 9) after this click shows -->
+  <!-- that Native.check still calls every hole. -->
+  <button onclick={|_| note = "noted"}>Note</button>
+  <p data-testid="note">{note}</p>
+</div>

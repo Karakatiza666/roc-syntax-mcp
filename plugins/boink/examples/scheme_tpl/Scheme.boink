@@ -1,0 +1,50 @@
+<script lang="roc">
+# Follow the user's colour scheme and reduced-motion preference. Each `<boink:media>` is a
+# subscription: its handler runs once when its node mounts, with the value of now, then once
+# for each change (the same value again gives no turn). On Linux the desktop reads the portal's
+# colour scheme. The page colours come from CSS alone; subscribe only when LOGIC needs the value.
+import core.Ctx
+import html.Html
+
+Model : { dark : Bool, reduce : Bool, log : List(Str), shown : Bool, gen : U64 }
+
+css : Str
+css =
+  \\body { background: rgb(255, 255, 255); color: rgb(0, 0, 0); }
+  \\@media (prefers-color-scheme: dark) { body { background: rgb(0, 0, 0); color: rgb(255, 255, 255); } }
+
+# `<style>{css}</style>` puts the four characters `{css}` in the page (style is raw text and
+# holds no holes), so the stylesheet is a plain Roc view that the markup renders.
+stylesheet = Html.el("style", [], [Html.text(css)])
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { dark: Bool.False, reduce: Bool.False, log: [], shown: Bool.True, gen: 0 }
+</script>
+
+<div>
+  {@render stylesheet}
+  <p id="scheme">{if dark "dark" else "light"}</p>
+  <p id="motion">{if reduce "reduce" else "no-preference"}</p>
+  <p id="log">{Str.join_with(log, ", ")}</p>
+  <button id="hide" onclick={|_| shown = !shown}>{if shown "hide" else "show"}</button>
+  <button id="renew" onclick={|_| gen = gen + 1}>renew</button>
+  <!-- A subscription lives while its block is mounted: hiding the {#if} removes both, and -->
+  <!-- showing it again mounts new ones, each with one turn for the value of now. -->
+  {#if shown}
+    <!-- {#key} remounts its block when the key changes: #renew replaces the two -->
+    <!-- subscriptions in one update, so only the new ones give their mount turn. The -->
+    <!-- body of a {#key} is ONE root node, hence the span. -->
+    {#key gen}
+      <span>
+        <!-- The payload `e` is a Str: "dark" or "light". The feature is a constant; -->
+        <!-- boink knows only these two features (another is the error SUBSCRIPTION). -->
+        <boink:media feature="prefers-color-scheme" on={|e| dark = e == "dark"; log = log.append("scheme ${e}")} />
+        <!-- "reduce" or "no-preference". The built-in transitions already turn instant -->
+        <!-- under reduced motion; read it for motion you drive yourself. -->
+        <boink:media feature="prefers-reduced-motion" on={|e| reduce = e == "reduce"; log = log.append("motion ${e}")} />
+      </span>
+    {/key}
+  {/if}
+</div>

@@ -1,0 +1,68 @@
+<script lang="roc">
+import core.Ctx
+
+Todo : { id : Str, title : Str, done : Bool, editing : Bool, draft : Str }
+
+Model : { todos : List(Todo), draft : Str, filter : Str, next_id : U64 }
+
+new_todo : U64, Str -> Todo
+new_todo = |id, title| { id: "t${id.to_str()}", title, done: Bool.False, editing: Bool.False, draft: "" }
+
+left : Model -> U64
+left = |m| m.todos.keep_if(|t| !t.done).len()
+
+visible : Str, Todo -> Bool
+visible = |f, t| f == "all" or (f == "active") == !t.done
+
+commit : Todo -> Todo
+commit = |t| if t.editing { ..t, title: t.draft.trim(), editing: Bool.False } else t
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |flags, _ctx| {
+  n = U64.from_str(flags) ?? 0
+  todos = List.repeat({}, n).fold([], |acc, _| acc.append(new_todo(acc.len(), "todo ${acc.len().to_str()}")))
+  { todos, draft: "", filter: "all", next_id: n }
+}
+</script>
+
+<section class="todoapp">
+  <header class="header">
+    <h1>todos</h1>
+    <input class="new-todo" placeholder="What needs to be done?" bind:value={draft} onkeydown|shape={|e| if e.key == "Enter" and !draft.trim().is_empty() { todos = todos.append(new_todo(next_id, draft.trim())); draft = ""; next_id = next_id + 1 }} />
+  </header>
+  {#if !todos.is_empty()}
+    <section class="main">
+      <input id="toggle-all" class="toggle-all" type="checkbox" checked={todos.all(|t| t.done)} onchange={|e| todos = todos.map(|t| { ..t, done: e == "true" })} />
+      <label for="toggle-all">Mark all as complete</label>
+      <ul class="todo-list">
+        {#each todos.keep_if(|t| visible(filter, t)) as todo (todo.id)}
+          <li animate:flip class:completed={todo.done} class:editing={todo.editing}>
+            <div class="view">
+              <input class="toggle" type="checkbox" bind:checked={todo.done} />
+              <label ondblclick={|_| todo = { ..todo, editing: Bool.True, draft: todo.title }}>{todo.title}</label>
+              <button class="destroy" onclick={|_| drop(todo)}></button>
+            </div>
+            {#if todo.editing}
+              <input class="edit" bind:value={todo.draft} onkeydown={|e| if e.key == "Enter" { todo = commit(todo) } else if e.key == "Escape" { todo.editing = Bool.False; todo.draft = todo.title }} onkeydown={|e| if e.key == "Enter" and todo.draft.trim().is_empty() { drop(todo) }} onblur={|_| todo = commit(todo)} />
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+  {#if !todos.is_empty()}
+    <footer class="footer">
+      <span class="todo-count"><strong>{left(model)}</strong>{if left(model) == 1 " item left" else " items left"}</span>
+      <ul class="filters">
+        <li><a href="#/" class:selected={filter == "all"} onclick={|_| filter = "all"}>All</a></li>
+        <li><a href="#/active" class:selected={filter == "active"} onclick={|_| filter = "active"}>Active</a></li>
+        <li><a href="#/completed" class:selected={filter == "completed"} onclick={|_| filter = "completed"}>Completed</a></li>
+      </ul>
+      {#if todos.any(|t| t.done)}
+        <button class="clear-completed" onclick={|_| todos = todos.keep_if(|t| !t.done)}>Clear completed</button>
+      {/if}
+    </footer>
+  {/if}
+</section>

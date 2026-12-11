@@ -1,0 +1,128 @@
+<script lang="roc">
+# `<script lang="roc">`: private Roc, copied to the top level of Inbox.roc. Imports go here
+# (the generated module imports core.View, core.Attr and, for animations, html.Anim itself).
+import core.Ctx
+
+Mail : { id : U64, from : Str, subject : Str, starred : Bool, tags : List(Str) }
+
+# `Model` must be a record alias in THIS block (in `<script module>` boink says NO MODEL).
+# boink reads its field names: every field is a name in the markup (`{draft}`, not `{m.draft}`).
+# Fields named model, ctx, m, env, d or ev are NAME CLASH: the generated code uses them.
+Model : { mails : List(Mail), draft : Str, folder : Str, zoom : U64, dark : Bool, next_id : U64, sync : Sync }
+
+Sync : [Idle, Sending(U64), Failed(Str)]
+
+# A <script> definition named like a field (`zoom = ...`) is NAME CLASH: rename one.
+mail : U64, Str -> Mail
+mail = |id, subject| { id, from: "me", subject, starred: Bool.False, tags: [] }
+
+starred_count : List(Mail) -> U64
+starred_count = |ms| ms.count_if(|x| x.starred)
+
+# A value of the whole template is a script function of the model, read as {stars(model)}:
+# a {@const} at the root, or in an element outside a block, is CONST PLACE. A bare {stars}
+# is FUNCTION HOLE ("call it"). boink follows the functions: this hole reads mails.starred.
+stars : Model -> U64
+stars = |m| starred_count(m.mails)
+</script>
+
+<script module lang="roc">
+# `<script module>`: exported Roc (Inbox.init! for app.roc). `init!` lives here.
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  mails: [{ id: 1, from: "ann", subject: "Lunch?", starred: Bool.True, tags: ["food"] }],
+  draft: "",
+  folder: "inbox",
+  zoom: 100,
+  dark: Bool.False,
+  next_id: 2,
+  sync: Failed("offline"),
+}
+</script>
+
+<!-- The markup has ONE root element (a second top-level element: ONE ROOT). -->
+<!-- class="app" and every class:x={cond} of an element join into one class hole. -->
+<!-- class:dark alone (Svelte's shorthand) is the error CLASS: give it {cond}. -->
+<!-- style:prop takes only {expr}: style:font-size="{zoom}%" is the error STYLE; build the Str. -->
+<!-- A quoted attribute may mix text and holes: data-folder="f-{folder}". -->
+<main class="app" class:dark={dark} style:font-size={"${zoom.to_str()}%"} data-folder="f-{folder}">
+  <header>
+    <!-- A hole {e} takes any value with to_str: a U64 needs no .to_str(). -->
+    <h1>{folder}: {mails.len()} mails, {stars(model)} starred</h1>
+    <!-- Handlers: lower-case on<event>, then ONE parameter in bars, then statements. -->
+    <!-- onclick={zoom = zoom + 10} is HANDLER PARAMETER; on:click is UNKNOWN DIRECTIVE. -->
+    <!-- onClick (camel case) is EVENT CASE. -->
+    <button onclick={|_| zoom = zoom + 10}>A+</button>
+    <!-- bind:checked writes the field on change; the field must be a Bool. -->
+    <label><input type="checkbox" bind:checked={dark} /> Dark</label>
+    <!-- The event data is a Str: the value for input and change, "" for click. -->
+    <!-- Name it e, not ev (a generated name) and not a field (folder): NAME CLASH. -->
+    <select value={folder} onchange={|e| folder = e}>
+      <option value="inbox">Inbox</option>
+      <option value="sent">Sent</option>
+    </select>
+  </header>
+  <!-- bind:value takes a field path of type Str: {draft.trim()} is an error, a U64 field a roc type error. -->
+  <!-- keydown's data is an Html.KeyEvent: compare e.key (e == "Enter" is KEY EVENT). `;` splits -->
+  <!-- statements on one line. Modifiers: |shape and |full set the write mode, |prevent cancels -->
+  <!-- the default action and |stop stops the event at this element. -->
+  <input placeholder="Subject" bind:value={draft} onkeydown|shape={|e| if e.key == "Enter" and !draft.is_empty() { mails = mails.append(mail(next_id, draft)); draft = ""; next_id = next_id + 1 }} />
+  <!-- A body is a Roc block: if (no else needed), match, for. A match branch that writes needs -->
+  <!-- braces: `_ => draft = ""` is MATCH BRANCH. `return` is RETURN. -->
+  <button disabled={draft.is_empty()} onclick={|_| match draft {
+    "" => {}
+    _ => { mails = mails.append(mail(next_id, draft)); next_id = next_id + 1; draft = "" }
+  }}>Send</button>
+  <!-- A branch of an {#if} that has {:else} must be ONE element or block (ONE ROOT). -->
+  {#if mails.is_empty()}
+    <p>Nothing here.</p>
+  {:else if stars(model) == mails.len()}
+    <p>All starred.</p>
+  {:else}
+    <!-- A write is a statement, never inside a lambda: mails.for_each!(|x| zoom = 1) is WRITE. -->
+    <!-- Loop with for; a for/match/lambda binder named like a field or item is NAME CLASH. -->
+    <button onclick={|_| for x in mails { if x.subject.is_empty() { next_id = next_id + 1 } }; mails = mails.map(|x| { ..x, starred: Bool.False })}>Unstar all</button>
+  {/if}
+  <!-- {#match e} branches on a tag: one {:case} per pattern, with an optional `if` guard, -->
+  <!-- and each case ONE root. {:case _} takes any other value; {:else} here is MATCH ELSE. -->
+  <!-- A missing case is a Roc error ("non exhaustive match"): `boink check` shows it here. -->
+  {#match sync}
+    {:case Sending(n) if n > 1}
+      <p>Sending {n} mails</p>
+    {:case Sending(_)}
+      <p>Sending</p>
+    {:case Failed(why)}
+      <p class="err">Not sent: {why} <button onclick={|_| sync = Idle}>OK</button></p>
+    {:case Idle}
+      <p>Up to date</p>
+  {/match}
+  <ul>
+    <!-- {#each source as item, index (key)}: the key is required, and may not read the index -->
+    <!-- (EACH KEY). The source is a field path, or a path with .keep_if(f); a sorted list is -->
+    <!-- EACH SOURCE: keep the order in the model. Do not name the item m (generated name). -->
+    {#each mails as msg, i (msg.id)}
+      <!-- The item body is ONE root. animate:flip goes on that root only (PLACE). -->
+      <li animate:flip class:starred={msg.starred}>
+        <!-- {@const} binds a name in a block (here an {#each} item), for the rest of it; it -->
+        <!-- reruns in each hole that reads it. -->
+        {@const tagged = !msg.tags.is_empty()}
+        <span class:tagged={tagged}>{i + 1}. {msg.from}: {msg.subject}</span>
+        <!-- Writes to the item: bind:, item.field = e, two field writes, drop(item). -->
+        <input type="checkbox" bind:checked={msg.starred} />
+        <input value={msg.subject} oninput={|e| msg.subject = e} />
+        <button onclick={|_| msg.tags = msg.tags.append("new"); msg.starred = Bool.True}>Tag</button>
+        <button onclick={|_| drop(msg)}>Delete</button>
+        {#each msg.tags as t (t)}
+          <em>{t}</em>
+        {/each}
+      </li>
+    {:else}
+      <li>No mail</li>
+    {/each}
+  </ul>
+  <!-- {#key e} remounts its body when e changes; in:fade is an intro of that body. -->
+  <!-- Animation options are constants: in:fade={{ duration: zoom }} is DIRECTIVE. -->
+  {#key folder}
+    <p in:fade>Now showing {folder}</p>
+  {/key}
+</main>

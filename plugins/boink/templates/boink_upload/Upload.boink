@@ -1,0 +1,118 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+
+# A picked file is a handle: `Ctx.FileInfo` is `{ id : U32, name : Str, size : U64, mime : Str }`,
+# and the bytes stay with the host until a read. `id` 0 is no file here.
+Model : { file : Ctx.FileInfo, sha : Str, sent : Str, saved : Str }
+
+none : Ctx.FileInfo
+none = { id: 0, name: "", size: 0, mime: "" }
+
+api : Str
+api = "http://127.0.0.1:8080"
+
+# A file input's `change` payload is the picked file as one line, `ID\tSIZE\tMIME\tNAME`, or
+# "" when the user cleared it. `Ctx.picked` decodes it: `{ files, refused }`. A web or Blitz
+# file input gives ONE file even with `multiple` (the host reads `files[0]`): for several,
+# put one input per file, or use DVUI's `file_button` or macOS's `<file-button multiple>`.
+first_of : Str -> Ctx.FileInfo
+first_of = |e| Ctx.picked(e).files.first() ?? none
+
+# `Ctx.FileErr` is a closed union: a function over it takes no `Canceled`.
+why : Ctx.FileErr -> Str
+why = |e|
+  match e {
+    Gone => "the file was released"
+    Unreadable(t) => t
+    TooLarge(n) => "too large to read whole (${n.to_str()} bytes)"
+    BadUtf8 => "not UTF-8 text"
+  }
+
+# A whole read (`read_file!`, `read_file_text!`) of a file over 256 MiB is `TooLarge(size)` on
+# every host: read a range. A range read is the way to show the start of any file.
+preview! : U32, Io({}) => Try(Str, [Canceled, Gone, Unreadable(Str), TooLarge(U64)])
+preview! = |id, io| {
+  head = io.read_file_range!(id, 0, 200)?
+  Ok(Str.from_utf8_lossy(head))
+}
+
+fail_text : [Canceled, Gone, Unreadable(Str), TooLarge(U64)] -> Str
+fail_text = |e|
+  match e {
+    Canceled => "canceled"
+    Gone => why(Gone)
+    Unreadable(t) => why(Unreadable(t))
+    TooLarge(n) => why(TooLarge(n))
+  }
+
+# Sending a file. On the web, `ctx.post_file!(url, id, headers, reply)` POSTs the picked file
+# and the bytes never enter Roc (upstream examples/upload.roc). The desktop has no browser file:
+# on Blitz `post_file!` answers at once with `Err(HttpErr(NetworkError))` (status 0,
+# platforms/blitz/main.roc), and on macOS it fails. So read the bytes in a task and send them with `io.request!`, which works on
+# every host.
+upload! : Ctx.FileInfo, Io(Model) => Try({}, [Canceled])
+upload! = |f, io| {
+  line =
+    match io.read_file!(f.id) {
+      Ok(bytes) =>
+        match io.request!({ url: "${api}/upload", method: "POST", body: bytes, timeout_ms: 30000 }) {
+          Ok(r) => "upload status ${r.status.to_str()}"
+          Err(Canceled) => return Err(Canceled)
+          Err(HttpErr(Timeout)) => "upload timed out"
+          Err(HttpErr(Network(t))) => t
+        }
+      Err(Canceled) => return Err(Canceled)
+      Err(e) => fail_text(e)
+    }
+  io.write!(|m| { ..m, sent: line })
+  Ok({})
+}
+
+saved_text : Try([Saved(Str), Dismissed], Ctx.FileErr) -> Str
+saved_text = |r|
+  match r {
+    Ok(Saved(at)) => "saved to ${at}"
+    Ok(Dismissed) => "not saved"
+    Err(e) => why(e)
+  }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { file: none, sha: "", sent: "", saved: "" }
+</script>
+
+<div>
+  <!-- `accept` filters the chooser. A drop of a file on the input also picks it (see
+       boink_drag_drop). Picking again gives a new handle; the old one stays until released. -->
+  <input id="file" type="file" accept=".txt,.md,text/plain" onchange={|e| file = first_of(e); sha = ""; sent = ""; saved = ""} />
+  <!-- TRAP: `{#match}` with `{:case Picked(f)}` breaks a handler that uses `ctx` and reads
+       `f`: roc says "Nothing is named boink_r2 in this scope" (boink 0.0.2). A pure handler
+       there is fine. Keep the picked file in a model field and branch with `{#if}`. -->
+  {#if file.id != 0}
+    <div>
+      <p id="picked">{file.name}: {file.size.to_str()} bytes, {file.mime}</p>
+      <!-- The task reads `file`, so a new pick cancels the old read and starts another. -->
+      {#await |io| preview!(file.id, io)}
+        <p>Reading</p>
+      {:then text}
+        <pre id="head">{text}</pre>
+      {:catch e}
+        <p id="error">{fail_text(e)}</p>
+      {/await}
+      <!-- `ctx.digest_file!` hashes in the host (Web Crypto, the IO pool), with no size bound. -->
+      <button id="sha" onclick={|_| ctx.digest_file!(Sha256, file.id, |h| |m| { ..m, sha: Ctx.to_hex(h) })}>SHA-256</button>
+      <button id="upload" onclick={|_| sent = "uploading"; ctx.run!(|io| upload!(file, io))}>Upload</button>
+      <!-- A save panel on the desktop; a download on the web, which is always `Saved(name)`. -->
+      <button id="copy" onclick={|_| ctx.save_copy!(file.id, "copy of ${file.name}", |r| |m| { ..m, saved: saved_text(r) })}>Save a copy</button>
+      <!-- Each pick is a new handle that lives until released or the app restarts. Blitz and
+           macOS keep at most 64 (a pick past that is refused); the web keeps every one. A read
+           of a released id is `Gone`. -->
+      <button id="clear" onclick={|_| ctx.release_file!(file.id); file = none}>Clear</button>
+      <p id="status">{sha} {sent} {saved}</p>
+    </div>
+  {:else}
+    <p id="picked">No file yet</p>
+  {/if}
+</div>

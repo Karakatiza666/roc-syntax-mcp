@@ -39,21 +39,33 @@ fi
 # uses the server's loader, because the loader derives the name, kind and
 # version of a corpus from its release. A `|` separates the fields, because
 # `read` merges adjacent whitespace separators. With a whitespace separator, the
-# two empty fields of a package would move its directories into the scaffold
+# two empty fields of a package would move its programs into the scaffold
 # field.
+#
+# The last field lists the programs of the corpus's directories, as
+# gatedPrograms picks them: every file with an `app` header, in subdirectories
+# too. A module is compiled through the app that imports it, never alone, so
+# `templates/<name>/{app.roc, Name.roc}` compiles `app.roc`. A file with no app
+# header at the top of a directory prints as a `!stray|<file>` line.
 manifest() {
   ( cd "$ROOT" && node --input-type=module -e '
 const S = await (await import("./scripts/tree.mjs")).load("scopes");
 const fs = await import("node:fs");
 const dir = process.argv[1];
 const p = S.fromManifest(dir, JSON.parse(fs.readFileSync(dir + "/plugin.json", "utf-8")));
+const path = await import("node:path");
+const said = new Set();
+const say = (row) => said.has(row) || (said.add(row), console.log(row));
+const programs = (d) => [d.examples, ...(d.checks ?? [])].filter(Boolean).flatMap((sub) => {
+  const { programs, strays } = S.gatedPrograms(sub);
+  for (const f of strays) say(["!stray", f].join("|"));
+  // A program in a subdirectory is labelled by its path, because many are app.roc.
+  for (const f of programs) if (path.dirname(f) !== path.resolve(sub)) say(["!label", f, path.relative(sub, f).replace(/\.roc$/, "")].join("|"));
+  return programs;
+}).join(" ");
 // Each def comes from the loaded scope. An empty scaffold field means nothing to wrap.
-for (const d of p.defs) {
-  console.log([d.name, d.scaffold ?? "", d.sample ?? "", [d.examples, ...(d.checks ?? [])].filter(Boolean).join(" ")].join("|"));
-}
-for (const d of p.docs) {
-  console.log([d.name, "", "", [d.examples, ...(d.checks ?? [])].filter(Boolean).join(" ")].join("|"));
-}
+for (const d of p.defs) console.log([d.name, d.scaffold ?? "", d.sample ?? "", programs(d)].join("|"));
+for (const d of p.docs) console.log([d.name, "", "", programs(d)].join("|"));
 ' "$1" )
 }
 
@@ -65,19 +77,28 @@ fail=0
 files=()
 # The fork that checks each file, for a plugin that names a fork as its compiler.
 declare -A FORK_OF=()
+# The name each program prints under, when its file name alone does not say which it is.
+declare -A LABEL=()
 for dir in "${PLUGINS[@]}"; do
   rows="$(manifest "$dir")" || { echo "FAIL  $dir: the manifest does not load" >&2; fail=$((fail + 1)); continue; }
   first=${#files[@]}
-  while IFS='|' read -r name scaffold sample dirs; do
+  while IFS='|' read -r name scaffold sample programs; do
     [ -n "$name" ] || continue
+    # A file that no app header opens, at the top of a directory, is not a
+    # program and is imported by none, so nothing would check it.
+    if [ "$name" = "!label" ]; then LABEL[$scaffold]="$sample"; continue; fi
+    if [ "$name" = "!stray" ]; then
+      echo "FAIL  $(basename "$scaffold" .roc)"
+      echo "      $scaffold has no app header, so the gate does not compile it alone. Put a module in a subdirectory beside the app that imports it"
+      fail=$((fail + 1))
+      continue
+    fi
     # Compile every directory that a plugin declares, for every kind of plugin.
     # A check that depends on the kind would skip package and prose plugins,
     # and no gate would compile the examples of a corpus with no upstream
     # release to pin. The loader resolves every path, and two corpora may share
     # a directory.
-    for sub in $dirs; do
-      [ -d "$sub" ] && files+=("$sub"/*.roc)
-    done
+    for f in $programs; do files+=("$f"); done
     # The scaffold that roc_check wraps bare code in. This script checks it,
     # because src/roc_check.test.ts must run without a compiler.
     [ -z "$scaffold" ] && continue
@@ -152,8 +173,8 @@ compiler_for() {
   fi
   pin=$(grep -m1 -oE '^\s*roc:\s*"nightly-[^"]+"' "$1" | grep -oE 'nightly-[^"]+')
   if [ -z "$pin" ]; then
-    while IFS='|' read -r release nightly; do
-      [ -n "$release" ] && grep -qF "\"$release\"" "$1" && { pin="$nightly"; break; }
+    while IFS='|' read -r release nightly _; do
+      [ -n "$release" ] && [ -n "$nightly" ] && grep -qF "\"$release\"" "$1" && { pin="$nightly"; break; }
     done <<<"$NIGHTLIES"
   fi
   if [ -z "$pin" ] || [[ "$RUNNING" == *"$pin"* ]]; then printf '%s' "$ROC"; return; fi
@@ -164,10 +185,22 @@ compiler_for() {
   return 1
 }
 
+# Prints the roc flags for file $1: the `rocFlags` of the plugin whose release it
+# pins (scripts/nightlies.mjs allows only a fixed set), space-separated.
+flags_for() {
+  local release nightly flags
+  while IFS='|' read -r release nightly flags; do
+    [ -n "$release" ] && grep -qF "\"$release\"" "$1" && { printf '%s' "$flags"; return; }
+  done <<<"$NIGHTLIES"
+}
+
+# Checks file $1. The compiler and the flags follow the pins of file $2 (default
+# $1): an override's copy pins a patched path, and keeps its original's flags.
 check() {
-  local out code roc
+  local out code roc flags
   roc=$(compiler_for "$1") || { printf '%s' "$roc"; return; }
-  out=$(timeout "$deadline" "$roc" check --no-color "$1" 2>&1)
+  read -r -a flags <<<"$(flags_for "${2:-$1}")"
+  out=$(timeout "$deadline" "$roc" check "${flags[@]}" --no-color "$1" 2>&1)
   code=$?
   [ "$code" -eq 124 ] && out="roc check did not finish in ${deadline}s (set ROC_CHECK_TIMEOUT)"
   [ "$code" -ge 128 ] && [ "$code" -ne 124 ] && out="roc check died with signal $((code - 128))"$'\n'"$out"
@@ -230,15 +263,15 @@ declare -A seen=()
 for f in "${files[@]}"; do
   [ -n "${seen[$f]:-}" ] && continue
   seen[$f]=1
-  b=$(basename "$f" .roc)
+  b=${LABEL[$f]:-$(basename "$f" .roc)}
   out=$(check "$f")
   if ! grep -qE '^No errors found' <<<"$out"; then
-    copy="$WRAPPED/override/${#seen[@]}/$b.roc"
+    copy="$WRAPPED/override/${#seen[@]}/$(basename "$f")"
     if ! used=$(override "$f" "$copy" "$WRAPPED/releases" 2>"$WRAPPED/override.err"); then
       out="$out"$'\n'"the override did not apply: $(tail -n 3 "$WRAPPED/override.err")"
     elif [ -n "$used" ]; then
       FORK_OF[$copy]="${FORK_OF[$f]:-}"
-      out=$(check "$copy")
+      out=$(check "$copy" "$f")
       # The compiler prints the path of the copy as absolute and as relative.
       # Replace both with the path of the original file.
       out="${out//"$(realpath --relative-to=. "$copy" 2>/dev/null)"/"$(realpath --relative-to=. "$f" 2>/dev/null)"}"

@@ -223,3 +223,31 @@ test("a running server uses a compiler recorded after it started", { skip: !unix
     s.kill();
   }
 });
+
+// A plugin's `rocFlags` reach `roc check` for a program that pins its release,
+// and only for such a program (docs/design/plugins.md, `rocFlags`).
+test("roc_check passes a plugin's rocFlags to roc check", { skip: !unix }, async () => {
+  const bin = path.join(tmp, "flags-bin");
+  fs.mkdirSync(bin, { recursive: true });
+  const log = path.join(tmp, "flags.log");
+  const roc = path.join(bin, "roc");
+  fs.writeFileSync(roc, `#!/bin/sh\n[ "$1" = version ] && { echo "Roc compiler version nightly-fake"; exit 0; }\necho "$@" >> "${log}"\necho "No errors found"\nexit 0\n`, { mode: 0o755 });
+  const boink = path.join(ROOT, "plugins", "boink");
+  const release = JSON.parse(fs.readFileSync(path.join(boink, "plugin.json"), "utf-8")).corpora[0].release;
+  const app = path.join(tmp, "flags-app.roc");
+  fs.writeFileSync(app, `app [Model, main] {\n\tpf: platform "${release}",\n}\n`);
+  const other = path.join(tmp, "flags-other.roc");
+  fs.writeFileSync(other, `app [main!] { pf: platform "https://example.com/x/Abc.tar.zst" }\n`);
+  const env: NodeJS.ProcessEnv = { ...process.env, ROC: roc, ROC_MCP_PLUGINS: boink, ROC_MCP_HOME: path.join(tmp, "flags-home"), CLAUDE_PROJECT_DIR: "" };
+  const s = server(env);
+  try {
+    await s.send("initialize", { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "t", version: "1" } });
+    s.notify("notifications/initialized");
+    await s.send("tools/call", { name: "roc_check", arguments: { path: app } });
+    await s.send("tools/call", { name: "roc_check", arguments: { path: other } });
+    const calls = fs.readFileSync(log, "utf-8").trim().split("\n");
+    assert.deepEqual(calls, [`check --specialize=yes --no-color ${app}`, `check --no-color ${other}`]);
+  } finally {
+    s.kill();
+  }
+});

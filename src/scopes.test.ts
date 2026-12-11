@@ -12,8 +12,12 @@ import {
   CORE,
   HOST_PACKAGES,
   SCHEMA_VERSION,
+  type Catalog,
   detectPattern,
   fromManifest,
+  gatedPrograms,
+  inspectForced,
+  releaseName,
   PURPOSE_MAX,
   ScopeRegistry,
   formatPackageNote,
@@ -21,12 +25,18 @@ import {
   manifestPaths,
   parseExposes,
   parsePackageDeps,
+  bundlePrefix,
   pinFromUrl,
   readIndexFiles,
   resolvePackage,
+  ROC_FLAGS_ALLOWED,
+  rocFlagsFor,
 } from "./scopes.ts";
+// @ts-expect-error a script, with no types
+import { ROC_FLAGS_ALLOWED as GATE_ROC_FLAGS, flagsFor as gateFlagsFor, rocFlagsOf } from "../scripts/nightlies.mjs";
 import { indexText, releaseHash, type TreeSnapshot } from "./release.ts";
 import { snippets } from "./plugin_cli.ts";
+import { matchPlatformRef } from "./detect.ts";
 
 const { scopes: SCOPES, scopeDefs: SCOPE_DEFS, platformScopes: PLATFORM_SCOPES, packageDocs: PACKAGE_DOCS } = CORE;
 
@@ -812,6 +822,33 @@ test("a manifest carrying fields this host does not know still loads", () => {
   assert.equal(loaded.defs[0].version, "0.7.0");
 });
 
+// A manifest is data: `rocFlags` names only flags from a fixed list, so no plugin
+// can pass `roc check` an argument of its choice (an output path, another file).
+test("rocFlags holds only the allowed flags, and the gate allows the same ones", () => {
+  assert.deepEqual([...ROC_FLAGS_ALLOWED], GATE_ROC_FLAGS);
+  const loaded = fromManifest(RAY_DIR, { ...MINIMAL, rocFlags: ["--specialize=yes"] });
+  assert.deepEqual(loaded.manifest.rocFlags, ["--specialize=yes"]);
+  for (const bad of [["--output=/etc/passwd"], ["--specialize=yes", "--specialize=yes"], "--specialize=yes", [7]]) {
+    assert.throws(() => fromManifest(RAY_DIR, { ...MINIMAL, rocFlags: bad as never }), /rocFlags/, JSON.stringify(bad));
+  }
+  // The gate drops what the loader refuses, so an unknown flag never reaches roc.
+  assert.deepEqual(rocFlagsOf({ rocFlags: ["--specialize=yes", "--emit-llvm-ir"] }), ["--specialize=yes"]);
+});
+
+// roc_check and the gate pass a plugin's flags only to a program that pins one of
+// its releases.
+test("rocFlagsFor follows the release that a program pins", () => {
+  const plain = fromManifest(RAY_DIR, MINIMAL);
+  const flagged = fromManifest(RAY_DIR, { ...MINIMAL, rocFlags: ["--specialize=yes"] });
+  const app = `app [main!] { pf: platform "${RAY_RELEASE}" }`;
+  assert.deepEqual(rocFlagsFor(app, [flagged]), ["--specialize=yes"]);
+  assert.deepEqual(rocFlagsFor(app, [plain]), []);
+  assert.deepEqual(rocFlagsFor(`app [main!] { pf: platform "https://elsewhere/x.tar.zst" }`, [flagged]), []);
+  const nightlies = [{ release: RAY_RELEASE, nightly: null, flags: ["--specialize=yes"] }];
+  assert.deepEqual(gateFlagsFor(app, nightlies), ["--specialize=yes"]);
+  assert.deepEqual(gateFlagsFor("app [main!] {}", nightlies), []);
+});
+
 // The registry reads the name, the version, the detection pattern and the kind
 // from the release, so no manifest field can disagree.
 test("a release names its corpus, its version and its kind", () => {
@@ -906,6 +943,120 @@ test("a pin is a GitHub release, or any URL named by its content hash", () => {
   // Not a content hash, so neither the compiler nor this server reads it.
   assert.equal(pinFromUrl("https://github.com/a/b/archive/528f8848a0474dda922252f1f86b50f713206e9e.tar.gz"), null);
   assert.equal(pinFromUrl("../brush/main.roc"), null);
+});
+
+// One release can hold several bundles. The compiler identifies a URL package
+// by the URL without its version and hash (urlGroupKey), so the `<prefix>-` of
+// `<prefix>-<hash>.tar.zst` is part of the identity, and the host agrees.
+const BOINK = "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.1/";
+const BOINK_CORE = `${BOINK}core-CoreBundLe0000000000000.tar.zst`;
+const BOINK_HTML = `${BOINK}html-HtmLBundLe0000000000000.tar.zst`;
+const BOINK_DESKTOP = `${BOINK}desktop-DesktopBundLe0000000000.tar.zst`;
+const BOINK_SIGNALS = `${BOINK}signals-SignaLsBundLe000000000.tar.zst`;
+
+test("a bundle prefix is part of a pin's identity, and a bare hash is not", () => {
+  assert.deepEqual(pinFromUrl(BOINK_CORE), { id: "Karakatiza666/roc-boink+core", version: "0.0.1" });
+  assert.deepEqual(pinFromUrl(BOINK_HTML), { id: "Karakatiza666/roc-boink+html", version: "0.0.1" });
+  // roc-ray's single bundle is `default-<hash>`, so its id carries the prefix too.
+  assert.equal(
+    pinFromUrl("https://github.com/lukewilliamboswell/roc-ray/releases/download/0.13.0/default-8yWQXdFMfK8erQff7bMEjF6KjrwFR6sTq9EY4LURGgBw.tar.zst")!.id,
+    "lukewilliamboswell/roc-ray+default"
+  );
+  // A prefix can hold `-`, as Boink's release.sh names give it (`roc-boink-<layer>-<hash>`).
+  assert.deepEqual(pinFromUrl(`${BOINK}roc-boink-html-HtmLBundLe0000000000000.tar.zst`), {
+    id: "Karakatiza666/roc-boink+roc-boink-html",
+    version: "0.0.1",
+  });
+  assert.equal(bundlePrefix(`${BOINK}roc-boink-web-templates-check-WebBundLe00000000000.tar.zst`), "roc-boink-web-templates-check");
+  // A bare `<hash>` keeps the repo path that every other plugin has.
+  assert.equal(pinFromUrl(RAY_RELEASE)!.id, "lukewilliamboswell/roc-ray");
+  // A bundle elsewhere than GitHub gets the same qualifier on its directory.
+  assert.equal(
+    pinFromUrl("https://roc.bundles.invalid/brush/core-SeLfHostedBrushBundLeHash1234567892.tar.br")!.id,
+    "roc.bundles.invalid/brush+core"
+  );
+  // The name a release gives its corpus leaves the prefix out.
+  assert.equal(releaseName(BOINK_CORE), "roc-boink");
+  // An operator can force a prefixed id: it is a namespace.
+  assert.deepEqual(inspectForced(["--force=Karakatiza666/roc-boink+html"], {}).map((f) => f.problem), [null]);
+});
+
+test("two packages and two platforms from one release are four namespaces", () => {
+  const platform = `platform ""\n    exposes [Window]\n    packages {\n        core: "${BOINK_CORE}",\n    }\n`;
+  const dir = indexedDir({
+    [BOINK_CORE]: { "main.roc": "package [View] {}\n", "View.roc": "View := [].{\n    none : U8\n}\n" },
+    [BOINK_HTML]: { "main.roc": "package [Html] {}\n", "Html.roc": "Html := [].{\n    el : U8\n}\n" },
+    [BOINK_DESKTOP]: { "main.roc": platform, "Window.roc": "Window := [].{\n    open : U8\n}\n" },
+    [BOINK_SIGNALS]: { "main.roc": platform, "Window.roc": "Window := [].{\n    open : U8\n}\n" },
+  });
+  const loaded = fromManifest(dir, {
+    schema: 1,
+    corpora: [
+      { name: "boink", release: BOINK_DESKTOP, description: "Desktop." },
+      { name: "boink-core", release: BOINK_CORE, description: "Core." },
+      { name: "boink-html", release: BOINK_HTML, description: "Html." },
+      { name: "boink-signals", release: BOINK_SIGNALS, description: "Web." },
+    ],
+  });
+  assert.deepEqual(loaded.docs.map((d) => [d.name, d.id]), [
+    ["boink-core", "Karakatiza666/roc-boink+core"],
+    ["boink-html", "Karakatiza666/roc-boink+html"],
+  ]);
+  // Detection tells the two platforms apart by the prefix.
+  const scopeDefs = Object.fromEntries(loaded.defs.map((d) => [d.name, d]));
+  const catalog = { scopes: loaded.defs.map((d) => d.name), scopeDefs } as unknown as Catalog;
+  assert.deepEqual(matchPlatformRef(BOINK_SIGNALS, catalog), { scope: "boink-signals", version: "0.0.1" });
+  assert.deepEqual(matchPlatformRef(BOINK_DESKTOP, catalog), { scope: "boink", version: "0.0.1" });
+  // Another bundle of that release names neither, because two platforms come from it.
+  assert.equal(matchPlatformRef(`${BOINK}ops-OpsBundLe000000000000000.tar.zst`, catalog), null);
+  // Two corpora of one release with no names would both be roc-boink.
+  assert.throws(
+    () => fromManifest(dir, { schema: 1, corpora: [{ release: BOINK_CORE }, { release: BOINK_HTML }] }),
+    /roc-boink is declared twice/
+  );
+});
+
+test("a platform's prefix is part of its detection, with one fallback for its repo", () => {
+  const ray = detectPattern("lukewilliamboswell/roc-ray+default");
+  const at = (file: string) => `https://github.com/lukewilliamboswell/roc-ray/releases/download/0.13.0/${file}`;
+  assert.equal(at("default-8yWQXdFMfK8erQff7bMEjF6KjrwFR6sTq9EY4LURGgBw.tar.zst").match(ray)?.[1], "0.13.0");
+  assert.equal(at("wayland-DtNESPBhqKozdsads2jCX1haCqNccMcySfVEKwxPchxp.tar.zst").match(ray), null);
+  // A bare-hash pattern refuses a prefixed bundle, and still takes any bare name.
+  const bare = detectPattern("lukewilliamboswell/roc-ray");
+  assert.equal(at("default-8yWQ.tar.zst").match(bare), null);
+  assert.equal(at("4NWnSt7bKCyVx4xDFH89pV11ekYbiGQ43kdjfZ9NBJQn.tar.zst").match(bare)?.[1], "0.13.0");
+  // With one platform from the repo, its other bundles and older bare releases
+  // still find it.
+  const dir = indexedDir({
+    [at("default-RayDefauLt000000000000.tar.zst")]: { "main.roc": `platform ""\n    exposes []\n    packages {}\n` },
+  });
+  const def = fromManifest(dir, { schema: 1, corpora: [{ release: at("default-RayDefauLt000000000000.tar.zst"), description: "Ray." }] }).defs[0];
+  assert.equal(def.name, "roc-ray");
+  const catalog = { scopes: [def.name], scopeDefs: { [def.name]: def } } as unknown as Catalog;
+  assert.deepEqual(matchPlatformRef(at("wayland-DtNE.tar.zst"), catalog), { scope: "roc-ray", version: "0.13.0" });
+  assert.deepEqual(
+    matchPlatformRef("https://github.com/lukewilliamboswell/roc-ray/releases/download/0.11.1/4NWnSt7b.tar.zst", catalog),
+    { scope: "roc-ray", version: "0.11.1" }
+  );
+});
+
+test("a gate's programs are the apps at any depth, and a top-level module is a stray", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "roc-programs-"));
+  const write = (rel: string, text: string) => {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+  };
+  write("a.roc", "# A topic.\n\napp [main!] { pf: platform \"x\" }\n");
+  write("templates/counter/app.roc", "app [Model, view] { pf: platform \"x\" }\n");
+  write("templates/counter/Counter.roc", "# Generated from Counter.boink.\nCounter := [].{}\n");
+  write("assets/source.roc", "answer = 42\n");
+  write("stray.roc", "module [x]\n");
+  write("notes.md", "not Roc");
+  assert.deepEqual(gatedPrograms(dir), {
+    programs: [path.join(dir, "a.roc"), path.join(dir, "templates/counter/app.roc")],
+    strays: [path.join(dir, "stray.roc")],
+  });
+  assert.deepEqual(gatedPrograms(path.join(dir, "missing")), { programs: [], strays: [] });
 });
 
 test("a corpus at a URL that is not a GitHub release is named, versioned and detected by it", () => {
@@ -1030,7 +1181,9 @@ test("a v1 manifest loads on this host, field for field", () => {
       scaffold: `${dir}/scaffold.roc`,
       sample: `${dir}/sample.roc`,
       checks: [`${dir}/verify`],
-      detect: /example\/frozen-v1\/releases\/download\/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\//,
+      // A bare `<hash>` file name: any bundle with a prefix is another platform.
+      detect: /example\/frozen-v1\/releases\/download\/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\/(?![\w.]+-)/,
+      detectRepo: /example\/frozen-v1\/releases\/download\/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\//,
       modules: [
         {
           release: FROZEN_RELEASE,
@@ -1054,8 +1207,18 @@ test("a v1 manifest loads on this host, field for field", () => {
       bundled: false,
       overview: `${dir}/package.md`,
       topics: [
-        { name: "frozen_widgets", file: `${dir}/verify/snippets.roc`, description: "Drawing a widget.", keywords: ["widget"] },
+        {
+          name: "frozen_widgets",
+          file: `${dir}/verify/snippets.roc`,
+          description: "Drawing a widget.",
+          keywords: ["widget"],
+          parts: [
+            { path: `${dir}/verify/snippets.roc`, heading: "verify/snippets.roc", fence: "roc" },
+            { path: `${dir}/verify/widget.tpl`, heading: "verify/widget.tpl", fence: "tpl" },
+          ],
+        },
       ],
+      languages: [{ extension: ".tpl", fence: "tpl", description: "A widget template" }],
     },
   ]);
   assert.deepEqual(loaded.providers, [
@@ -1089,5 +1252,70 @@ test("the frozen v1 corpus indexes into the shape its manifest describes", () =>
   assert.deepEqual(
     local.packages("frozen-v1").map((pkg) => [pkg.id, pkg.required, pkg.crossing, pkg.provider?.from]),
     [["example/frozen-pkg", "4.5.6", ["Widget"], "frozen"]]
+  );
+});
+
+// -----------------------------------------------------------------------------
+// Languages other than Roc
+// -----------------------------------------------------------------------------
+
+const LANGS = "src/testdata/plugin-languages";
+const langsManifest = () => JSON.parse(fs.readFileSync(path.join(ROOT, LANGS, "plugin.json"), "utf-8"));
+
+// A corpus declares a language as data, and a topic in it serves each file in
+// its own fence under its path. A topic of one `.roc` file stays as it was.
+test("a declared language reaches the scope, and a topic serves each file in its fence", () => {
+  const loaded = fromManifest(LANGS, langsManifest());
+  const def = loaded.defs[0];
+  assert.deepEqual(def.languages, [
+    { extension: ".tpl", fence: "tpl", description: "A template: markup with {expr} holes", compiles: true },
+  ]);
+  const [greet, plain] = def.topics!;
+  assert.equal(greet.file, `${LANGS}/checks/greet/Greet.tpl`);
+  assert.deepEqual(greet.parts, [
+    { path: `${LANGS}/checks/greet/Greet.tpl`, heading: "checks/greet/Greet.tpl", fence: "tpl" },
+    { path: `${LANGS}/checks/greet/app.roc`, heading: "checks/greet/app.roc", fence: "roc" },
+  ]);
+  assert.equal(plain.parts, undefined);
+  // `paths` and `tarball` read this list, so they cover `files` too.
+  assert.ok(manifestPaths(langsManifest()).includes("checks/greet/app.roc"));
+});
+
+test("the loader refuses a language it could not serve, and a topic file in no declared language", () => {
+  const refused = (corpus: (c: any) => void, why: RegExp) => {
+    const m = langsManifest();
+    corpus(m.corpora[0]);
+    assert.throws(() => fromManifest(LANGS, m), why);
+  };
+  refused((c) => (c.languages[0].extension = "tpl"), /extension must be a dot/);
+  refused((c) => (c.languages[0].extension = ".roc"), /\.roc is not a language to declare/);
+  refused((c) => (c.languages[0].fence = "T P L"), /fence must match/);
+  refused((c) => (c.languages[0].fence = "roc"), /the roc fence is Roc's/);
+  refused((c) => c.languages.push({ ...c.languages[0] }), /declared twice/);
+  refused((c) => delete c.languages[0].description, /needs a description/);
+  refused((c) => delete c.languages, /Greet\.tpl is in no language this corpus declares/);
+  refused((c) => (c.topics[0].files = ["checks/greet/notes.txt"]), /notes\.txt is in no language/);
+  refused((c) => (c.topics[1].files = []), /files must be a non-empty list/);
+  refused((c) => (c.languages[0].compiles = "yes"), /compiles must be true or false/);
+  // Greet.roc is the module boink-style tooling writes from Greet.tpl.
+  refused((c) => (c.topics[0].files = ["checks/greet/Greet.roc", "checks/greet/app.roc"]), /Greet\.roc is compiled from a file beside it/);
+});
+
+// An examples directory holds a flat `<name>.roc`, and a `<name>/` with an
+// `app.roc`, which serves its declared-language files before the app. Card.roc
+// is compiled from Card.tpl, so it is not served.
+test("an example directory with an app serves its template files, then the app", () => {
+  const loaded = fromManifest(LANGS, langsManifest());
+  const reg = new ScopeRegistry(ROOT, {
+    defs: { "tpl-demo": loaded.defs[0] },
+    indexFiles: [path.join(ROOT, LANGS, "index.json")],
+  });
+  const examples = reg.examples("tpl-demo");
+  assert.deepEqual(
+    examples.map((e) => [e.name, e.title, e.parts?.map((p) => [p.heading, p.fence])]),
+    [
+      ["card", "A card, from a template.", [["card/Card.tpl", "tpl"], ["card/app.roc", "roc"]]],
+      ["hello", "A worked program, so the loader has an examples directory to find.", undefined],
+    ]
   );
 });

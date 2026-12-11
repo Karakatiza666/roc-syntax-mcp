@@ -1,0 +1,121 @@
+<script lang="roc">
+# Styling a Boink desktop template: the stylesheet, Tailwind, images and fonts, dark mode,
+# and animations. Blitz draws the view with a browser's CSS engine (Stylo), so CSS and
+# Tailwind v4 work as in a browser. What differs is how CSS and files reach it: the app has
+# no files beside it at run time and loads no URL. Everything is compiled into the executable.
+#
+# Tailwind: the v4 standalone CLI (one executable, no Node) turns app.css (next to this file)
+# into tw.css. Run it again after each class change, then build; `--watch` rewrites tw.css
+# while you edit:
+#     tailwindcss -i app.css -o tw.css
+# app.css scans THIS template (`@source "./Theme.boink"`) and imports `boink.css`, Boink's
+# preset, which is not in the release bundles: copy it from `packages/html/boink.css` of the
+# Boink repository. It maps role utilities (`bg-surface`, `text-text`, `bg-primary`,
+# `text-on-primary`, `text-muted`, `border-border`, ...) to `--boink-<role>` custom
+# properties that app.css defines, with `@theme inline`, so a `.dark` class on any element
+# switches the colours below it.
+#
+# Not on the desktop (the web has them): no `<select>` and no `<input type=range>` (Blitz has
+# neither: write the control); no remote URL in `<img src>`, CSS `url()` or `<link>` (refused,
+# with a line on standard error); scrollbars are overlay thumbs that show while scrolling;
+# `outline-offset`, `overflow-clip-margin` and `clip-path: url()` are not supported.
+#
+# Fonts: the host bundles Noto Sans Regular and Bold (Latin only), with no arrow glyphs such as
+# ▾ ▸ ▲ ▼. A window adds the system's fonts; `BOINK_FONTS=bundled` and the headless harness
+# (`--boink-ui`) use the bundled faces only. Another font is an asset, as the logo below:
+# `@font-face { font-family: "Mono"; src: url("asset:mono.ttf"); }` in app.css.
+import core.Ctx
+import html.Html
+import pf.Desktop
+# The files come from Files.roc, a plain module next to app.roc. `import "tw.css" as tw : Str`
+# HERE type-checks under `roc check`, but `boink check|build|run` fails with "The file tw.css
+# was not found": boink stages the generated module in .boink/app/ and moves the paths of
+# `import "file"` only in the .roc files it copies, not in a template's script.
+import Files
+
+Item : { id : Str, title : Str }
+
+Model : { dark : Bool, system_dark : Bool, open : Bool, toast : Bool, progress : U64, items : List(Item) }
+
+# An asset is any value with `name` and `bytes` METHODS, so declare a nominal type. A plain
+# record fails: `Desktop.add_assets!([{ name: "logo.svg", bytes }])` gives "A where clause
+# requires the name method here, but the type being used doesn't have that method".
+Asset := { name : Str, bytes : List(U8) }.{
+  name : Asset -> Str
+  name = |Asset.{ name: n, .. }| n
+
+  bytes : Asset -> List(U8)
+  bytes = |Asset.{ bytes: b, .. }| b
+}
+
+# The stylesheet, as a plain Roc view that the markup renders. `<style>{tw}</style>` compiles
+# with no error and puts the four characters `{tw}` in the page: `style` is raw text, so it
+# holds no holes. A literal stylesheet in `<style>` works.
+stylesheet = Html.el("style", [], [Html.text(Files.tw)])
+
+# A stylesheet from the model (a dev loop that rereads tw.css into `css : Str`) is also plain
+# Roc: `Html.el("style", [], [Html.text_of(|m| m.css)])`, and the hole must be the ONLY child.
+# `[Html.text("p { ... }"), Html.text_of(|m| m.css)]` compiles, then the desktop host panics
+# as the view mounts ("index out of bounds" in blitzview.rs) and the app aborts.
+
+# An animation of your own: a function of an options record, `{} -> Anim`. `in:spin` lowers to
+# `Anim.intro(spin({}))`, so `spin : Anim` fails: "The spin value is not a function".
+# (The generated module imports html.Anim, so `Anim` needs no import here.)
+spin : {} -> Anim
+spin = |{}| Anim.keyframes({ duration: 300, frames: [(0, "transform: rotate(-90deg); opacity: 0"), (1, "transform: rotate(0deg); opacity: 1")] })
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  # Hand every image and font to the host before the view needs it; the markup names them
+  # `asset:NAME`, in `src` and in CSS `url()` (`@font-face` too).
+  Desktop.add_assets!([Asset.{ name: "logo.svg", bytes: Files.logo_svg }])
+  { dark: Bool.False, system_dark: Bool.False, open: Bool.False, toast: Bool.False, progress: 30, items: [{ id: "a", title: "Milk" }, { id: "b", title: "Eggs" }, { id: "c", title: "Bread" }] }
+}
+</script>
+
+<!-- Forced dark mode: a `.dark` class from the model. The `dark:` variant of app.css also -->
+<!-- follows the system without it. A window is a document of its own: the stylesheet goes -->
+<!-- inside the content of each window (see boink_desktop_app). -->
+<div id="root" class="p-4 flex flex-col gap-2 bg-surface text-text" class:dark={dark}>
+  {@render stylesheet}
+  <img id="logo" class="w-4 h-4" src="asset:logo.svg" alt="" />
+  <button id="theme" class="px-2 bg-primary text-on-primary" onclick={|_| dark = !dark}>Theme</button>
+  <!-- The system scheme for LOGIC (a label, a setting); for looks, `prefers-color-scheme` in -->
+  <!-- CSS is enough. The handler runs once at mount, then on every change; on Linux it -->
+  <!-- follows the desktop portal's colour scheme. `e` is "dark" or "light". -->
+  <boink:media feature="prefers-color-scheme" on={|e| system_dark = e == "dark"} />
+  <p id="scheme">{if system_dark "System: dark" else "System: light"}</p>
+  <!-- A style value from the model. Put a CSS transition on it and the host animates the -->
+  <!-- change; no frame runs any Roc. style:width="{progress}%" is the error STYLE: build the Str. -->
+  <div id="bar" class="h-2 bg-primary transition-[width] duration-300" style:width={"${progress.to_str()}%"}></div>
+  <button id="step" onclick={|_| progress = if progress >= 100 0 else progress + 35}>Step</button>
+  <button id="toggle" onclick={|_| open = !open}>Panel</button>
+  {#if open}
+    <!-- transition:css: the host sets the phase attributes data-closed, data-enter, -->
+    <!-- data-leave and data-transition, and the classes do the motion. On hide the -->
+    <!-- element stays until its transition ends. -->
+    <div id="panel" transition:css class="transition duration-200 data-closed:opacity-0 data-closed:scale-95 data-leave:duration-100 motion-reduce:transition-none">Panel</div>
+  {/if}
+  <button id="toast" onclick={|_| toast = !toast}>Toast</button>
+  {#if toast}
+    <!-- The built-ins take their option record; no value is the defaults. The options are -->
+    <!-- constants: a model field in them is the error DIRECTIVE. Intros play only when a -->
+    <!-- later update mounts the element, never on the first mount. Under reduced motion -->
+    <!-- the built-ins are instant, unless `|always`. -->
+    <p id="saved" in:fly={{ y: 20, duration: 300 }} out:fade={{ duration: 150 }}>Saved</p>
+    <p id="spun" in:spin>spun</p>
+  {/if}
+  <button id="rev" onclick={|_| items = items.rev()}>Reverse</button>
+  <ul>
+    {#each items as item (item.id)}
+      <!-- animate:flip goes on the ROOT element of a keyed item: when an item goes or the -->
+      <!-- list reorders, the others slide to their new places instead of jumping. -->
+      <li animate:flip={{ duration: 200 }} class="flex gap-2 items-center">
+        <span class="flex-1">{item.title}</span>
+        <button onclick={|_| drop(item)}>x</button>
+      </li>
+    {/each}
+  </ul>
+</div>

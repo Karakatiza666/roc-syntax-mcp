@@ -4,7 +4,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { type Catalog, ROOT, type ScopeName, type ScopeTopic } from "./scopes.ts";
+import { type Catalog, renderParts, ROOT, type ScopeName, type ScopeTopic, type SourcePart } from "./scopes.ts";
 import { question, type Question, singular, words } from "./words.ts";
 
 const TOPICS_DIR = path.join(ROOT, "corpus", "language", "topics");
@@ -31,6 +31,11 @@ export interface TopicMeta {
    * check script that verifies the examples verifies it too.
    */
   dir?: string;
+  /**
+   * Every file of a plugin topic that serves more than one `.roc` program, in
+   * order, each in its own fence. `file` is the first of them.
+   */
+  parts?: readonly SourcePart[];
 }
 
 const BUILTIN_TOPICS: Record<string, TopicMeta> = {
@@ -522,6 +527,7 @@ export function mergeTopics(
         dir: path.dirname(topic.file),
         description: topic.description,
         keywords: [...topic.keywords],
+        ...(topic.parts && { parts: topic.parts }),
         ...tag,
       };
     }
@@ -560,10 +566,11 @@ export function topicPath(meta: TopicMeta): string {
 
 /**
  * A `.md` topic is prose with fenced snippets, served as it is. A `.roc` topic
- * is one program, served inside a roc fence.
+ * is one program, served inside a roc fence. A topic with parts is served as
+ * the page `loadTopic` writes: each file under its path, in its own fence.
  */
 export function isMarkdownTopic(meta: TopicMeta): boolean {
-  return meta.file.endsWith(".md");
+  return meta.file.endsWith(".md") || meta.parts !== undefined;
 }
 
 export function topicMimeType(meta: TopicMeta): string {
@@ -575,6 +582,7 @@ export function loadTopic(topic: string, topics: Record<string, TopicMeta>): str
   if (!meta) return null;
   const filePath = topicPath(meta);
   try {
+    if (meta.parts) return renderParts(meta.parts);
     return fs.readFileSync(filePath, "utf-8");
   } catch {
     return null;

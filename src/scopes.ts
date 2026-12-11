@@ -133,6 +133,43 @@ export interface ScopeTopic {
   description: string;
   /** What a question about this topic looks like, matched before the prose. */
   keywords: readonly string[];
+  /**
+   * Every file served with the topic, in order, each in its own fence. Set when
+   * the topic is more than one `.roc` program: a `files` list, or a `file` in a
+   * language that the corpus declares. Unset, the topic is `file` alone.
+   */
+  parts?: readonly SourcePart[];
+}
+
+/**
+ * A language other than Roc that a corpus ships source in, such as a template
+ * that a tool compiles to a Roc module. Data only: the host runs nothing for
+ * these files. It serves them in their fence and checks overview snippets
+ * against them.
+ */
+export interface SourceLanguage {
+  /** The file extension, with its dot: `.boink`. Never `.roc` or `.md`. */
+  extension: string;
+  /** The fence that a served file and an overview snippet carry: `boink`. */
+  fence: string;
+  /** One line that tells a reader what such a file is. */
+  description: string;
+  /**
+   * A file in this language compiles to the `.roc` module of the same stem
+   * beside it (`Board.boink` to `Board.roc`). That module is build output: the
+   * gate checks it through its app, and no reader is served it.
+   */
+  compiles?: boolean;
+}
+
+/** One file of a topic or an example with more than one file, served under its path. */
+export interface SourcePart {
+  /** The file, relative to the repo root or absolute for a declared plugin. */
+  path: string;
+  /** What the reader sees above the fence: the path relative to the manifest, or to the examples directory. */
+  heading: string;
+  /** `roc` for a `.roc` file, the declared fence otherwise. */
+  fence: string;
 }
 
 export interface ScopeDef {
@@ -160,11 +197,18 @@ export interface ScopeDef {
   docs?: string;
   /** Worked programs this corpus answers `get_roc_syntax(topic:)` with. */
   topics?: readonly ScopeTopic[];
+  /** Languages other than Roc that the topics and examples ship files in. */
+  languages?: readonly SourceLanguage[];
   /**
    * Recognizes this platform in an app header's `pf: platform "..."` string.
    * Capture group 1 is the version the app pins.
    */
   detect?: RegExp;
+  /**
+   * Any bundle of the same GitHub release repo, for the fallback that
+   * `matchPlatformRef` applies when no `detect` matches. See `detectRepoPattern`.
+   */
+  detectRepo?: RegExp;
   /**
    * App that `roc_check` wraps bare source in, relative to the repo root. Read
    * rather than written in TypeScript so the real compiler verifies it.
@@ -209,6 +253,8 @@ export interface PackageDoc {
   /** Worked programs, relative to the repo root. */
   examples?: string;
   topics?: readonly ScopeTopic[];
+  /** Languages other than Roc that the topics and examples ship files in. */
+  languages?: readonly SourceLanguage[];
   /** Directories of programs that `check:platforms` compiles. Not served. */
   checks?: string[];
   /** Shipped with this server rather than installed. */
@@ -429,7 +475,14 @@ export const SCHEMA_VERSION = 1;
 /** One topic entry in a manifest, resolved against the plugin directory. */
 export interface ManifestTopic {
   name: string;
+  /** A `.roc` program, a `.md` page, or a file in a language the corpus declares. */
   file: string;
+  /**
+   * More files served after `file`, in order, each a `.roc` file or a file in
+   * a declared language. One file of the topic must be an app under `checks`,
+   * so that a template is checked through the app that imports it.
+   */
+  files?: string[];
   description: string;
   keywords: string[];
 }
@@ -476,6 +529,11 @@ export interface ManifestCorpus {
   topics?: ManifestTopic[];
   /** Directories of complete programs beyond `examples` that `check:platforms` compiles. */
   checks?: string[];
+  /**
+   * Languages other than Roc that this corpus ships source in. Data only: a
+   * manifest never names a tool to run, so the host runs nothing for them.
+   */
+  languages?: SourceLanguage[];
 }
 
 /**
@@ -488,7 +546,29 @@ export interface PluginManifest {
   maintainer?: string;
   /** The nightly the corpora were built against, reported when it differs. */
   compiler?: string;
+  /**
+   * Flags that `roc check` needs for a program that pins one of these
+   * releases, as when the pinned nightly crashes without `--specialize=yes`.
+   * Only `ROC_FLAGS_ALLOWED`: a manifest is data, and names no other argument.
+   */
+  rocFlags?: string[];
   corpora: ManifestCorpus[];
+}
+
+/**
+ * The flags a manifest's `rocFlags` may hold. `ROC_FLAGS_ALLOWED` in
+ * scripts/nightlies.mjs must hold the same flags, because the gates read them there.
+ */
+export const ROC_FLAGS_ALLOWED: readonly string[] = ["--specialize=yes"];
+
+/**
+ * The `rocFlags` of the plugin whose release `source` pins, or none. The
+ * roc_check tool passes them to `roc check`, as the gates do (scripts/nightlies.mjs
+ * `flagsFor`). The first plugin with a pinned release wins.
+ */
+export function rocFlagsFor(source: string, plugins: readonly LoadedPlugin[]): string[] {
+  const p = plugins.find((p) => (p.manifest.rocFlags?.length ?? 0) > 0 && p.manifest.corpora.some((c) => c.release && source.includes(`"${c.release}"`)));
+  return p ? [...p.manifest.rocFlags!] : [];
 }
 
 /** How the host got a manifest. This sets the tier and the shipper of its packages. */
@@ -518,35 +598,67 @@ export const loadedNames = (p: LoadedPlugin): string[] => [
 ];
 
 const NAME = /^[a-z][a-z0-9-]*$/;
-/** What `pinFromUrl` returns as an id: a repo path, or a host and directory. */
+/**
+ * What `pinFromUrl` returns as an id: a repo path, or a host and directory, each
+ * with an optional `+<prefix>` for a bundle named `<prefix>-<hash>`.
+ */
 const NAMESPACE = /^[A-Za-z0-9_.~-]+(\/[A-Za-z0-9_.~@+-]+)+$/;
 const TOPIC = /^[a-z][a-z0-9_]*$/;
 
+/** What joins a release's repo path or directory to its bundle prefix in an id. */
+export const BUNDLE_SEP = "+";
+const GITHUB_RELEASE = /github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\//;
+
+/** A release tag: `x.y.z`, with any prerelease suffix. */
+const TAG = "\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?";
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /**
  * The pattern that recognizes a platform in an app header. This host builds it
- * from a repo path.
+ * from the id that `pinFromUrl` gives a GitHub release: a repo path, with
+ * `+<prefix>` when the release names its bundle `<prefix>-<hash>.tar.<ext>`.
  *
  * A manifest never carries a regex. An app pins every Roc platform by a release
  * URL, so a repo path is all that a plugin needs to give. A pattern from a
  * plugin would add only the risk of ReDoS.
  *
+ * The prefix is part of the platform, as it is part of the package identity
+ * for the compiler. One release can hold several bundles, as Boink's
+ * `roc-boink-blitz-<hash>` and `roc-boink-web-<hash>` do, and an app on one of them is not an
+ * app on the other. A bare `<hash>` pattern refuses a prefixed file name for
+ * the same reason.
+ *
  * The prerelease suffix is part of the version. An app that pins `0.10.0-rc3`
  * pins that exact tag. A pattern that matches only `x.y.z` does not detect such
  * an app and gives no warning.
  */
-export function detectPattern(repo: string): RegExp {
-  const escaped = repo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`${escaped}/releases/download/(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?)/`);
+export function detectPattern(id: string): RegExp {
+  const [repo, prefix] = id.split(BUNDLE_SEP);
+  const file = prefix === undefined ? "(?![\\w.]+-)" : `${escapeRegex(prefix)}-`;
+  return new RegExp(`${escapeRegex(repo)}/releases/download/(${TAG})/${file}`);
+}
+
+/**
+ * Any bundle of a GitHub release repo, whatever its prefix. Detection falls
+ * back to it only when no platform matches exactly and one platform alone
+ * comes from that repo. An app on another bundle of the same release, such as
+ * roc-ray's `wayland-<hash>` beside `default-<hash>`, or on an older release
+ * named another way, still reads that platform's corpus.
+ */
+export function detectRepoPattern(id: string): RegExp {
+  return new RegExp(`${escapeRegex(id.split(BUNDLE_SEP)[0])}/releases/download/(${TAG})/`);
 }
 
 /**
  * Detection for a platform published at a URL other than a GitHub release. The
- * pattern matches any bundle in the same directory. Capture group 1 is the hash
- * prefix, which is the version of such a pin.
+ * pattern matches any bundle in the same directory with the same prefix.
+ * Capture group 1 is the hash prefix, which is the version of such a pin.
  */
-export function detectHashPattern(id: string): RegExp {
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`https://${escaped}/(\\w{${HASH_VERSION_LENGTH}})\\w*\\.tar\\.(?:zst|br|gz)$`);
+export function detectHashPattern(release: string): RegExp {
+  const dir = release.replace(/^https:\/\//, "").replace(/\/[^/]+$/, "");
+  const prefix = bundlePrefix(release);
+  const file = prefix === null ? "" : `${escapeRegex(prefix)}-`;
+  return new RegExp(`https://${escapeRegex(dir)}/${file}(\\w{${HASH_VERSION_LENGTH}})\\w*\\.tar\\.(?:zst|br|gz)$`);
 }
 
 /**
@@ -568,7 +680,7 @@ export const PURPOSE_MAX = 60;
 /** Fields that only a platform uses. A package has no app to wrap. */
 const PLATFORM_ONLY = ["scaffold", "sample", "docs"] as const;
 /** Prose fields. A corpus with prose needs a description for the listing. */
-const PROSE = ["overview", "examples", "topics", "checks"] as const;
+const PROSE = ["overview", "examples", "topics", "checks", "languages"] as const;
 
 /**
  * A manifest and the directory holding it, turned into what the registry reads.
@@ -588,6 +700,13 @@ export function fromManifest(dir: string, raw: unknown, opts: LoadOptions = {}):
     throw new Error("schema must be a positive integer, the manifest's schema version");
   }
   if (!Array.isArray(m.corpora) || m.corpora.length === 0) throw new Error("corpora must be a non-empty list");
+  if (m.rocFlags !== undefined) {
+    const allowed = ROC_FLAGS_ALLOWED.map((f) => `"${f}"`).join(", ");
+    if (!Array.isArray(m.rocFlags) || m.rocFlags.some((f) => typeof f !== "string" || !ROC_FLAGS_ALLOWED.includes(f))) {
+      throw new Error(`rocFlags may hold only ${allowed}`);
+    }
+    if (new Set(m.rocFlags).size !== m.rocFlags.length) throw new Error("rocFlags names a flag twice");
+  }
   const manifest = m as unknown as PluginManifest;
   const at = (p: string) => path.normalize(path.join(dir, p));
   const host = opts.tier === 3;
@@ -677,9 +796,10 @@ function fromCorpus(
     if (!kind) throw new Error(`${c.release} has neither a platform nor a package header`);
   }
   // The repo name, or the last directory of a URL that is not a GitHub release.
-  // A directory that is only a version number is not a name, so that corpus
-  // must declare `name`.
-  const name = c.name ?? pin?.id.split("/").at(-1);
+  // A bundle prefix is not part of the name, so roc-ray's `default-<hash>` is
+  // still roc-ray. A directory that is only a version number is not a name, so
+  // that corpus must declare `name`, and so must two bundles of one release.
+  const name = c.name ?? (c.release !== undefined ? releaseName(c.release) : undefined);
   if (typeof name !== "string" || !NAME.test(name)) {
     throw new Error(`${what}: not a valid name: ${name}${c.name ? "" : ". Give the corpus a name"}`);
   }
@@ -689,11 +809,13 @@ function fromCorpus(
       if (c[field] !== undefined) throw new Error(`${name}: ${field} is for a platform, and ${name} is a package`);
     }
   }
+  const languages = c.languages !== undefined ? parseLanguages(c.languages, name) : [];
   const prose = {
     ...(c.overview && { overview: at(c.overview) }),
     ...(c.examples && { examples: at(c.examples) }),
     ...(c.checks && { checks: c.checks.map(at) }),
-    ...(c.topics && { topics: parseTopics(c.topics, at) }),
+    ...(c.topics && { topics: parseTopics(c.topics, at, languages) }),
+    ...(languages.length > 0 && { languages }),
   };
 
   if (kind === "package") {
@@ -740,7 +862,12 @@ function fromCorpus(
   };
   if (kind === "platform") {
     def.version = pin!.version;
-    def.detect = isHashVersion(c.release!) ? detectHashPattern(pin!.id) : detectPattern(pin!.id);
+    if (isHashVersion(c.release!)) {
+      def.detect = detectHashPattern(c.release!);
+    } else {
+      def.detect = detectPattern(pin!.id);
+      def.detectRepo = detectRepoPattern(pin!.id);
+    }
     def.modules.push({
       release: c.release!,
       ns: `platform:${name}`,
@@ -754,8 +881,81 @@ function fromCorpus(
   return { name, def };
 }
 
+/** The shape of a declared extension: a dot and lowercase words, as `.boink` or `.tpl.html`. */
+const EXTENSION = /^\.[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+/** A fence name, which goes straight into a regex and a fence line. */
+const FENCE = /^[a-z0-9-]+$/;
+/** What this host already gives a meaning to: a Roc program and a page of prose. */
+const OWN_EXTENSIONS = new Set([".roc", ".md"]);
+
+/** A corpus's `languages`, checked. Data only, so nothing here is ever run. */
+function parseLanguages(raw: unknown, what: string): SourceLanguage[] {
+  if (!Array.isArray(raw)) throw new Error(`${what}: languages must be a list`);
+  const seen = new Set<string>();
+  return raw.map((l) => {
+    if (typeof l !== "object" || l === null) throw new Error(`${what}: a languages entry is not an object`);
+    const { extension, fence, description, compiles } = l as Record<string, unknown>;
+    if (typeof extension !== "string" || !EXTENSION.test(extension)) {
+      throw new Error(`${what}: language extension must be a dot and lowercase words, as .boink: ${String(extension)}`);
+    }
+    if (OWN_EXTENSIONS.has(extension)) throw new Error(`${what}: ${extension} is not a language to declare, this host reads it already`);
+    if (seen.has(extension)) throw new Error(`${what}: language ${extension} is declared twice`);
+    seen.add(extension);
+    if (typeof fence !== "string" || !FENCE.test(fence)) {
+      throw new Error(`${what}: language ${extension}: fence must match [a-z0-9-]+: ${String(fence)}`);
+    }
+    // A `roc` block on an overview page is checked against the apps. A second
+    // meaning for that fence would check the block against the wrong files.
+    if (fence === "roc") throw new Error(`${what}: language ${extension}: the roc fence is Roc's`);
+    if (typeof description !== "string" || description === "") {
+      throw new Error(`${what}: language ${extension} needs a description`);
+    }
+    if (compiles !== undefined && typeof compiles !== "boolean") {
+      throw new Error(`${what}: language ${extension}: compiles must be true or false`);
+    }
+    return compiles ? { extension, fence, description, compiles } : { extension, fence, description };
+  });
+}
+
+/** The fence for a file: `roc` for Roc, the declared fence otherwise, null for an undeclared extension. */
+export function fenceFor(file: string, languages: readonly SourceLanguage[] | undefined): string | null {
+  const ext = path.extname(file);
+  if (ext === ".roc") return "roc";
+  // The longest match wins, so `.tpl.html` beats `.html`.
+  const hits = (languages ?? []).filter((l) => file.endsWith(l.extension));
+  return hits.sort((a, b) => b.extension.length - a.extension.length)[0]?.fence ?? null;
+}
+
+/**
+ * True for the build output of a declared language with `compiles`: the
+ * `<stem>.roc` beside a `<stem><extension>`, and a file the tool writes beside
+ * that module under its name, as `<stem>.roc.map`.
+ */
+export function isCompiledOutput(file: string, languages: readonly SourceLanguage[] | undefined): boolean {
+  const m = file.match(/^(.*)\.roc(\.[^/\\]+)?$/);
+  if (!m) return false;
+  return (languages ?? []).some((l) => l.compiles && fs.existsSync(m[1] + l.extension));
+}
+
+/** A fence that no backtick run in `text` closes early. */
+function fenceOf(text: string): string {
+  const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  return "`".repeat(longest + 1);
+}
+
+/** The files of a topic or an example, each under its path in its own fence. */
+export function renderParts(parts: readonly SourcePart[], root: string = ROOT): string {
+  return parts
+    .map((p) => {
+      const text = fs.readFileSync(path.resolve(root, p.path), "utf-8").trimEnd();
+      const fence = fenceOf(text);
+      return `### ${p.heading}\n\n${fence}${p.fence}\n${text}\n${fence}`;
+    })
+    .join("\n\n");
+}
+
 /** A manifest's topics, checked and resolved against its directory. */
-function parseTopics(topics: ManifestTopic[], at: (p: string) => string): ScopeTopic[] {
+function parseTopics(topics: ManifestTopic[], at: (p: string) => string, languages: readonly SourceLanguage[]): ScopeTopic[] {
   const seen = new Set<string>();
   return topics.map((t) => {
     if (typeof t?.name !== "string" || !TOPIC.test(t.name)) throw new Error(`bad topic name: ${t?.name}`);
@@ -768,7 +968,33 @@ function parseTopics(topics: ManifestTopic[], at: (p: string) => string): ScopeT
     if (!Array.isArray(t.keywords) || t.keywords.length === 0) {
       throw new Error(`topic ${t.name} needs keywords`);
     }
-    return { name: t.name, file: at(t.file), description: t.description, keywords: t.keywords };
+    const topic: ScopeTopic = { name: t.name, file: at(t.file), description: t.description, keywords: t.keywords };
+    if (t.files !== undefined) {
+      if (!Array.isArray(t.files) || t.files.length === 0 || t.files.some((f) => typeof f !== "string" || f === "")) {
+        throw new Error(`topic ${t.name}: files must be a non-empty list of paths`);
+      }
+      if (t.file.endsWith(".md")) throw new Error(`topic ${t.name}: a .md topic is one page, and takes no files`);
+    }
+    const all = [t.file, ...(t.files ?? [])];
+    if (new Set(all.map((f) => path.normalize(f))).size !== all.length) throw new Error(`topic ${t.name} names a file twice`);
+    for (const f of all) {
+      if (isCompiledOutput(at(f), languages)) {
+        throw new Error(`topic ${t.name}: ${f} is compiled from a file beside it. Serve that file instead`);
+      }
+    }
+    if (all.length === 1 && /\.(roc|md)$/.test(t.file)) return topic;
+    // Every file of a topic is served in its fence, so a file whose fence is
+    // unknown would be served as something it is not.
+    const parts = all.map((f) => {
+      const fence = fenceFor(f, languages);
+      if (!fence) {
+        throw new Error(
+          `topic ${t.name}: ${f} is in no language this corpus declares. Add its extension to the corpus's languages`
+        );
+      }
+      return { path: at(f), heading: path.normalize(f).split(path.sep).join("/"), fence };
+    });
+    return { ...topic, parts };
   });
 }
 
@@ -957,6 +1183,52 @@ export function inspectForced(argv: readonly string[], env: Record<string, strin
 
 const reason = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/**
+ * The programs a gate compiles from one `examples` or `checks` directory, and
+ * the files at its top level that it cannot compile.
+ *
+ * A program is a file with an `app` header, at any depth. A file without one
+ * is a module, and the compiler checks a module through the app that imports
+ * it: a generated module checked alone fails on names that only its app
+ * supplies. So a module lives in a subdirectory beside its app, as in
+ * `templates/<name>/{app.roc, Name.roc}`, and the gate compiles only the app.
+ * At the top level, where every file has always been a program, a file with no
+ * app header is a stray: nothing would check it, so the gate fails it.
+ */
+export function gatedPrograms(dir: string): { programs: string[]; strays: string[] } {
+  const programs: string[] = [];
+  const strays: string[] = [];
+  const walk = (at: string, top: boolean) => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(at, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      const file = path.join(at, e.name);
+      if (e.isDirectory()) {
+        if (!e.name.startsWith(".") && e.name !== "node_modules") walk(file, false);
+      } else if (e.name.endsWith(".roc")) {
+        if (isApp(fs.readFileSync(file, "utf-8"))) programs.push(file);
+        else if (top) strays.push(file);
+      }
+    }
+  };
+  walk(dir, true);
+  return { programs, strays };
+}
+
+/** True when the first line that is not blank or a comment opens an `app` header. */
+function isApp(source: string): boolean {
+  for (const line of source.split("\n")) {
+    const t = line.trim();
+    if (t === "" || t.startsWith("#")) continue;
+    return /^app\b/.test(t);
+  }
+  return false;
+}
+
 /** Every path a manifest asks the host to read, relative to its directory. */
 export function manifestPaths(m: PluginManifest): string[] {
   const corpora = m.corpora ?? [];
@@ -971,7 +1243,7 @@ export function manifestPaths(m: PluginManifest): string[] {
       c.scaffold,
       c.sample,
       ...(c.checks ?? []),
-      ...(c.topics ?? []).map((t) => t.file),
+      ...(c.topics ?? []).flatMap((t) => [t?.file, ...(Array.isArray(t?.files) ? t.files : [])]),
     ]),
   ].filter((p): p is string => typeof p === "string");
 }
@@ -1145,15 +1417,25 @@ export function staleness(catalog: Catalog, name: string): string | null {
  * identity and its hash the version. A local path pin is neither, and is not a
  * namespace anyone else can provide.
  *
+ * A file named `<prefix>-<hash>.tar.<ext>` adds `+<prefix>` to the identity, as
+ * in `Karakatiza666/roc-boink+html`. The compiler identifies a URL package by
+ * the URL without its version and hash (`urlGroupKey`), so `core-` and `html-`
+ * in one release are two packages, and one id for both would serve one
+ * package's signatures for the other. The `+` keeps the id two segments, a repo
+ * path and a qualifier, and no GitHub owner or repo name can hold a `+`. A
+ * `/` would make it read as a host and two directories.
+ *
  * Both kinds of header use this one function. An app header and a platform
  * header pin the same packages in the same form, and two different rules would
  * split one namespace in two.
  */
 export function pinFromUrl(url: string): { id: string; version: string } | null {
+  const prefix = bundlePrefix(url);
+  const qualified = (id: string) => (prefix === null ? id : `${id}${BUNDLE_SEP}${prefix}`);
   // A GitHub release is read with no hash check: the compiler checks the hash,
   // and `init`'s placeholder URL still has to name its repo and tag.
-  const gh = url.match(/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\//);
-  if (gh) return { id: gh[1], version: gh[2] };
+  const gh = url.match(GITHUB_RELEASE);
+  if (gh) return { id: qualified(gh[1]), version: gh[2] };
   // The hash must have the compiler's format, base58 with no 0, O, I or l,
   // because nothing else shows that a URL outside GitHub releases is a package.
   // A commit archive named by a hex SHA looks like a tarball, but `roc deps`
@@ -1161,7 +1443,21 @@ export function pinFromUrl(url: string): { id: string; version: string } | null 
   const hash = releaseHash(url);
   if (!hash || !/^[1-9A-HJ-NP-Za-km-z]{32,64}$/.test(hash) || /^[0-9a-f]+$/.test(hash)) return null;
   const id = url.replace(/^https:\/\//, "").replace(/\/[^/]+$/, "");
-  return { id, version: hash.slice(0, HASH_VERSION_LENGTH) };
+  return { id: qualified(id), version: hash.slice(0, HASH_VERSION_LENGTH) };
+}
+
+/**
+ * The `<prefix>` of a bundle named `<prefix>-<hash>.tar.<ext>`, or null for a
+ * bare `<hash>.tar.<ext>`. The grammar is `releaseHash`'s.
+ */
+export function bundlePrefix(url: string): string | null {
+  return url.match(/^https:\/\/.+\/([\w.-]+)-\w+\.tar\.(?:zst|br|gz)$/)?.[1] ?? null;
+}
+
+/** The name a release gives its corpus: the repo name, or the URL's last directory. */
+export function releaseName(url: string): string | undefined {
+  const gh = url.match(GITHUB_RELEASE);
+  return gh ? gh[1].split("/")[1] : url.replace(/\/[^/]+$/, "").split("/").at(-1);
 }
 
 /** Whether a pin's version is a release tag, which orders, or a content hash, which only compares. */
@@ -1293,12 +1589,17 @@ function buildIndex(items: ScopedItem[]): ScopeIndex {
 
 /** A file bundled with a scope: a worked program, or a page of upstream prose. */
 export interface ExampleFile {
-  /** The file's basename, which is also its resource id. */
+  /** The file's basename, or the directory's name for an example with more files. This is also its resource id. */
   name: string;
   /** The leading heading or `##` line. */
   title: string;
-  /** Absolute path. */
+  /** Absolute path. For an example directory, its `app.roc`. */
   path: string;
+  /**
+   * For an example directory: every file it serves, `app.roc` last, each in its
+   * fence under its path in the examples directory. Unset for one `.roc` file.
+   */
+  parts?: readonly SourcePart[];
 }
 
 /** What a registry reads beyond this repo's own corpora. */
@@ -1763,32 +2064,56 @@ export class ScopeRegistry {
 
   /** The scope's worked programs, in name order. */
   examples(scope: ScopeName): ExampleFile[] {
-    return this.programs(this.def(scope).examples);
+    const def = this.def(scope);
+    return this.programs(def.examples, def.languages);
   }
 
   /** A documented package's worked programs, in name order. */
   packageExamples(doc: PackageDoc): ExampleFile[] {
-    return this.programs(doc.examples);
+    return this.programs(doc.examples, doc.languages);
   }
 
-  private programs(dir: string | undefined): ExampleFile[] {
+  /**
+   * The examples in one directory: each `<name>.roc`, and each `<name>/` that
+   * holds an `app.roc`. A directory serves its `.roc` files and its files in a
+   * declared language, so a template comes with the app that imports it.
+   */
+  private programs(dir: string | undefined, languages: readonly SourceLanguage[] | undefined): ExampleFile[] {
     if (!dir) return [];
     const abs = path.resolve(this.root, dir);
     const hit = this.exampleCache.get(abs);
     if (hit) return hit;
-    const out = fs
-      .readdirSync(abs)
-      .filter((f) => f.endsWith(".roc"))
-      .sort()
-      .map((f) => {
-        const file = path.join(abs, f);
-        const first = fs.readFileSync(file, "utf-8").split("\n")[0];
-        return {
-          name: path.basename(f, ".roc"),
-          title: first.startsWith("##") ? first.replace(/^##\s*/, "").trim() : "",
-          path: file,
-        };
-      });
+    const titleOf = (file: string) => {
+      const first = fs.readFileSync(file, "utf-8").split("\n")[0];
+      return first.startsWith("##") ? first.replace(/^##\s*/, "").trim() : "";
+    };
+    const out: ExampleFile[] = [];
+    for (const e of fs.readdirSync(abs, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      const file = path.join(abs, e.name);
+      if (e.isFile() && e.name.endsWith(".roc")) {
+        out.push({ name: path.basename(e.name, ".roc"), title: titleOf(file), path: file });
+        continue;
+      }
+      const app = path.join(file, "app.roc");
+      if (!e.isDirectory() || e.name.startsWith(".") || !fs.existsSync(app)) continue;
+      const served = fs
+        .readdirSync(file, { withFileTypes: true })
+        .filter(
+          (f) =>
+            f.isFile() &&
+            f.name !== "app.roc" &&
+            fenceFor(f.name, languages) &&
+            !isCompiledOutput(path.join(file, f.name), languages)
+        )
+        .map((f) => f.name)
+        .sort();
+      const parts = [...served, "app.roc"].map((f) => ({
+        path: path.join(file, f),
+        heading: `${e.name}/${f}`,
+        fence: fenceFor(f, languages)!,
+      }));
+      out.push({ name: e.name, title: titleOf(app), path: app, parts });
+    }
     this.exampleCache.set(abs, out);
     return out;
   }

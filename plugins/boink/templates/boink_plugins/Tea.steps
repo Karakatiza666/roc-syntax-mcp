@@ -1,0 +1,6 @@
+<script lang="roc" component>
+Binds : { cups : U64 }
+</script>
+# Tea for {cups}
+Boil {(cups * 250).to_str()} ml of water
+Steep for 3 minutes

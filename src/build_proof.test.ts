@@ -9,10 +9,10 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { attest, contentDigest, forkNote, isFork, proofCheck } from "./build_proof.ts";
-import { staticChecks } from "./plugin_cli.ts";
+import { attest, contentDigest, forkNote, isFork, proofCheck, proofReasons } from "./build_proof.ts";
+import { compiledCheck, staticChecks } from "./plugin_cli.ts";
 // @ts-expect-error a script, with no types
-import { isFork as gateIsFork } from "../scripts/nightlies.mjs";
+import { isFork as gateIsFork, proofReasons as gateProofReasons } from "../scripts/nightlies.mjs";
 
 const FORK = `reify-${"0123456789abcdef".repeat(3).slice(0, 40)}`;
 /** A release that no index holds. The static checks then run without the corpus. */
@@ -92,4 +92,83 @@ test("BUILD-PROOF matches until one byte of a packed file changes", () => {
   const proof = path.join(dir, "BUILD-PROOF");
   fs.writeFileSync(proof, fs.readFileSync(proof, "utf-8").replace(FORK, "nightly-2026-11-03-34bd006"));
   assert.equal(proofCheck(dir).status, "fail");
+});
+
+// -----------------------------------------------------------------------------
+// A language that compiles to Roc modules
+// -----------------------------------------------------------------------------
+
+const TPL = { extension: ".tpl", fence: "tpl", description: "A template", compiles: true };
+
+/** A plugin on a nightly whose `.tpl` files compile to the `.roc` beside them. */
+function templated(name: string, compiler = "nightly-2026-11-03-34bd006"): string {
+  const dir = path.join(tmp, name);
+  const files: Record<string, string> = {
+    "plugin.json": JSON.stringify({ schema: 1, compiler, corpora: [{ release: RELEASE, description: "A platform.", languages: [TPL] }] }),
+    "package.json": JSON.stringify({ name: "@t/tpl", version: "1.0.0", files: ["BUILD-PROOF", "plugin.json", "checks"] }),
+    "checks/greet/Greet.tpl": "<p>{name}</p>\n",
+    "checks/greet/app.roc": "app [main!] {}\n",
+    "checks/greet/.gitignore": "Greet.roc\nGreet.roc.map\n",
+  };
+  for (const [rel, content] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), content);
+  }
+  return dir;
+}
+
+test("this module and the gates agree on why CI cannot validate a plugin", () => {
+  const cases = [
+    { compiler: "nightly-2026-11-03-34bd006", corpora: [{}] },
+    { compiler: FORK, corpora: [{}] },
+    { compiler: "nightly-2026-11-03-34bd006", corpora: [{ languages: [TPL] }] },
+    { compiler: FORK, corpora: [{ languages: [{ ...TPL, compiles: false }] }, { languages: [TPL] }] },
+  ];
+  const got = cases.map((m) => {
+    const dir = fs.mkdtempSync(path.join(tmp, "reasons-"));
+    fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
+    assert.deepEqual(proofReasons(m), gateProofReasons(dir));
+    return proofReasons(m).length;
+  });
+  assert.deepEqual(got, [0, 1, 1, 2]);
+  assert.match(proofReasons(cases[2]).join(), /\.tpl files compile to Roc modules that are not in git/);
+});
+
+test("the digest leaves out the build output, so a checkout without it has the same digest", () => {
+  const dir = templated("output");
+  const clean = contentDigest(dir);
+  fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
+  fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc.map"), "{}");
+  assert.equal(contentDigest(dir), clean);
+
+  assert.equal(attest(dir, [{ name: "roc check", status: "ok" }]).status, "ok");
+  const proof = fs.readFileSync(path.join(dir, "BUILD-PROOF"), "utf-8");
+  assert.match(proof, /^output   sha256:[0-9a-f]{64} \(2 files\)$/m);
+  // CI: the same sources, no output.
+  fs.rmSync(path.join(dir, "checks/greet/Greet.roc"));
+  fs.rmSync(path.join(dir, "checks/greet/Greet.roc.map"));
+  assert.equal(proofCheck(dir).status, "ok", proofCheck(dir).detail);
+  // A source is content.
+  fs.writeFileSync(path.join(dir, "checks/greet/Greet.tpl"), "<p>{name}!</p>\n");
+  assert.equal(proofCheck(dir).status, "fail");
+});
+
+test("validate names the proof, and the compiled row wants each module before the gates", () => {
+  const dir = templated("compiled");
+  const row = staticChecks(dir).find((c) => c.name === "ci");
+  assert.equal(row?.status, "ok");
+  assert.match(row!.detail!, /CI checks the BUILD-PROOF .* because its \.tpl files compile/);
+  assert.equal(staticChecks(plugin("fork-row")).find((c) => c.name === "ci")?.status, "ok");
+
+  assert.equal(compiledCheck(dir)?.status, "fail");
+  assert.match(compiledCheck(dir)!.detail!, /no module beside checks\/greet\/Greet\.tpl/);
+  fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
+  assert.deepEqual(compiledCheck(dir), { name: "compiled", status: "ok", detail: "1 .tpl files, each with its module" });
+  assert.equal(compiledCheck(plugin("no-language")), null);
+
+  // Two corpora that declare one language name it once.
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
+  m.corpora.push({ ...m.corpora[0] });
+  fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
+  assert.equal(compiledCheck(dir)?.detail, "1 .tpl files, each with its module");
 });

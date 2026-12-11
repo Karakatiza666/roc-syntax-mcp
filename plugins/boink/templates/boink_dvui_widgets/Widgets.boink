@@ -1,0 +1,93 @@
+<script lang="roc">
+import core.Ctx
+import core.View
+import dvui.Dvui
+
+Task : { id : U64, title : Str, done : Bool }
+
+# A slider's `bind:value` is F64: boink decodes the event with `F64.from_str`, so a field of
+# another number type fails at the bind ("The type of the field volume is incompatible").
+Model : { tasks : List(Task), draft : Str, next : U64, volume : F64, fruit : Str, size : Str, tab : Str, wifi : Bool, files : List(Str) }
+
+# The file chooser is a plain Roc view: `Dvui.file_button` sets the static `picks` that makes the
+# button open the chooser, and a template cannot write `picks` (UNKNOWN ATTRIBUTE: "`picks` is
+# not an attribute of `<button>` in the dvui target"). A template's `onpicked={|e| ... Ctx.picked(e)}`
+# gets the files of an event, but no chooser opens. Mount it with `{@render chooser}`.
+# A plain view's handler writes the whole model, so every hole runs after a pick.
+chooser : View(Model)
+chooser = Dvui.file_button("Choose files…", [Dvui.id("pick"), Dvui.on_picked(|got, m| { ..m, files: m.files.concat(got.files.map(|f| f.name)) })])
+
+left : List(Task) -> U64
+left = |tasks| tasks.count_if(|t| !t.done)
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  tasks: [],
+  draft: "",
+  next: 1,
+  volume: 0.5,
+  fruit: "apple",
+  size: "m",
+  tab: "list",
+  wifi: Bool.True,
+  files: [],
+}
+</script>
+
+<!-- A closed vocabulary: only DVUI's elements, attributes and events, each checked by boink.
+     `<div>`, `<p>` and `<input>` are UNKNOWN ELEMENT ("the dvui target has no element `p`");
+     `color=` is UNKNOWN ATTRIBUTE (text color is `fg`); `onkeydown` is UNKNOWN EVENT. The
+     events are onclick, oninput, onchange, onsubmit, onfocus, onhover, onclose, ondismiss,
+     onopen, onpointer, onfiles, onpicked, onsuggest and onreorder. -->
+<window title="Widgets ({left(tasks)} left)" size="480 640">
+  <column pad="16" gap="8">
+    <row gap="8" align="center">
+      <!-- `onsubmit` fires on Enter in the field. -->
+      <text_input id="new" width="fill" placeholder="New task" bind:value={draft} onsubmit={|_| if !draft.is_empty() { tasks = tasks.append({ id: next, title: draft, done: Bool.False }); next = next + 1; draft = "" }} />
+      <!-- `onclick|prevent` and `|stop` are MODIFIER: "the dvui target cannot honor `|prevent`:
+           its host sends an event to one handler and has no default action to prevent". -->
+      <button id="clear" onclick={|_| tasks = tasks.keep_if(|t| !t.done)}>Clear done</button>
+    </row>
+    <tabs bind:selected={tab}>
+      <tab key="list">List</tab>
+      <tab key="settings">Settings</tab>
+    </tabs>
+    {#if tab == "list"}
+      <scroll axis="y" height="fill">
+        <column gap="4">
+          {#each tasks as task (task.id)}
+            <row gap="8" align="center">
+              <checkbox bind:checked={task.done} />
+              <!-- Animations come from `dvui.Tween`: `in:fade` works. `in:scale` and `in:blur`
+                   are roc errors ("dvui.Tween.scale does not exist"), and `transition:swap` is
+                   REFUSED KIND (a macOS transition). -->
+              <label width="fill" in:fade>{task.title}</label>
+              <button onclick={|_| drop(task)}>x</button>
+            </row>
+          {/each}
+        </column>
+      </scroll>
+    {:else}
+      <column gap="8">
+        <toggle bind:checked={wifi}>Wi-Fi</toggle>
+        <slider min="0" max="1" bind:value={volume} />
+        <label>Volume {volume.to_str()}</label>
+        <select bind:selected={fruit}>
+          <option key="apple">Apple</option>
+          <option key="kiwi">Kiwi</option>
+        </select>
+        <!-- One choice of several is `radio_group` or `select` with `bind:selected`.
+             `bind:group` is BIND: "the dvui target has no radio or checkbox inputs with a
+             `value`". -->
+        <radio_group bind:selected={size}>
+          <option key="s">Small</option>
+          <option key="m">Medium</option>
+        </radio_group>
+        {@render chooser}
+        <label>{Str.join_with(files, ", ")}</label>
+      </column>
+    {/if}
+  </column>
+</window>
