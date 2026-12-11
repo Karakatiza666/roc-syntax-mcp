@@ -245,7 +245,8 @@ test("roc_check passes a plugin's rocFlags to roc check", { skip: !unix }, async
     s.notify("notifications/initialized");
     await s.send("tools/call", { name: "roc_check", arguments: { path: app } });
     await s.send("tools/call", { name: "roc_check", arguments: { path: other } });
-    const calls = fs.readFileSync(log, "utf-8").trim().split("\n");
+    // With a cold package cache the server first fetches the release (`roc deps`); only the checks matter here.
+    const calls = fs.readFileSync(log, "utf-8").trim().split("\n").filter((c) => c.startsWith("check "));
     assert.deepEqual(calls, [`check --specialize=yes --no-color ${app}`, `check --no-color ${other}`]);
   } finally {
     s.kill();
