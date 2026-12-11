@@ -145,8 +145,9 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751
 #   only web apps from the release (BD1 Blitz, DV1 DVUI and macOS); emitted modules say
 #   boink 0.0.1 (GV1); PLUGIN LIMIT names no plugin (PLN1); a ctx handler in a {:case} of
 #   {#match} that reads the case binding fails (MH1); swap on a stack with no branch and flip
-#   on a list row do nothing on macOS (MC1). The ui table makes `boink build` at
-#   --opt=speed exceed 600 s on 67e986d (templates/boink_widgets; --opt=dev builds in 1 s).
+#   on a list row do nothing on macOS (MC1). An unannotated top-level view holding a ui
+#   table makes `boink build` at --opt=speed run past 600 s on 67e986d (WT1, lambda-set
+#   specialization); templates/boink_widgets annotates it (`View(Model)`) and builds in 18 s.
 #
 # License: upstream's LICENSE is the UPL 1.0, and this plugin's LICENSE is the same, with a
 # preface that says which files are upstream's.

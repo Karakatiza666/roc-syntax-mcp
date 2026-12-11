@@ -87,10 +87,13 @@ volume_slider = Ui.slider("volume", "Volume", volume_lens, { min: 0, max: 100, s
 file_tree = Ui.tree("tree|tree", "files", "Files", tree_lens, |_| files)
 
 # `labels` here is the path of the table state alone; the row key gives a Str.
-# TRAP, measured on the pinned nightly: `boink build app.roc` (roc's default `--opt=speed`) of
-# this app did not finish in 600 s, also with the Age order alone; without the table it takes
-# 12 s. `boink build --opt=dev app.roc` builds it in about 1 s, and `roc check` and
-# `boink check` are not affected.
+# TRAP, 0.0.2 only: annotate a view that holds a table (or any windowed list, Html.window_rows).
+# Without `people_table : View(Model)`, `boink build app.roc` (roc's default `--opt=speed`)
+# does not finish in 600 s on the pinned nightly: lambda-set specialization never ends on the
+# unannotated value that boink passes to Template.lower_settle. An annotation inside a
+# function or a wrapper does not help; this top-level one does. `roc check` and `boink check`
+# pass either way, so only a build shows it.
+people_table : View(Model)
 people_table = Ui.table("table", "people", table_lens, people_lens, |p| p.id.to_str(), columns)
 
 # The opener of a dialog is `Ui.open_dialog` in a Roc view: it opens the dialog, moves the
