@@ -21,8 +21,7 @@ finds one function. `list_roc_index kind="examples"` lists complete apps, TodoMV
 | macos (AppKit) | `roc-boink-macos-<hash>` | scope `boink-macos`; requires `ops` |
 | spec (headless test runner) | checkout only | runs `.scm` specs |
 
-Each platform is one URL for every build: `boink check` and `boink dev` derive their builds
-from it.
+Each platform is one URL for every build. `boink dev` hot-reloads on all of them.
 
 A template is portable between platforms. Only the header and the `pf.*` modules differ. To
 build a target of your own, see `topic="boink_frontend"` (a vocabulary and its template
@@ -36,9 +35,9 @@ shape:
 
 ```roc
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
 }
 
 import core.App
@@ -101,8 +100,9 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
     KEY EVENT. A misspelt `e.key` value (`"enter"`) is KEY VALUE, and an `e.code` one KEY CODE.
   - `onClick` is EVENT CASE.
   - `on:click` is UNKNOWN DIRECTIVE.
-  - A handler with no parameter is HANDLER PARAMETER.
-  - The names `model` and `ctx`, and every name that starts with `boink_`, belong to the
+  - A handler with no parameter, or an unbound `ctx`, is HANDLER PARAMETER. The `Ctx` is
+    the second parameter: `{|_, ctx| ctx.run!(t!)}`.
+  - The name `model`, and every name that starts with `boink_`, belong to the
     generated code. A field or a component prop with such a name is NAME CLASH.
   - A name that nothing binds, as in `{xyz.draft}`, is NOT IN SCOPE. Names of `<script module>`
     are in scope.
@@ -177,8 +177,8 @@ an effect or `ctx` there is COMPONENT. A use passes each bind as
 those fields with the type `Stepper.Binds`. `state=` is COMPONENT PROP.
 
 The content of a use fills the slot `children`, and `{#snippet title()}...{/snippet}` inside
-the use fills `title`. The component shows them with `{@render children()}`, or with
-`{#render title()}fallback{/render}`, which shows the fallback when the slot is empty.
+the use fills `title`. `{@render children()}` is required (a use with no content is SLOT);
+`{#render title()}{:else}fallback{/render}` is optional.
 
 ## Handlers and tasks
 
@@ -188,9 +188,9 @@ See `topic="boink_handlers"`, `boink_tasks`, `boink_await`, `boink_modal`, `boin
   item (`todo.done = !todo.done`), and calls to `<script>` functions. `drop(todo)` removes
   the item. Edit statements such as `xs = xs.append(...)` turn the handler into a `Ctx`
   handler.
-- **Starting tasks.** `ctx.run!(t!)` starts a task. `ctx.latest!("key", t!)` cancels the
-  earlier run under `key`. `ctx.at(field).latest!(...)` hands the task a writer for that
-  field only, as `Io({})`.
+- **Starting tasks.** `ctx.run!(t!)` starts a task.
+  `ctx.latest!("key", t!)` cancels the earlier run under `key`. `ctx.at(field).latest!(...)`
+  hands the task a writer for that field only, as `Io({})`.
   - `ctx.at` cannot be combined with `ctx.run!`, `ctx.after!` or `bind:` in the same handler
     or on the same element. Each combination is PLACE.
 - **Task code.** Tasks are `Io` functions in `<script>`.
@@ -202,14 +202,13 @@ See `topic="boink_handlers"`, `boink_tasks`, `boink_await`, `boink_modal`, `boin
 - **The error union is closed.** List every tag: `[Canceled, HttpErr(...), Status(U16),
   BadUtf8]`. A task that cannot fail still names `Canceled`.
 - **Ownership.** The task is cancelled when its `{#if}` branch hides or its item is removed.
-- **Effects.** `<boink:effect key={user} on={|_| ctx.run!(...)} />` restarts its task when
-  `key` changes.
+- **Effects.** `<boink:effect key={user} on={|_, ctx| ctx.run!(...)} />` restarts its task
+  when `key` changes.
 - **`{#await}`.** `{#await |io| t!(q, io)}…{:then v}…{:catch e}…{/await}` gets `Io({})`, so it
   cannot write the model. An explicit `key=` replaces the default key, which is the fields
   the task reads. Each part has one root. It works in a component and inside an `{#each}`
   item, and a task that reads `i` restarts when its row shifts.
-- **Concurrency.** `pf.Task` has `spawn!` and then `fut.await!()`. There is no
-  `Task.await!`.
+- **Concurrency.** `pf.Task.spawn!`, then `fut.await!()`; no `Task.await!`.
 
 ## Desktop
 

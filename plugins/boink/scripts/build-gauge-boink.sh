@@ -4,12 +4,12 @@
 # (schemas are compiled into boink, so a new frontend needs its own build; that topic's
 # app.roc shows the three lines this script adds). scripts/gen-templates.sh uses it.
 #   plugins/boink/scripts/build-gauge-boink.sh [TAG]   (from the roc-syntax-mcp root;
-#                                                       TAG default 0.0.2)
+#                                                       TAG default 0.0.3)
 #   BOINK_SRC  the Boink checkout (default ../roc-shpadoinkle), read with git archive and
 #              for its tools/zig; nothing there changes
 set -euo pipefail
 root=$(pwd)
-tag=${1:-0.0.2}
+tag=${1:-0.0.3}
 R=$(cd "${BOINK_SRC:-$root/../roc-shpadoinkle}" && pwd)
 G=$root/.tmp/boink-gauge
 P=$root/plugins/boink/templates/boink_frontend/gauge/boink.zon

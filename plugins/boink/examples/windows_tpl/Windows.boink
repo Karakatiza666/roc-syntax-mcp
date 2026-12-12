@@ -53,7 +53,7 @@ init! = |args, _ctx| {
           <button id="toggle_bare" onclick={|_| bare = !bare}>Bare window</button>
           <!-- ctx.focus! moves the keyboard focus to the first match, in whichever window -->
           <!-- holds it, and raises that window. Nothing matches while prefs is closed. -->
-          <button id="edit_name" onclick={|_| ctx.focus!("#prefs_name")}>Edit name</button>
+          <button id="edit_name" onclick={|_, ctx| ctx.focus!("#prefs_name")}>Edit name</button>
           <!-- Window.focus! raises the window holding the first match and returns false -->
           <!-- when nothing matches; the keyboard focus stays where it was. -->
           <button id="raise" onclick={|_| raised = if Window.focus!("#prefs") "yes" else "no"}>Raise</button>

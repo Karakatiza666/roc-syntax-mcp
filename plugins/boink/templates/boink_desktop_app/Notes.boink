@@ -7,8 +7,9 @@
 #     boink build --roc=roc app.roc   # writes ./app, a native executable (Linux x86_64 or
 #                                     # arm64, Windows x86_64)
 #     boink run --roc=roc app.roc draft.txt --about   # build, then run with these arguments
-# `roc build app.roc` works too once Notes.roc is written (`boink gen .`), but then a roc
-# error in a hole points into the generated Notes.roc, not at this file.
+# Plain `roc build app.roc` does not see Notes.roc: boink writes nothing beside the sources
+# (only `.boink/`, one line in .gitignore). `roc build .boink/app/app.roc` after `boink
+# check` works, but then a roc error in a hole points into the generated Notes.roc.
 #     ./app draft.txt --about       # opens the windows; the arguments go to init!
 #     ./app --boink-size 900x700    # the main window's size when the markup sets none
 #     ./app --boink-ui steps.txt    # headless: drives the view from a script, no display
@@ -23,11 +24,10 @@
 # running app swaps the markup and keeps its model ("markup 1 with no build (level 2) in
 # 1 ms"). An edit of a hole, a handler or any .roc file is "level 1": a build and a restart
 # ("Counter.boink: a new hole or handler: level 1"), with the model kept when its type did
-# not change (boink adds `keep` to its copy of `main`). TRAP, 0.0.2: from the release,
-# `boink dev` runs only web apps (it serves on :8788, `--port=N`). On Blitz it needs a Boink
-# checkout ("boink dev: cannot find platforms/blitz/main.roc"); DVUI and macOS apps have no
-# dev host ("cannot find platforms/web/www/dev.mjs"). Use `boink run` there.
-# `--max-seconds=N` and `--max-builds=N` stop it, for scripts.
+# not change (boink adds `keep` and `dev` to its copy of `main`). It runs on every
+# platform: a web app is served on :8788 (`--port=N`), and a Blitz, DVUI or macOS app runs
+# as a desktop app that restarts. `--max-seconds=N` and `--max-builds=N` stop it, for
+# scripts.
 #
 # `boink build` and `roc build` make the same executable. Its `main` names `ops`, so the
 # platform runs the template's read and write sets: a Save click calls 1 hole, where an app

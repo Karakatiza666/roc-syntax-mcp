@@ -4,13 +4,13 @@
 # Window.focus!. A small notes editor.
 #
 # File, Process, Clipboard, Timer and Desktop take a task's `Io`, so they run inside a task.
-# A handler starts one with `ctx` (the handler's `Ctx`, bound in every handler):
+# A handler starts one with its `Ctx`, the second parameter (`onclick={|_, ctx| ...}`):
 #   ctx.at(a, b).run!(|io, w| t)   the task gets `io : Io({})` (effects, no model) and the
 #                                  writers of the places it names. Each write wakes only the
 #                                  holes that read that place. The template way.
 #   ctx.run!(t)                    `t : Io(Model) => ...`: io.read! and io.write! of the whole
 #                                  model; its writes wake every hole.
-# A handler cannot call them itself: `onclick={|_| File.write_text!(ctx, path, text)?}` fails
+# A handler cannot call them itself: `onclick={|_, ctx| File.write_text!(ctx, path, text)?}` fails
 # with "This argument has the type: Ctx(Model) But the function needs ... Io(s)".
 #
 # Headless (`./app --boink-ui steps.txt`): the clipboard is the app's own (`clipboard "t"`
@@ -152,29 +152,29 @@ init! = |args, _ctx| { path: Args.first_or(args, ""), text: "", status: "", seco
 
 <main>
   <!-- Task nodes: `name=` runs while it is mounted; `key={e}` restarts when e changes. -->
-  <boink:effect name="clock" on={|_| ctx.at(seconds).run!(clock!)} />
-  <boink:effect key={path} on={|_| ctx.at(text).run!(|io, w| follow!(path, io, w))} />
+  <boink:effect name="clock" on={|_, ctx| ctx.at(seconds).run!(clock!)} />
+  <boink:effect key={path} on={|_, ctx| ctx.at(text).run!(|io, w| follow!(path, io, w))} />
   <boink:every ms="500" on={|_| ticks = ticks + 1} />
   <p id="path">{if path == "" "(no file)" else path}</p>
   <!-- An input, not a textarea: a `<textarea value={text}>` that the follow task filled at -->
   <!-- startup stayed empty in some headless runs, while the model held the text. -->
   <input id="text" value={text} oninput={|e| text = e} />
-  <button id="open" onclick={|_| ctx.at(opened: (path, status)).run!(open!)}>Open</button>
-  <button id="save" onclick={|_| ctx.at(status).run!(|io, w| save!(path, text, io, w))}>Save</button>
-  <button id="count" onclick={|_| ctx.at(words).run!(|io, w| count!(text, io, w))}>Count</button>
+  <button id="open" onclick={|_, ctx| ctx.at(opened: (path, status)).run!(open!)}>Open</button>
+  <button id="save" onclick={|_, ctx| ctx.at(status).run!(|io, w| save!(path, text, io, w))}>Save</button>
+  <button id="count" onclick={|_, ctx| ctx.at(words).run!(|io, w| count!(text, io, w))}>Count</button>
   <!-- A model write inside the task's lambda, `status = "copied"`, is the error WRITE: -->
   <!-- write through the writer. -->
-  <button id="copy" onclick={|_| ctx.at(status).run!(|io, w| { Clipboard.set_text!(io, text); w.write!(|_| "copied"); Ok({}) })}>Copy</button>
-  <button id="paste" onclick={|_| ctx.at(text, status).run!(paste!)}>Paste</button>
+  <button id="copy" onclick={|_, ctx| ctx.at(status).run!(|io, w| { Clipboard.set_text!(io, text); w.write!(|_| "copied"); Ok({}) })}>Copy</button>
+  <button id="paste" onclick={|_, ctx| ctx.at(text, status).run!(paste!)}>Paste</button>
   <!-- One `ctx.at` per handler: another `ctx` task or reply beside it (`ctx.run!`, -->
   <!-- `ctx.after!`) is the error PLACE; `ctx.focus!` and the other methods with no reply are allowed. -->
-  <button id="help" onclick={|_| ctx.run!(help!)}>Help</button>
+  <button id="help" onclick={|_, ctx| ctx.run!(help!)}>Help</button>
   <!-- Window.focus! is a plain effectful call (no Io): any `name!` call makes the handler a -->
   <!-- Ctx handler. It raises the window that holds the first match (false when nothing -->
   <!-- matches) but leaves the keyboard focus where it was. `ctx.focus!` moves the focus to -->
   <!-- the element, raising its window too. -->
   <button id="raise" onclick={|_| if !Window.focus!("#text") { status = "no editor" }}>Raise</button>
-  <button id="edit" onclick={|_| ctx.focus!("#text")}>Edit</button>
+  <button id="edit" onclick={|_, ctx| ctx.focus!("#text")}>Edit</button>
   <p id="status">{status}</p>
   <p id="words">{words}</p>
   <p id="seconds">{seconds} s</p>

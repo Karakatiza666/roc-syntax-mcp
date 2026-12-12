@@ -11,7 +11,7 @@ A Boink app is three layers plus the app's own code. The app code (its `Model`, 
 
 Because `core` and `html` need no platform, one app module can be built into a browser client and imported by a server at the same time. Recipes 2 and 3 use that.
 
-All commands run from the repo root after `scripts/fetch-tools.sh` (README, [Setup](../README.md#setup)).
+All commands run from the repo root after `scripts/fetch-tools.sh` ([Setup](DEVELOPING.md#setup)).
 
 ## Choose
 
@@ -45,7 +45,7 @@ zig-out/bin/boink dev examples/todomvc_tpl/app.roc # build, serve on :8788, rebu
 
 A template item that reads its own list (`{todos.keep_if(|t| !t.done).len()}` in `{#each todos as todo}`) runs in every item when that list's read path changes: a `done` write in a list of 100 items calls 200 holes (each item's `done` hole and its count hole), not 1. A write of another path (a title) still calls 1. To pay once, show the count outside the `{#each}` (docs/TEMPLATES_DESIGN.md 5.5, EL1).
 
-A list inside an item is written in place by a template `{#each}` item handler, also one with a `ctx`. In L3, a write to it from an item handler with a `Ctx` (`Html.on_click_with` in an `Html.each`) copies that list once per write: do the effects in the `Ctx` handler and the inner-list write in a plain handler, a reply (`ctx.after!(0, ...)`) or a template (`packages/core/Lens.roc`, tests/e2e/copies_test.roc).
+A list inside an item is written in place by a template `{#each}` item handler, also one with a `Ctx` parameter (`{|_, ctx| ...}`). In L3, a write to it from an item handler with a `Ctx` (`Html.on_click_with` in an `Html.each`) copies that list once per write: do the effects in the `Ctx` handler and the inner-list write in a plain handler, a reply (`ctx.after!(0, ...)`) or a template (`packages/core/Lens.roc`, tests/e2e/copies_test.roc).
 
 `boink dev` keeps the model across a reload (with the app's `keep` when `main` gives one, else a generated one), and applies a change of markup only with no build ([TEMPLATES_DESIGN.md](TEMPLATES_DESIGN.md) 12.1).
 
@@ -162,7 +162,7 @@ In Roc, `Html.on_key(|e, m| ...)` and `Html.on_key_with(|e, m, ctx| ...)` take t
 
 ```sh
 mkdir -p build/site
-scripts/roc-build-app.sh tools/roc/roc size examples/counter.roc build/site/app.wasm release
+scripts/roc-build-app.sh tools/roc/roc size examples/counter/app.roc build/site/app.wasm release
 node scripts/strip-js-comments.mjs platforms/web/www/runtime.js build/site/runtime.js   # runtime.js without comments
 cp examples/spa/www/index.html examples/spa/www/boot.js build/site/
 python3 -m http.server -d build/site 8080          # or any static file server
@@ -170,7 +170,7 @@ python3 -m http.server -d build/site 8080          # or any static file server
 
 | Item | Rule |
 |---|---|
-| `runtime.js` | The release one has no comments, as `roc-boink-runtime.js` of a release (README, "Release"); a check build may serve the commented source |
+| `runtime.js` | The release one has no comments, as `roc-boink-runtime.js` of a release ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)); a check build may serve the commented source |
 | Flavor | The word `release`: no render law and no debug exports. The platform reads the app's `main`: a template app (`main = App.{ init!, view, ops }`) runs the op list of its templates and has no static render, a hand-written app the lowered view |
 | Page | `mount({ wasm, root, flags, check: false })`. `check: true` only with a build without `release` (the check build). `restarts` (default 3) and `onFatal` (default `console.error`): see [Traps and restarts](#traps-and-restarts) |
 | `examples/spa/www` | `index.html` has an empty `<div id="app">` and no inline script; `boot.js` mounts with absolute URLs (`/runtime.js`, `/app.wasm`) and passes `location.pathname` as the flags. Write your own `boot.js` to pass other flags |
@@ -217,7 +217,6 @@ examples/ssr/
   lib/Page.boink     Model, init : Flags -> Model (pure), the view, the handlers
   lib/Flags.roc      the flags: the request's raw path and query, plus server data; encode, decode
   lib/Percent.roc    percent-decoding of the path and query (the same on both sides)
-  lib/.gitignore     written by boink gen (Page.roc, Page.roc.map)
   client/app.roc     web app: init! = |s, _ctx| Page.init(Flags.decode(s)); view, ops
   client/boot.js     mount({ ..., hydrate: true }), release flavor
   client/boot-check.js  the same with check: true and a test hook (window.serverNodes)
@@ -230,7 +229,7 @@ examples/ssr/
 ### Build and run
 
 ```sh
-scripts/ssr.sh check                               # boink gen, roc check and roc test of lib, client, server
+scripts/ssr.sh check                               # boink check and boink test of lib, client, server
 scripts/ssr.sh build release                       # build/ssr/release/www/ and build/ssr/server
 scripts/ssr.sh build check                         # build/ssr/check/www/ (check host, render law, test hook)
 scripts/ssr.sh serve release 8080                  # http://127.0.0.1:8080/items/3?name=Ada
@@ -241,16 +240,15 @@ curl -s 'http://127.0.0.1:8080/items/3?name=Ada'   # the server's page, as the b
 
 ```sh
 tools/zig/zig build host boink
-zig-out/bin/boink gen --target=html examples/ssr/lib                 # lib/Page.roc
 mkdir -p build/ssr/release/www
 scripts/roc-build-app.sh tools/roc/roc size examples/ssr/client/app.roc build/ssr/release/www/app.wasm release
 cp platforms/web/www/runtime.js build/ssr/release/www/
 cp examples/ssr/client/boot.js build/ssr/release/www/
-tools/roc/roc build --opt=speed --output=build/ssr/server examples/ssr/server/main.roc
+zig-out/bin/boink build --roc=tools/roc/roc --opt=speed --output=build/ssr/server examples/ssr/server/main.roc
 BOINK_WWW=build/ssr/release/www PORT=8080 build/ssr/server
 ```
 
-One server binary serves either flavor: `BOINK_WWW` names the `www/` it serves at `/static/*`. `boink build` compiles only the `.boink` files of an app's own directory, so a library's templates are compiled by `boink gen --target=html <lib dir>` before both builds; it keeps its output out of git with a marked block in `<lib dir>/.gitignore`.
+One server binary serves either flavor: `BOINK_WWW` names the `www/` it serves at `/static/*`. `site: "../lib/main.roc"` in the header of client and server names a local package with templates: `boink build` copies the package into the app's own copy (`client/.boink/app/pkg/site/`, its templates compiled with the app's target) and the copy's header names it; nothing is written in `lib/`. `.boink/` in `.gitignore` keeps every copy out of git.
 
 ### Per request
 
@@ -468,7 +466,7 @@ It says what could not be made (the GPU adapter, its device, the window's surfac
 
 Environment variables can hide a working driver: `VK_DRIVER_FILES` and `VK_ICD_FILENAMES` (Linux) name the drivers Vulkan may load, `WGPU_BACKEND` the graphics API and `WGPU_ADAPTER_NAME` the adapter. Unset them and start the app again. The tests and the headless modes of an app (`--boink-ui`, `--boink-run`) need no GPU.
 
-An app in a directory with `.boink` templates is built by `boink` (an app with templates names `ops` in `main = App.{ init!, view, ops }`). `boink dev` runs on Blitz too (`--host=blitz`, or an app that names a `roc-boink-blitz` URL). The release artifact is the URL bundle `roc-boink-blitz` plus the `boink` archive of the system, for app authors who have only `roc` and `boink`; the examples are in `examples/blitz` of the repository. Design: [docs/gpu/blitz-design.md](gpu/blitz-design.md).
+An app in a directory with `.boink` templates is built by `boink` (an app with templates names `ops` in `main = App.{ init!, view, ops }`). `boink dev` runs on Blitz too (`--host=blitz`, or an app that names a `roc-boink-blitz` URL): the dev build links the dev mode of the host in the URL bundle, so `boink dev app.roc` needs no checkout (in the repository, an app on `platforms/blitz/main.roc` gets the host built by `scripts/blitz.sh` first; `--no-host-build` skips that). Dev mode is on the web, Blitz, macOS and DVUI platforms. On macOS (`--host=macos`, or an app on the macOS platform) `boink dev app.roc` builds the app, starts it, swaps a markup edit in with no build, and restarts it after a code edit with the model (`keep`) and the window's place kept; the host library of the URL bundle has dev mode, so no checkout and no host build are needed. On DVUI (`--host=dvui`, or an app on the DVUI platform) `boink dev app.roc` does the same with the model kept; the dev build draws from the template's op list, so a markup edit swaps in with no build. `boink dev app.roc -- --script FILE` runs the app headless on a script whose `dev MS` step waits for the changes. The release artifact is the URL bundle `roc-boink-blitz` plus the `boink` archive of the system, for app authors who have only `roc` and `boink`; the examples are in `examples/blitz` of the repository. Design: [docs/gpu/blitz-design.md](gpu/blitz-design.md).
 
 An `<input type="range">` is a track and a thumb in the accent color (`accent-color`, else the text color), 129 x 16 px unless the app sizes it. Its value is the middle of `min` (default 0) and `max` (default 100) when it has none, and is clamped to them and moved to a step of `step` (default 1; `any` for no step). ArrowRight and ArrowUp add the step (a hundredth of the range with `step="any"`), ArrowLeft and ArrowDown take it away (Left and Right swap with `direction: rtl`), Page Up and Page Down move a tenth of the range, and Home and End go to the ends. A press on the track moves the thumb there, a press on the thumb takes it where it is, and the thumb then follows the pointer until the release, also outside the range. Each change sends `input` with the new value, so `bind:value` and `Html.on_input` follow; a key and the end of a drag send `change` when the value changed. A disabled range takes no key, no press and no focus. Assistive technologies see a slider with its value, minimum, maximum and step, and can set the value. What a browser does that Blitz does not: a vertical range (`writing-mode`), the tick marks of a `list`, and pointer capture (the `pointerup` and `click` at the end of a drag outside the range go to the element under the pointer).
 
@@ -733,7 +731,7 @@ A project can use [roc-blueprint](https://github.com/lukewilliamboswell/roc-blue
 
 ## Markdown pages
 
-The markdown plugin (`plugins/markdown`) makes each `.md` file of an app a component. The complete example is `examples/docs_md`: three pages and a template that shows them. Rules: README, "The markdown plugin".
+The markdown plugin (`plugins/markdown`) makes each `.md` file of an app a component. The complete example is `examples/docs_md`: three pages and a template that shows them. Rules: [GUIDE.md](GUIDE.md#the-markdown-plugin).
 
 ### The plugin
 
@@ -805,11 +803,11 @@ boink tells each error at the `.md` file: `Intro.md:3:8` for a front matter valu
 
 ## Outside this repo
 
-The release bundles (README, [Release](../README.md#release)) are `roc-boink-core`, `roc-boink-html`, `roc-boink-html-widgets` (the components, alias `ui`) and the web platform `roc-boink-web`, one URL for hand-written and template apps: `roc build` makes the production build, and `boink check`, `boink build --check` and `boink dev` build the same app on the check platform (check host and render law) and the dev platform that the bundle holds. With them:
+The release bundles ([Release bundles](DEVELOPING.md#release-bundles-and-using-them)) are `roc-boink-core`, `roc-boink-html`, `roc-boink-html-widgets` (the components, alias `ui`) and the web platform `roc-boink-web`, one URL for hand-written and template apps: `roc build` makes the production build, and `boink check`, `boink build --check` and `boink dev` build the same app on the check platform (check host and render law) and the dev platform that the bundle holds. With them:
 
 | What | How |
 |---|---|
-| A hand-written web app (no `.boink` files) | The app header names the bundle URLs (`header.roc`) in place of the relative paths; build it with `roc build --target=wasm32 ...` as the README shows; host it as in recipe 1 or recipe 2, with `roc-boink-runtime.js` from the release |
-| A template app | The same header; `boink gen .`, then the same `roc build`. The app gives `ops` in `main = App.{ init!, view, ops }` (README, Release) |
+| A hand-written web app (no `.boink` files) | The app header names the bundle URLs (`header.roc`) in place of the relative paths; build it with `roc build --target=wasm32 ...` as [DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them) shows; host it as in recipe 1 or recipe 2, with `roc-boink-runtime.js` from the release |
+| A template app | The same header; `boink build` with the same options as `roc build`. The app gives `ops` in `main = App.{ init!, view, ops }` ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)); `.boink/` in `.gitignore` |
 | The server of recipe 2 | `examples/spa/server/main.roc` imports only basic-webserver and `http`, so it builds as it is outside the repo |
-| SSR with hydration, recipe 3 | The client's platform is `roc-boink-web`, the server's is basic-webserver. Client, server and the package of the page name the same `roc-boink-core` and `roc-boink-html` URLs; `boink gen --target=html lib` writes the page module, then `roc build` builds the client and the server |
+| SSR with hydration, recipe 3 | The client's platform is `roc-boink-web`, the server's is basic-webserver. Client, server and the package of the page name the same `roc-boink-core` and `roc-boink-html` URLs; `boink build` builds the client and the server (each with the page module in its own copy, `.boink/<app>/pkg/site/`) |

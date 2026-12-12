@@ -13,8 +13,8 @@
 ## project and change the `plugin:` line of its main.roc to the roc-boink-plugin-api URL
 ## below; it then works with nothing else from a checkout.
 app [plugins] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-plugin-84QzHGXFNF3Tp1J7XbECM7NgSWcZQiNey8QbFA3XSPCP.tar.zst",
-	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-plugin-DV8nnvAJwvRDPEbYYphmNpHN5EGYZHbRuUrkk28i5FKF.tar.zst",
+	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst",
 	steps: "plugins/steps/main.roc",
 }
 
@@ -72,6 +72,6 @@ plugins = [
 # `.boink/<app>/plugins/<name>/`, keyed by the plugin's name, version and code, its options,
 # the file and its deps; a plugin with no `version` is never cached.
 #
-# The module of a claimed file: `boink gen .` writes only the modules of `.boink` files.
+# The module of a claimed file: `boink check` writes it into .boink/app/ with the rest.
 # `boink emit --app=app.roc Tea.steps` prints the module of Tea.steps through its plugin, and
 # `boink explain --app=app.roc Tea.steps` its read and write sets at the lines of Tea.steps.

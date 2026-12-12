@@ -1,7 +1,7 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
 	gauge: "gauge/main.roc",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
 }
 
 # A Boink frontend is three parts, laid out as packages/html, macos and dvui are:
@@ -13,7 +13,7 @@ app [Model, main] {
 # Run a vocabulary on its own platform.
 #
 # TRAP: boink never reads a boink.zon at run time. Every schema is compiled into boink, and
-# the released boink knows only html, dvui, macos and blitz: `boink gen --target=gauge`
+# the released boink knows only html, dvui, macos and blitz: `boink emit --target=gauge`
 # prints "boink: no target `gauge`: the targets are `html`, `dvui`, `macos` and `blitz`".
 # To target a new schema, build your own boink from the Boink source with these changes:
 #   zig/boink/build.zig, in the list of addModules (the root build.zig calls it too):

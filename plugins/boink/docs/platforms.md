@@ -70,9 +70,11 @@ as `main = App.{ init!, view, ops }`. The rules:
     linked only then.
 
   The fields are optional (`?:`), not defaulted (`??`): on the pinned nightly a defaulted
-  field crashes the compiler for an app that leaves it out (upstream compiler bug 17). DVUI
-  reads none of them; macOS requires `ops`. The web platform's check and dev stages are whole
-  platforms in `check/` and `dev/` of its bundle, which boink swaps in with `--replace-dep`.
+  field crashes the compiler for an app that leaves it out (upstream compiler bug 17). Blitz,
+  DVUI and macOS read all three (a DVUI template gives no `ops`: its target lowers into
+  `view`); macOS requires `ops`. The web platform reads `ops` and `keep`; its check and
+  dev stages are whole platforms in `check/` and `dev/` of its bundle, which boink swaps
+  in with `--replace-dep`.
 - **`Host.roc` is the hosted side.** Its shape depends on how effects are answered (section 4):
   - Blitz and dvui use fiber-task primitives (`call!`, `write!`, `start!`, `spawn!`,
     `cancel_key!`, `settle!`).

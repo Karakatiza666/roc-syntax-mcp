@@ -17,7 +17,7 @@
 ##          --output=site/app.wasm app.roc
 ##      (roc 67e986d refuses --wasm-memory=0: "a multiple of 65536". Without the flag roc
 ##      sizes the memory from the data segments and the stack.)
-##      (or `boink gen .`, then the same flags to `roc build`).
+##      (or `boink check`, then the same flags to `roc build .boink/app/app.roc`).
 ##   2. Put next to it the bundle's runtime.js (www/runtime.js inside the roc-boink-web
 ##      bundle) and an index.html with <div id="app"></div> and a module script that does
 ##        import { mount } from './runtime.js';

@@ -1,7 +1,7 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
 }
 
 # Unit tests of a template app with core.TestHost, plus the desktop's headless harness,
@@ -9,7 +9,8 @@ app [Model, main] {
 # header: TestHost is in core, and the harness is in the desktop host.
 #
 # Run the expects with `boink test --roc=roc app.roc`, which regenerates Groceries.roc
-# first, or with `roc test app.roc` once `boink gen .` has written it. `roc check` and
+# first, or with `roc test .boink/app/app.roc` after `boink check` (a plain `roc test
+# app.roc` does not see Groceries.roc: boink writes it only into .boink/). `roc check` and
 # `boink check` type-check the expects but run none of them.
 import core.App
 import core.View
@@ -93,7 +94,7 @@ expect {
 # synthetic input. Every binary built on the desktop platform has it, with nothing else to
 # install:
 #
-#   boink build --roc=roc app.roc           # or roc build after boink gen; the binary is app
+#   boink build --roc=roc app.roc           # the binary is app
 #   ./app --boink-ui look.txt --boink-check
 #
 # look.txt has one step per line. SEL is a CSS selector, quoted when it has a space, and

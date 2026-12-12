@@ -11,10 +11,12 @@ Props : { label : Str, unit : Str }
 <!-- A prop cannot be written: `label = "x"` is WRITE ("not a model field or an item"). -->
 <span class="stepper">
   <button class="dec" onclick={|_| value = value - step}>-</button>
-  <!-- A slot with a fallback: the use fills `title` with {#snippet title()}, else {label}
-       shows. `{@render title()}` has no body, so with no snippet it would show nothing. -->
-  <b>{#render title()}{label}{/render}: {value} {unit}</b>
+  <!-- An optional slot: the use fills `title` with {#snippet title()}, else the fallback
+       after {:else}, {label}, shows. Content before {:else}, or no {:else}, is RENDER. -->
+  <b>{#render title()}{:else}{label}{/render}: {value} {unit}</b>
   <button class="inc" onclick={|_| value = value + step}>+</button>
-  <!-- `children` is the markup between the tags of the use; nothing when there is none. -->
-  {@render children()}
+  <!-- `children` is the markup between the tags of the use. `{@render children()}` would be
+       a required slot: a use with no content, as the budget's in Shop.boink, is SLOT. An
+       empty fallback makes it optional. -->
+  {#render children()}{:else}{/render}
 </span>

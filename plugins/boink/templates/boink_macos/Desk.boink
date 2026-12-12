@@ -146,8 +146,8 @@ init! = |_args, _ctx| {
     </vstack>
   </box>
   <hstack spacing={8}>
-    <button onclick={|_| status = "counting"; ctx.at(total).latest!("sum", |io, w| count!(1_000_000, io, w))}>Sum</button>
-    <button onclick={|_| ctx.at(status).latest!("ping", ping!)}>Ping</button>
+    <button onclick={|_, ctx| status = "counting"; ctx.at(total).latest!("sum", |io, w| count!(1_000_000, io, w))}>Sum</button>
+    <button onclick={|_, ctx| ctx.at(status).latest!("ping", ping!)}>Ping</button>
     <progress indeterminate value={if status == "counting" 1 else 0} />
     <text>{status} {total}</text>
   </hstack>

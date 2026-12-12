@@ -59,8 +59,9 @@ init! = |_args, _ctx| {
   {/each}
   <button onclick={|_| detail = !detail}>Flip</button>
   <!-- One CATransition on the stack when its `{#if}` (or `{#match}`, `{#key}`) swaps branches.
-       On a `<text>` it is the error PLACE. A swap on a stack with no such branch compiles and
-       plays nothing. A swap takes no easing: `easing:` is a roc type error. -->
+       On a `<text>` it is the error PLACE, and so is a stack with no such child: an `{#if}`
+       with no `{:else}` swaps nothing (use `in:` and `out:` there). A swap takes no easing:
+       `easing:` is a roc type error. -->
   <vstack transition:swap={{ kind: Push(Left) }}>
     {#if detail}
       <text>Detail</text>
@@ -87,7 +88,7 @@ init! = |_args, _ctx| {
        `in:row_fade` off a row is PLACE. `out:row_gap` is REFUSED KIND: a gap is an insert
        only. In a windowed list (`window={win}`) a row that a model write inserts or removes
        plays its intro or outro; a row that a scroll, or the window edge, mounts or unmounts
-       does not. `animate:flip` on a row compiles, and the table plays no FLIP. -->
+       does not. `animate:flip` on a row is ROW KIND: the table animates its moves. -->
   <list opening-height={320} width={Fill} height={Fill}>
     {#each rows as n (n) window={win}}
       <row in:row_slide|always={{ dir: Down }} out:row_fade>

@@ -18,9 +18,9 @@
 ## `draw` and `fold` are the boink error REFUSED KIND here: a layer animates only opacity and
 ## transform.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-macos-Dy5Nr2kJHodQaKi4FuWkGhcXfzMPDHiAZfMabg2E47oR.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
-  macos: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-appkit-CCWqnHodkDwDBPHicSMHMxWxAZVYuq7iSe5dvCczwGsQ.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-macos-z6yAn1x6uCmzdpX4au73x5VDJBXpfQAv8sXS1JPy2Lh.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
+  macos: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-appkit-MA7RPTXodSRQz62rmRohZBsE9dBvC5twmfe9tD9dUbR.tar.zst",
 }
 
 # The macOS platform draws from `ops` only, so `main` must name it. An app without `ops`

@@ -1,10 +1,10 @@
 ## The app under test of templates/boink_playwright: a template app on the web platform
-## (roc-boink-web). Build: boink gen . && roc build --opt=speed --target=wasm32
+## (roc-boink-web). Build: boink build --opt=speed --target=wasm32
 ## --wasm-stack-size=1048576 --output=site/app.wasm app.roc
 app [Model, main] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-web-AZzZEBefbyFfseVUiF22qeSoKXoEUqZGGpXH5jVzggDj.tar.zst",
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-web-E1cASZM4eu8ux99xDmnhkBM6tuMn8szn8M4EnDwLUjFu.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
 }
 
 import core.App

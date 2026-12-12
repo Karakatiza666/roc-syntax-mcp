@@ -87,13 +87,15 @@ init! = |_args, ctx| {
        The other writes of all: a `ctx.run!(t!)` task's `io.write!`, the replies of
        `ctx.after!`, `ctx.get!` and the like, and `ctx.at(model)`. -->
   <button id="clear" onclick={|_| model = reset(model)}>clear</button>
-  <!-- `ctx` is in scope in every handler. A lambda inside the body must not name its
-       parameter `m` (or `env`, `d`, `ev`): NAME CLASH, they are generated names. -->
-  <button id="save" onclick={|_| note!(ctx, "saved"); status = "saved"; ctx.after!(500, |s| { ..s, status: "" })}>save</button>
+  <!-- A handler's `Ctx` is its second parameter, any name: `{|_, ctx| ...}`. A `ctx` that
+       the handler does not bind is HANDLER PARAMETER (0.0.2 bound it in every handler). A
+       lambda inside the body must not name its parameter `m` (or `env`, `d`, `ev`): NAME
+       CLASH, they are generated names. -->
+  <button id="save" onclick={|_, ctx| note!(ctx, "saved"); status = "saved"; ctx.after!(500, |s| { ..s, status: "" })}>save</button>
   <!-- `ctx.at(paths).run!(t!)` gives the task writers for those paths only. In the same
        handler, `ctx.run!`, `ctx.after!` or `ctx.get!` is PLACE; `ctx.log!`, `ctx.cancel!`,
        `ctx.focus!` are fine. -->
-  <button id="flash" onclick={|_| status = "flash"; ctx.at(status).run!(flash!)}>flash</button>
+  <button id="flash" onclick={|_, ctx| status = "flash"; ctx.at(status).run!(flash!)}>flash</button>
   <ul>
     <!-- select={picked}: `selected` is true for the item whose key equals `picked`, and the
          statement `select` writes it, refreshing only the old and the new item. Such an

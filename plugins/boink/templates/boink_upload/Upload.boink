@@ -87,9 +87,6 @@ init! = |_args, _ctx| { file: none, sha: "", sent: "", saved: "" }
   <!-- `accept` filters the chooser. A drop of a file on the input also picks it (see
        boink_drag_drop). Picking again gives a new handle; the old one stays until released. -->
   <input id="file" type="file" accept=".txt,.md,text/plain" onchange={|e| file = first_of(e); sha = ""; sent = ""; saved = ""} />
-  <!-- TRAP: `{#match}` with `{:case Picked(f)}` breaks a handler that uses `ctx` and reads
-       `f`: roc says "Nothing is named boink_r2 in this scope" (boink 0.0.2). A pure handler
-       there is fine. Keep the picked file in a model field and branch with `{#if}`. -->
   {#if file.id != 0}
     <div>
       <p id="picked">{file.name}: {file.size.to_str()} bytes, {file.mime}</p>
@@ -102,14 +99,14 @@ init! = |_args, _ctx| { file: none, sha: "", sent: "", saved: "" }
         <p id="error">{fail_text(e)}</p>
       {/await}
       <!-- `ctx.digest_file!` hashes in the host (Web Crypto, the IO pool), with no size bound. -->
-      <button id="sha" onclick={|_| ctx.digest_file!(Sha256, file.id, |h| |m| { ..m, sha: Ctx.to_hex(h) })}>SHA-256</button>
-      <button id="upload" onclick={|_| sent = "uploading"; ctx.run!(|io| upload!(file, io))}>Upload</button>
+      <button id="sha" onclick={|_, ctx| ctx.digest_file!(Sha256, file.id, |h| |m| { ..m, sha: Ctx.to_hex(h) })}>SHA-256</button>
+      <button id="upload" onclick={|_, ctx| sent = "uploading"; ctx.run!(|io| upload!(file, io))}>Upload</button>
       <!-- A save panel on the desktop; a download on the web, which is always `Saved(name)`. -->
-      <button id="copy" onclick={|_| ctx.save_copy!(file.id, "copy of ${file.name}", |r| |m| { ..m, saved: saved_text(r) })}>Save a copy</button>
+      <button id="copy" onclick={|_, ctx| ctx.save_copy!(file.id, "copy of ${file.name}", |r| |m| { ..m, saved: saved_text(r) })}>Save a copy</button>
       <!-- Each pick is a new handle that lives until released or the app restarts. Blitz and
            macOS keep at most 64 (a pick past that is refused); the web keeps every one. A read
            of a released id is `Gone`. -->
-      <button id="clear" onclick={|_| ctx.release_file!(file.id); file = none}>Clear</button>
+      <button id="clear" onclick={|_, ctx| ctx.release_file!(file.id); file = none}>Clear</button>
       <p id="status">{sha} {sent} {saved}</p>
     </div>
   {:else}

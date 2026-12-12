@@ -1,7 +1,7 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
 }
 
 # A template app: Inbox.boink next to this file. boink turns it into the type module
@@ -14,8 +14,9 @@ app [Model, main] {
 #   boink check --roc=roc app.roc     # compiles every .boink of this directory into
 #   boink build --roc=roc app.roc     # .boink/app/ (a staged copy), runs roc on it, and
 #   boink run --roc=roc app.roc       # reports roc's errors at the .boink line.
-# A plain `roc check app.roc` needs Inbox.roc written first (`boink gen .`), and then a roc
-# error in a hole or handler points into the generated Inbox.roc, not at the template.
+# A plain `roc check app.roc` does not see Inbox.roc: boink writes nothing beside the
+# sources. `roc check .boink/app/app.roc` after `boink check` works, but then a roc error in
+# a hole or handler points into the generated Inbox.roc, not at the template.
 # `boink explain Inbox.boink` lists every hole, handler and what each reads and writes.
 import core.App
 import core.View

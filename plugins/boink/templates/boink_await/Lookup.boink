@@ -62,7 +62,7 @@ init! = |_args, _ctx| { query: "", retry: 0, saved: "", busy: Bool.False, tick: 
     <!-- `hit` is a constant of this part. A task started here is owned by the
          part, so a new query cancels it with the part. `ctx.at(...)` and a
          `ctx.run!` in one handler is the boink error PLACE. -->
-    <button onclick={|_| ctx.at(saved, busy).run!(|io, w| save!(hit, io, w))}>Save {hit}</button>
+    <button onclick={|_, ctx| ctx.at(saved, busy).run!(|io, w| save!(hit, io, w))}>Save {hit}</button>
   {:catch err}
     <!-- Any `Err` but `Canceled`. Each part has ONE root element: a `<p>` and
          a `<button>` side by side is the boink error ONE ROOT. -->
@@ -83,6 +83,6 @@ init! = |_args, _ctx| { query: "", retry: 0, saved: "", busy: Bool.False, tick: 
   {/await}
   <!-- A task node: it runs while its block is mounted. With `key={e}` a new
        key cancels the task and starts another. -->
-  <boink:effect name="clock" on={|_| ctx.at(tick).run!(clock!)} />
+  <boink:effect name="clock" on={|_, ctx| ctx.at(tick).run!(clock!)} />
   <p>{saved} {if busy "saving" else ""} {tick} {picked}</p>
 </main>

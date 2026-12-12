@@ -50,15 +50,15 @@ init! = |_flags, ctx| {
   <!-- A port: JS's `app.sendPort("excitement", v)` runs this handler with `v` as a Str. A
        port needs a static name: no name, or `name={...}`, is SUBSCRIPTION ("`name` of
        `<boink:port>` is static text"). The handler answers JS with `ctx.port_send!`. -->
-  <boink:port name="excitement" on={|_| level = level + 1; ctx.port_send!("level", level.to_str())} />
+  <boink:port name="excitement" on={|_, ctx| level = level + 1; ctx.port_send!("level", level.to_str())} />
   <nav>
     <!-- An in-app link: `|prevent` stops the browser's own navigation, the handler sets the
          page and adds a history entry. The `href` keeps the link a link (CLICKABLE LINK
          warns for an <a onclick> with no href). -->
-    <a href="?page=home" onclick|prevent={|_| page = Home; ctx.push_url!("?page=home")}>Home</a>
-    <a href="?page=about" onclick|prevent={|_| page = About; ctx.push_url!("?page=about")}>About</a>
+    <a href="?page=home" onclick|prevent={|_, ctx| page = Home; ctx.push_url!("?page=home")}>Home</a>
+    <a href="?page=about" onclick|prevent={|_, ctx| page = About; ctx.push_url!("?page=about")}>About</a>
     <!-- `navigate!` is a full page load: the app starts again from `init!`. -->
-    <button onclick={|_| ctx.navigate!("?page=search")}>Reload on search</button>
+    <button onclick={|_, ctx| ctx.navigate!("?page=search")}>Reload on search</button>
   </nav>
   {#match page}
     {:case Home}
@@ -68,10 +68,10 @@ init! = |_flags, ctx| {
     {:case Search}
       <!-- `replace_url!` while typing: the URL follows the field, with no history entry per
            key. -->
-      <input value={query} oninput={|q| query = q; ctx.replace_url!("?page=search&q=${q}")} />
+      <input value={query} oninput={|q, ctx| query = q; ctx.replace_url!("?page=search&q=${q}")} />
   {/match}
   <!-- A statement reads what the statements before it wrote: `storage_set!` saves the new
        theme. `session_set!` keeps a value until the tab closes. -->
-  <button onclick={|_| theme = if theme == "dark" "light" else "dark"; ctx.storage_set!("theme", theme)}>Theme</button>
-  <button onclick={|_| ctx.session_set!("seen", "1")}>Mark seen</button>
+  <button onclick={|_, ctx| theme = if theme == "dark" "light" else "dark"; ctx.storage_set!("theme", theme)}>Theme</button>
+  <button onclick={|_, ctx| ctx.session_set!("seen", "1")}>Mark seen</button>
 </div>

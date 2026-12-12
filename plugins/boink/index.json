@@ -1,8 +1,8 @@
 {
  "format": 1,
  "releases": {
-  "6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst",
+  "3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
    "snapshot": {
     "kind": "platform",
     "exposes": [
@@ -19,7 +19,7 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "roc",
@@ -1058,8 +1058,8 @@
     ]
    }
   },
-  "BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst",
+  "DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
    "snapshot": {
     "kind": "package",
     "exposes": [
@@ -4844,8 +4844,8 @@
     ]
    }
   },
-  "RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst",
+  "CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
    "snapshot": {
     "kind": "package",
     "exposes": [
@@ -4855,7 +4855,7 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "roc",
@@ -6109,8 +6109,8 @@
     ]
    }
   },
-  "J7qNizHT1vhg9wY2xsjpti1435aU7xxFUEfzUCGU54RX": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-widgets-J7qNizHT1vhg9wY2xsjpti1435aU7xxFUEfzUCGU54RX.tar.zst",
+  "2qvu5dpC7wohZTxzQQaBih87KcSuP5YBGopTpo1jpxTc": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-widgets-2qvu5dpC7wohZTxzQQaBih87KcSuP5YBGopTpo1jpxTc.tar.zst",
    "snapshot": {
     "kind": "package",
     "exposes": [
@@ -6119,11 +6119,11 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "html",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst"
      },
      {
       "alias": "roc",
@@ -6560,8 +6560,8 @@
     ]
    }
   },
-  "AZzZEBefbyFfseVUiF22qeSoKXoEUqZGGpXH5jVzggDj": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-web-AZzZEBefbyFfseVUiF22qeSoKXoEUqZGGpXH5jVzggDj.tar.zst",
+  "E1cASZM4eu8ux99xDmnhkBM6tuMn8szn8M4EnDwLUjFu": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-web-E1cASZM4eu8ux99xDmnhkBM6tuMn8szn8M4EnDwLUjFu.tar.zst",
    "snapshot": {
     "kind": "platform",
     "exposes": [
@@ -6571,7 +6571,7 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "ws",
@@ -7078,8 +7078,8 @@
     ]
    }
   },
-  "Dy5Nr2kJHodQaKi4FuWkGhcXfzMPDHiAZfMabg2E47oR": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-macos-Dy5Nr2kJHodQaKi4FuWkGhcXfzMPDHiAZfMabg2E47oR.tar.zst",
+  "z6yAn1x6uCmzdpX4au73x5VDJBXpfQAv8sXS1JPy2Lh": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-macos-z6yAn1x6uCmzdpX4au73x5VDJBXpfQAv8sXS1JPy2Lh.tar.zst",
    "snapshot": {
     "kind": "platform",
     "exposes": [
@@ -7088,7 +7088,7 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "roc",
@@ -7215,12 +7215,22 @@
        {
         "kind": "value",
         "tier": "public",
+        "name": "dev!",
+        "modulePath": "Host",
+        "fullName": "Host.dev!",
+        "signature": "{} => {}",
+        "docs": "Dev mode on (`boink dev`, `engine/dev.zig`): only an app whose `main` has `dev` calls\nit, so only such an app reaches the adapter's dev code (the poll, the swap, the model\nkept over a restart).",
+        "line": 71
+       },
+       {
+        "kind": "value",
+        "tier": "public",
         "name": "settle!",
         "modulePath": "Host",
         "fullName": "Host.settle!",
         "signature": "U32, Box(Template(a)) => {}",
         "docs": "The end of an await task (`View.await`, docs/BOINK_TASK_WRITES.md 4.3): the table of\nits settled part (op 0 its render closure, then the part), for the await whose\npending part is block `block`, the task's owner. The host swaps it in for the\npending part, or drops it when that block is no longer the await's pending block\n(or the task was canceled).",
-        "line": 73
+        "line": 78
        },
        {
         "kind": "value",
@@ -7230,7 +7240,7 @@
         "fullName": "Host.work!",
         "signature": "Str, Box(({} -> Box(({} -> a)))) => U64",
         "docs": "Workers (step M18, `engine/workers.zig`): ask the host to run job `f` on a worker\nthread. `spec` is `NAME\\tTIMEOUT_MS\\tON_CANCEL` (0 stop, 1 finish). `f` is pure: it\nruns off the main thread and reaches no hosted function. Its result is a thunk, so\nthe host can drop an answer nobody takes without its type. From a task only; the\njob's id (0: refused). `call!` kind 40 waits for it: 3 done, 2 canceled, 7 timed\nout, 11 lost (the text says why), 12 refused.",
-        "line": 81
+        "line": 86
        },
        {
         "kind": "value",
@@ -7240,7 +7250,7 @@
         "fullName": "Host.work_take!",
         "signature": "U64 => Box(({} -> a))",
         "docs": "The answer of a job that kind 40 gave as done: the thunk, which the host hands over\n(it keeps no reference). Once per job.",
-        "line": 85
+        "line": 90
        }
       ]
      },
@@ -7338,8 +7348,8 @@
     ]
    }
   },
-  "CCWqnHodkDwDBPHicSMHMxWxAZVYuq7iSe5dvCczwGsQ": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-appkit-CCWqnHodkDwDBPHicSMHMxWxAZVYuq7iSe5dvCczwGsQ.tar.zst",
+  "MA7RPTXodSRQz62rmRohZBsE9dBvC5twmfe9tD9dUbR": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-appkit-MA7RPTXodSRQz62rmRohZBsE9dBvC5twmfe9tD9dUbR.tar.zst",
    "snapshot": {
     "kind": "package",
     "exposes": [
@@ -7349,7 +7359,7 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "roc",
@@ -9960,8 +9970,8 @@
         "modulePath": "MacAnim",
         "fullName": "MacAnim.flip",
         "signature": "Flip -> MacAnim",
-        "docs": "From the old place to the new one, by the FLIP delta (`mx: 1, my: 1`). For `MacAnim.animate`.",
-        "line": 153
+        "docs": "From the old place to the new one, by the FLIP delta (`mx: 1, my: 1`). For `MacAnim.animate`.\nNot on the row of a `list`: the table animates the moves of its rows (boink: ROW KIND).",
+        "line": 154
        },
        {
         "kind": "type",
@@ -9971,7 +9981,7 @@
         "fullName": "MacAnim.RowDirection",
         "signature": "[Default, Up, Down, Left, Right]",
         "docs": "The direction of a `row_slide`: `Default` is `Down` for an insert (`in:`) and `Up` for a\nremoval (`out:`).",
-        "line": 158,
+        "line": 159,
         "decl": ":",
         "head": "RowDirection"
        },
@@ -9983,7 +9993,7 @@
         "fullName": "MacAnim.RowSlide",
         "signature": "{ dir : RowDirection ?? Default }",
         "docs": "The options of `row_slide`.",
-        "line": 161,
+        "line": 162,
         "decl": ":=",
         "head": "RowSlide"
        },
@@ -9995,7 +10005,7 @@
         "fullName": "MacAnim.row_fade",
         "signature": "{} -> MacAnim",
         "docs": "A table row's own kinds (NSTableView row animations, `insertRows`/`removeRows(at:withAnimation:)`):\nonly on the row of a `list` (`in:row_fade`, boink checks the place). AppKit fixes the\nduration and the curve, so they take none. Under Reduce Motion a slide or a gap is a fade,\nunless `always`. Wire: `row effect=fade|slide|gap [dir=up|down|left|right] [always] [global]`.",
-        "line": 167
+        "line": 168
        },
        {
         "kind": "value",
@@ -10005,7 +10015,7 @@
         "fullName": "MacAnim.row_slide",
         "signature": "RowSlide -> MacAnim",
         "docs": "The row slides in or out (`.slideUp`, `.slideDown`, `.slideLeft`, `.slideRight`).",
-        "line": 171
+        "line": 172
        },
        {
         "kind": "value",
@@ -10015,7 +10025,7 @@
         "fullName": "MacAnim.row_gap",
         "signature": "{} -> MacAnim",
         "docs": "The table opens a gap where the row comes (`.effectGap`). An insert only (`in:`).",
-        "line": 184
+        "line": 185
        },
        {
         "kind": "type",
@@ -10025,7 +10035,7 @@
         "fullName": "MacAnim.Edge",
         "signature": "[Left, Right, Top, Bottom]",
         "docs": "The edge of a container that the new content of a swap comes in from (`CATransition`'s\n`subtype`: `.fromLeft`, `.fromRight`, `.fromTop`, `.fromBottom`).",
-        "line": 189,
+        "line": 190,
         "decl": ":",
         "head": "Edge"
        },
@@ -10037,7 +10047,7 @@
         "fullName": "MacAnim.SwapKind",
         "signature": "[Fade, Push(Edge), MoveIn(Edge), Reveal(Edge)]",
         "docs": "The motion of a swap (`CATransition`'s `type`): the old content fades out as the new\nfades in (`.fade`); the new pushes the old out (`.push`); the new slides in over the old\n(`.moveIn`); the old slides away and shows the new under it (`.reveal`).",
-        "line": 194,
+        "line": 195,
         "decl": ":",
         "head": "SwapKind"
        },
@@ -10049,7 +10059,7 @@
         "fullName": "MacAnim.Swap",
         "signature": "{ kind : SwapKind ?? Fade, duration : U64 ?? 250 }",
         "docs": "The options of `swap`: the kind and the duration (ms).",
-        "line": 197,
+        "line": 198,
         "decl": ":=",
         "head": "Swap"
        },
@@ -10060,8 +10070,8 @@
         "modulePath": "MacAnim",
         "fullName": "MacAnim.swap",
         "signature": "Swap -> MacAnim",
-        "docs": "A content swap of a container (`transition:swap`): when a batch removes children of the\ncontainer and inserts others (an `{#if}`/`{:else}` branch changes, a `{#key}` changes), the\nold children go and the new come as one `CATransition` on the container's layer. Only on a\nstack element (`vstack`, `hstack`, `form`; boink checks the place). Under Reduce Motion a\npush, a move-in or a reveal is a fade, unless `always`.\nWire: `swap kind=fade|push|movein|reveal [edge=left|right|top|bottom] duration=D [always] [global]`.",
-        "line": 205
+        "docs": "A content swap of a container (`transition:swap`): when a batch removes children of the\ncontainer and inserts others (an `{#if}`/`{:else}` branch changes, a `{#key}` changes), the\nold children go and the new come as one `CATransition` on the container's layer. Only on a\nstack element (`vstack`, `hstack`, `form`) that has a child that swaps branches: an `{#if}`\nwith an `{:else}`, a `{#match}` or a `{#key}` (boink checks the place: PLACE otherwise, also\nfor an `{#if}` with no `{:else}`). Under Reduce Motion a\npush, a move-in or a reveal is a fade, unless `always`.\nWire: `swap kind=fade|push|movein|reveal [edge=left|right|top|bottom] duration=D [always] [global]`.",
+        "line": 208
        },
        {
         "kind": "value",
@@ -10071,7 +10081,7 @@
         "fullName": "MacAnim.edge_word",
         "signature": "Edge -> Str",
         "docs": "",
-        "line": 216
+        "line": 219
        },
        {
         "kind": "type",
@@ -10081,7 +10091,7 @@
         "fullName": "MacAnim.Disclose",
         "signature": "{ duration : U64 ?? 250 }",
         "docs": "The options of `disclose`: the duration (ms) of the stack's animated layout.",
-        "line": 226,
+        "line": 229,
         "decl": ":=",
         "head": "Disclose"
        },
@@ -10093,7 +10103,7 @@
         "fullName": "MacAnim.disclose",
         "signature": "Disclose -> MacAnim",
         "docs": "A stack child that shows and hides with its stack's layout animated (`in:disclose`,\n`out:disclose`, `transition:disclose`): the child's `isHidden` changes in an\n`NSAnimationContext` group with `allowsImplicitAnimation`, and the stack lays out in it\n(`layoutSubtreeIfNeeded`), so the `NSStackView` opens or closes the child's place and its\nneighbours move. An outro keeps the child until its hide ends. Only on a direct child of a\n`vstack` or `hstack` (boink checks the place). Under Reduce Motion the child shows and hides\nat once, unless `always`. `slide` scales the layer and leaves the layout as it is; `disclose`\nis the one that changes it.\nWire: `disclose duration=D [always] [global]`.",
-        "line": 237
+        "line": 240
        },
        {
         "kind": "value",
@@ -10103,7 +10113,7 @@
         "fullName": "MacAnim.always",
         "signature": "MacAnim -> MacAnim",
         "docs": "The spec also plays under reduced motion. Once; before `global`.",
-        "line": 241
+        "line": 244
        },
        {
         "kind": "value",
@@ -10113,7 +10123,7 @@
         "fullName": "MacAnim.global",
         "signature": "MacAnim -> MacAnim",
         "docs": "The spec also plays when a parent block mounts or goes. Once; the last token.",
-        "line": 245
+        "line": 248
        },
        {
         "kind": "value",
@@ -10123,7 +10133,7 @@
         "fullName": "MacAnim.text",
         "signature": "MacAnim -> Str",
         "docs": "The spec text.",
-        "line": 249
+        "line": 252
        },
        {
         "kind": "value",
@@ -10133,7 +10143,7 @@
         "fullName": "MacAnim.transition",
         "signature": "MacAnim -> Attr(s)",
         "docs": "The play in both directions (`transition:`): `data-boink-t`.",
-        "line": 253
+        "line": 256
        },
        {
         "kind": "value",
@@ -10143,7 +10153,7 @@
         "fullName": "MacAnim.intro",
         "signature": "MacAnim -> Attr(s)",
         "docs": "The play when the node comes (`in:`): `data-boink-in`.",
-        "line": 257
+        "line": 260
        },
        {
         "kind": "value",
@@ -10153,7 +10163,7 @@
         "fullName": "MacAnim.outro",
         "signature": "MacAnim -> Attr(s)",
         "docs": "The play when the node goes (`out:`): `data-boink-out`.",
-        "line": 261
+        "line": 264
        },
        {
         "kind": "value",
@@ -10163,7 +10173,7 @@
         "fullName": "MacAnim.animate",
         "signature": "MacAnim -> Attr(s)",
         "docs": "The play when a keyed item moves (`animate:`, FLIP): `data-boink-animate`.",
-        "line": 265
+        "line": 268
        },
        {
         "kind": "value",
@@ -10173,7 +10183,7 @@
         "fullName": "MacAnim.wire",
         "signature": "U64, U64, Timing, List((Dec, Str)) -> Str",
         "docs": "",
-        "line": 268
+        "line": 271
        },
        {
         "kind": "value",
@@ -10183,7 +10193,7 @@
         "fullName": "MacAnim.bezier",
         "signature": "Dec, Dec, Dec, Dec -> Str",
         "docs": "",
-        "line": 271
+        "line": 274
        },
        {
         "kind": "value",
@@ -10193,7 +10203,7 @@
         "fullName": "MacAnim.num",
         "signature": "Dec -> Str",
         "docs": "",
-        "line": 274
+        "line": 277
        }
       ]
      },
@@ -10205,8 +10215,8 @@
     ]
    }
   },
-  "8vNncThTCkyHU5F8PNVx9Z5mevMZyPGcy4Fe8e5mmzkf": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-dvui-platform-8vNncThTCkyHU5F8PNVx9Z5mevMZyPGcy4Fe8e5mmzkf.tar.zst",
+  "Bo5gxZrJXqK6s9MLD1Xoy7ckNj2FxA2QnrLdkuiTkjup": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-dvui-platform-Bo5gxZrJXqK6s9MLD1Xoy7ckNj2FxA2QnrLdkuiTkjup.tar.zst",
    "snapshot": {
     "kind": "platform",
     "exposes": [
@@ -10222,15 +10232,15 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
-     },
-     {
-      "alias": "ws",
-      "url": "https://github.com/Karakatiza666/roc-websocket/releases/download/0.0.7/EBNZjRmQ5PZiJAE5UMUFePtQFdb1FnsQX1qagVuiCwM9.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "roc",
       "url": "nightly-2026-11-30-67e986d"
+     },
+     {
+      "alias": "ws",
+      "url": "https://github.com/Karakatiza666/roc-websocket/releases/download/0.0.7/EBNZjRmQ5PZiJAE5UMUFePtQFdb1FnsQX1qagVuiCwM9.tar.zst"
      }
     ],
     "modules": [
@@ -10633,12 +10643,22 @@
        {
         "kind": "value",
         "tier": "public",
+        "name": "dev!",
+        "modulePath": "Host",
+        "fullName": "Host.dev!",
+        "signature": "{} => {}",
+        "docs": "Dev mode on (`boink dev`, host `dev.zig`): only an app whose `main` has `dev` calls it,\nso only such an app reaches the host's dev code (the poll, the swap, the model kept).",
+        "line": 39
+       },
+       {
+        "kind": "value",
+        "tier": "public",
         "name": "edit!",
         "modulePath": "Host",
         "fullName": "Host.edit!",
         "signature": "Str, Str => {}",
         "docs": "An edit report of the running handler (`Ctx.edit!`, `say!` kind 10,\ndocs/BOINK_WRITES.md 3.4, W5): its name (`append`, `remove`, ...) and its\nnumbers split by a space. The host passes it to the engine during the\nhandler (outside one, the engine ignores it).",
-        "line": 41
+        "line": 45
        },
        {
         "kind": "value",
@@ -10648,7 +10668,7 @@
         "fullName": "Host.spawn!",
         "signature": "Box(({} => Box(({} -> a)))) => U64",
         "docs": "Start a child of the current scope of the running task. The result is\na thunk, so the host can drop a result nobody took without its type.",
-        "line": 45
+        "line": 49
        },
        {
         "kind": "value",
@@ -10658,7 +10678,7 @@
         "fullName": "Host.join!",
         "signature": "U64 => U16",
         "docs": "Wait for a child: 3 done, 2 canceled (the child, or the waiter).",
-        "line": 48
+        "line": 52
        },
        {
         "kind": "value",
@@ -10668,7 +10688,7 @@
         "fullName": "Host.take!",
         "signature": "U64 => Box(({} -> a))",
         "docs": "The result of a done child. The host adds a reference: take it again.",
-        "line": 51
+        "line": 55
        },
        {
         "kind": "value",
@@ -10678,7 +10698,7 @@
         "fullName": "Host.first!",
         "signature": "List(U64) => U64",
         "docs": "Wait until one of these children has ended; its index.",
-        "line": 54
+        "line": 58
        },
        {
         "kind": "value",
@@ -10688,7 +10708,7 @@
         "fullName": "Host.scope_open!",
         "signature": "{} => U64",
         "docs": "Open a scope in the running task. Close it: run its defers, cancel its\nchildren and connections that still run, and wait until they have ended.",
-        "line": 58
+        "line": 62
        },
        {
         "kind": "value",
@@ -10698,7 +10718,7 @@
         "fullName": "Host.scope_close!",
         "signature": "U64 => {}",
         "docs": "",
-        "line": 59
+        "line": 63
        },
        {
         "kind": "value",
@@ -10708,7 +10728,7 @@
         "fullName": "Host.settle!",
         "signature": "U32, Box(Template(a)) => {}",
         "docs": "The end of an await task (`View.await`, docs/BOINK_TASK_WRITES.md 4.3): the table of\nits settled part (op 0 its render closure, then the part), for the await whose\npending part is block `block`, the task's owner. The host swaps it in for the\npending part, or drops it when that block is no longer the await's pending block.",
-        "line": 64
+        "line": 69
        },
        {
         "kind": "value",
@@ -10718,7 +10738,7 @@
         "fullName": "Host.ws!",
         "signature": "U32, U64, U64, List(U8) => { status : U16, num : U64, text : Str, body : List(U8) }",
         "docs": "WebSocket operations on host-owned connections, by kind (`docs/gpu/DESIGN.md` 5.3).",
-        "line": 67
+        "line": 72
        }
       ]
      },
@@ -11143,8 +11163,8 @@
     ]
    }
   },
-  "kZnfDDAqPJTPHNmgEpJLbegH5T7JzEAX87V5rVAgEkM": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-dvui-kZnfDDAqPJTPHNmgEpJLbegH5T7JzEAX87V5rVAgEkM.tar.zst",
+  "EQiY9T7kkAv3MniA2GSQLaAKRXYxQxFS4G7eHMGH6JiE": {
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-dvui-EQiY9T7kkAv3MniA2GSQLaAKRXYxQxFS4G7eHMGH6JiE.tar.zst",
    "snapshot": {
     "kind": "package",
     "exposes": [
@@ -11160,7 +11180,7 @@
     "deps": [
      {
       "alias": "core",
-      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst"
+      "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst"
      },
      {
       "alias": "roc",
@@ -16159,7 +16179,7 @@
    }
   },
   "DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3": {
-   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst",
+   "url": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst",
    "snapshot": {
     "kind": "package",
     "exposes": [

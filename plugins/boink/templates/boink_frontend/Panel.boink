@@ -15,7 +15,7 @@ init! = |_args, _ctx| { knobs: [{ id: "a", level: 1 }, { id: "b", level: 2 }], o
 </script>
 
 <!-- A template for the Gauge frontend (gauge/Gauge.roc, gauge/boink.zon). There is no -->
-<!-- target line: compile it with `boink gen --target=gauge Panel.boink`, using a boink -->
+<!-- target line: compile it with `boink check --target=gauge app.roc`, using a boink -->
 <!-- built with the gauge schema (app.roc). Without the flag, boink picks the target from -->
 <!-- app.roc's platform line, finds HTML here, and roc check then fails in Panel.roc: -->
 <!-- "boink_str(on)": Bool has no to_str, "boink_str(alarm)": [Amber, Green, Red] has none. -->

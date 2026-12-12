@@ -4,26 +4,26 @@
 # diff commit to commit.
 
 repo     https://github.com/Karakatiza666/roc-boink   (checkout: ../roc-shpadoinkle)
-tag      0.0.2 (commit 3ddb3dfe, 2026-12-11; was 0.0.1, 0ae528e9)
+tag      0.0.3 (commit cb4af0ad, 2026-12-11; was 0.0.2, 3ddb3dfe)
 compiler nightly-2026-11-30-67e986d (the repo's .roc-version at the tag; the platform's
          `roc:` package line names it)
 
 # The bundles (release name, plugin corpus). Each is a release asset; urls.txt of the
 # release lists them, and every header here pins these URLs.
-url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.2/
-roc-boink-core          boink-core     roc-boink-core-BXRowEXKLkwqWwqAQW3Cm6zWyb2FL9AptfvBG9v3YHSu.tar.zst
-roc-boink-html          boink-html     roc-boink-html-RHgdgDPMCEpqZahSZkYMz6koTdqrfYXko4VwJwW1Gnk.tar.zst
-roc-boink-html-widgets  boink-widgets  roc-boink-html-widgets-J7qNizHT1vhg9wY2xsjpti1435aU7xxFUEfzUCGU54RX.tar.zst
-roc-boink-web           boink-web      roc-boink-web-AZzZEBefbyFfseVUiF22qeSoKXoEUqZGGpXH5jVzggDj.tar.zst
-roc-boink-blitz         boink          roc-boink-blitz-6V8zuEYL7do1MYbW1rQ9VrpqYS3KQZGV5NSh9J8GMhRq.tar.zst
-roc-boink-macos         boink-macos    roc-boink-macos-Dy5Nr2kJHodQaKi4FuWkGhcXfzMPDHiAZfMabg2E47oR.tar.zst
+url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/
+roc-boink-core          boink-core     roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst
+roc-boink-html          boink-html     roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst
+roc-boink-html-widgets  boink-widgets  roc-boink-html-widgets-2qvu5dpC7wohZTxzQQaBih87KcSuP5YBGopTpo1jpxTc.tar.zst
+roc-boink-web           boink-web      roc-boink-web-E1cASZM4eu8ux99xDmnhkBM6tuMn8szn8M4EnDwLUjFu.tar.zst
+roc-boink-blitz         boink          roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst
+roc-boink-macos         boink-macos    roc-boink-macos-z6yAn1x6uCmzdpX4au73x5VDJBXpfQAv8sXS1JPy2Lh.tar.zst
                                        (in manifest-macos.json, not urls.txt; links on Apple
                                        silicon only, but `roc check` and `boink check` run on
                                        Linux, so the gate checks templates/boink_macos_anim)
-roc-boink-appkit        boink-appkit   roc-boink-appkit-CCWqnHodkDwDBPHicSMHMxWxAZVYuq7iSe5dvCczwGsQ.tar.zst
-roc-boink-dvui-platform boink-dvui    roc-boink-dvui-platform-8vNncThTCkyHU5F8PNVx9Z5mevMZyPGcy4Fe8e5mmzkf.tar.zst
+roc-boink-appkit        boink-appkit   roc-boink-appkit-MA7RPTXodSRQz62rmRohZBsE9dBvC5twmfe9tD9dUbR.tar.zst
+roc-boink-dvui-platform boink-dvui    roc-boink-dvui-platform-Bo5gxZrJXqK6s9MLD1Xoy7ckNj2FxA2QnrLdkuiTkjup.tar.zst
                                        (frozen upstream; checks templates/boink_dvui_widgets)
-roc-boink-dvui          boink-dvui-widgets  roc-boink-dvui-kZnfDDAqPJTPHNmgEpJLbegH5T7JzEAX87V5rVAgEkM.tar.zst
+roc-boink-dvui          boink-dvui-widgets  roc-boink-dvui-EQiY9T7kkAv3MniA2GSQLaAKRXYxQxFS4G7eHMGH6JiE.tar.zst
                                        (the name boink-dvui is the platform's)
 roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst
 # Not corpora here: roc-boink-plugin (the plugin platform, reached by URL from Build.roc in
@@ -49,10 +49,10 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751
 # .scm spec and its app with no `spec` import; its comments say the runners need a checkout.
 
 # boink, for scripts/gen-templates.sh: the release archive, unpacked by hand:
-#   mkdir -p .tmp/boink-rel/0.0.2 && cd .tmp/boink-rel/0.0.2
-#   gh release download 0.0.2 --repo Karakatiza666/roc-boink -p 'boink-0.0.2-x86_64-linux.tar.gz'
-#   mkdir boink && tar -xzf boink-0.0.2-x86_64-linux.tar.gz -C boink    # boink/bin/boink
-# `boink --version` prints 0.0.2. The release notes give the archive's sha256.
+#   mkdir -p .tmp/boink-rel/0.0.3 && cd .tmp/boink-rel/0.0.3
+#   gh release download 0.0.3 --repo Karakatiza666/roc-boink -p 'boink-0.0.3-x86_64-linux.tar.gz'
+#   mkdir boink && tar -xzf boink-0.0.3-x86_64-linux.tar.gz -C boink    # boink/bin/boink
+# `boink --version` prints 0.0.3. The release notes give the archive's sha256.
 
 # examples/: the only L3 programs (with topics/boink_l3.roc), kept to show the Html
 # API without a template. Upstream examples/blitz/{counter,switch_keys}.roc,
@@ -85,11 +85,12 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751
 # plugin_tpl and docs_md need packages no release holds.
 
 # Build output. Every <Name>.roc beside a <Name>.boink (templates/, examples/, verify/,
-# verify-web/) is written by boink and is not in git: each directory has the .gitignore
-# that `boink gen` writes, committed, which lists the module and its .roc.map. plugin.json
+# verify-web/) is written by boink and is not in git: each directory has a .gitignore,
+# committed, which lists the module and its .roc.map (the block that 0.0.2's `boink gen`
+# wrote; 0.0.3 writes no .gitignore and no module beside the sources). plugin.json
 # marks .boink `compiles`, so the host never serves the modules, CI never compiles this
 # plugin, and the BUILD-PROOF digest leaves them out. After a change to a template or a pin:
-#   plugins/boink/scripts/gen-templates.sh          (boink gen in each directory)
+#   plugins/boink/scripts/gen-templates.sh          (boink emit --out=. in each directory)
 #   roc-syntax-mcp plugin validate plugins/boink --attest
 # and commit BUILD-PROOF. The boink must be the release's (above), because boink's output
 # follows core: modules from one boink do not check against another release's core.
@@ -105,6 +106,34 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751
 # plugin.json's `rocFlags` makes this host's gates and the roc_check tool pass it too, so
 # `plugin validate` runs with the plain nightly as ROC. On 0.0.2, with no cache,
 # topics/boink_l3.roc still dies without it (exit 133).
+
+# Repin 0.0.2 -> 0.0.3 (41 commits, the same nightly), checked with the release boink
+# (sha256 as in the release notes) and roc 67e986d: boink check of every template
+# directory, and the probes named here.
+# - CTX1 (in the tag, not in its CHANGELOG): a handler's Ctx is its second parameter,
+#   `{|_, ctx| ...}`, any name; a free `ctx` is HANDLER PARAMETER, and `ctx` is no longer a
+#   reserved name (a field `ctx` checks; `model` is still NAME CLASH). Every handler that
+#   used ctx (38 in 9 .boink files), the overview ("Mistakes", tasks, effects), Handlers.boink
+#   and Pad.boink.
+# - SR1: `{@render name()}` is a required slot (SLOT at a use with no content), and
+#   `{#render name()}{:else}fallback{/render}` the optional one (no {:else} is RENDER).
+#   Stepper.boink's `children` became optional (the budget use has no content) and its
+#   title fallback moved after {:else}; the overview's component section.
+# - GM1: `boink gen` is gone and boink writes nothing beside the sources; `boink check`
+#   stages into .boink/<app>/. scripts/gen-templates.sh writes the modules with
+#   `boink emit --out=.` (the same bytes as boink check's copy, compared on boink_dvui_widgets
+#   and boink_desktop_app); the topics' `boink gen` lines now say `boink check` and the
+#   copy in .boink/app/.
+# - BD1, DV1, D3 (not in the CHANGELOG): `boink dev` from the release runs Blitz and DVUI
+#   apps (both run at level 2 here) and macOS apps; DVUI and macOS read `main.?dev`,
+#   `?keep` and `?ops`. Notes.boink's TRAP is gone; docs/platforms.md says which platform
+#   reads which field.
+# - Fixed, TRAP removed: WT1 (boink_widgets builds at --opt=speed in 8 s without its
+#   annotation, which stays), MH1 (a ctx handler in a {:case} that reads the binding checks;
+#   Upload.boink), MC1 (a swap on a stack with no branch to swap is PLACE, flip on a list
+#   row is ROW KIND; Anims.boink says so), GV1 (modules say boink 0.0.3), PLN1.
+# - docs/recipes.md recopied from the tag; examples/switch_keys.roc takes upstream's one
+#   comment change. The other examples are unchanged upstream.
 
 # Repin 0.0.1 -> 0.0.2 (263 commits), what changed for an app author and where the plugin
 # says it.
