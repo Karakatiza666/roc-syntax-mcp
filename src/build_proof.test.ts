@@ -188,3 +188,19 @@ test("validate names the proof, and the compiled row wants each module before th
   fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
   assert.equal(compiledCheck(dir)?.detail, "1 .tpl files, each with its module");
 });
+
+test("a file under a modulesElsewhere directory needs no module beside it", () => {
+  const dir = templated("elsewhere");
+  fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
+  fs.mkdirSync(path.join(dir, "checks/greet/routes/about"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "checks/greet/routes/about/Page.tpl"), "<p>About</p>\n");
+  // Without the field the route file wants a Page.roc beside it, which the tool refuses.
+  assert.match(compiledCheck(dir)!.detail!, /no module beside checks\/greet\/routes\/about\/Page\.tpl/);
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
+  for (const c of m.corpora) for (const l of c.languages ?? []) l.modulesElsewhere = ["routes"];
+  fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
+  assert.deepEqual(compiledCheck(dir), { name: "compiled", status: "ok", detail: "1 .tpl files, each with its module; 1 with modules elsewhere" });
+  // Only a directory name counts: a file named like one still needs its module.
+  fs.writeFileSync(path.join(dir, "checks/greet/routes.tpl"), "<p>x</p>\n");
+  assert.equal(compiledCheck(dir)?.status, "fail");
+});

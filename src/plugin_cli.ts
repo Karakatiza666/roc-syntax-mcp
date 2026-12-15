@@ -943,14 +943,22 @@ export function compiledCheck(dir: string): Check | null {
     .filter((f) => !f.split("/").some((part) => part.startsWith(".") || part === "node_modules"))
     .filter((f) => languages.some((l) => f.endsWith(l.extension)))
     .sort();
+  // A file under a `modulesElsewhere` directory has its module elsewhere, by
+  // another name; the gate checks it through its app as for any other.
+  const elsewhere = (f: string) => {
+    const l = languages.find((x) => f.endsWith(x.extension))!;
+    return f.split("/").slice(0, -1).some((part) => (l.modulesElsewhere ?? []).includes(part));
+  };
   const missing = sources.filter((f) => {
     const l = languages.find((x) => f.endsWith(x.extension))!;
-    return !fs.existsSync(path.join(dir, f.slice(0, -l.extension.length) + ".roc"));
+    return !elsewhere(f) && !fs.existsSync(path.join(dir, f.slice(0, -l.extension.length) + ".roc"));
   });
   if (missing.length > 0) {
     return bad("compiled", `no module beside ${missing.join(", ")}: compile them with the platform's tool first (the plugin's UPSTREAM says how)`);
   }
-  return ok("compiled", `${sources.length} ${[...new Set(languages.map((l) => l.extension))].join(", ")} files, each with its module`);
+  const away = sources.filter(elsewhere).length;
+  const exts = [...new Set(languages.map((l) => l.extension))].join(", ");
+  return ok("compiled", `${sources.length - away} ${exts} files, each with its module` + (away > 0 ? `; ${away} with modules elsewhere` : ""));
 }
 
 export async function validate(

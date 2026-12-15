@@ -160,6 +160,13 @@ export interface SourceLanguage {
    * gate checks it through its app, and no reader is served it.
    */
   compiles?: boolean;
+  /**
+   * Directory names whose files the tool compiles into modules somewhere else,
+   * under other names (Boink's `routes`: `routes/about/Page.boink` becomes
+   * `RoutesAboutPage.roc` beside the app). `validate` then wants no module
+   * beside those files. Only with `compiles`.
+   */
+  modulesElsewhere?: readonly string[];
 }
 
 /** One file of a topic or an example with more than one file, served under its path. */
@@ -894,7 +901,7 @@ function parseLanguages(raw: unknown, what: string): SourceLanguage[] {
   const seen = new Set<string>();
   return raw.map((l) => {
     if (typeof l !== "object" || l === null) throw new Error(`${what}: a languages entry is not an object`);
-    const { extension, fence, description, compiles } = l as Record<string, unknown>;
+    const { extension, fence, description, compiles, modulesElsewhere } = l as Record<string, unknown>;
     if (typeof extension !== "string" || !EXTENSION.test(extension)) {
       throw new Error(`${what}: language extension must be a dot and lowercase words, as .boink: ${String(extension)}`);
     }
@@ -913,7 +920,14 @@ function parseLanguages(raw: unknown, what: string): SourceLanguage[] {
     if (compiles !== undefined && typeof compiles !== "boolean") {
       throw new Error(`${what}: language ${extension}: compiles must be true or false`);
     }
-    return compiles ? { extension, fence, description, compiles } : { extension, fence, description };
+    if (
+      modulesElsewhere !== undefined &&
+      (compiles !== true || !Array.isArray(modulesElsewhere) || !modulesElsewhere.every((d) => typeof d === "string" && /^[^/\\.][^/\\]*$/.test(d)))
+    ) {
+      throw new Error(`${what}: language ${extension}: modulesElsewhere must be a list of directory names, with compiles`);
+    }
+    if (!compiles) return { extension, fence, description };
+    return modulesElsewhere ? { extension, fence, description, compiles, modulesElsewhere: modulesElsewhere as string[] } : { extension, fence, description, compiles };
   });
 }
 

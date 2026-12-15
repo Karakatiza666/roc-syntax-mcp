@@ -121,6 +121,7 @@ of the platform compiles to a Roc module:
 | `fence` | Matches `[a-z0-9-]+`, and is not `roc` |
 | `description` | One line that tells a reader what such a file is |
 | `compiles` | Optional. `true` when a file in this language compiles to the `.roc` module of the same stem beside it (`Board.boink` to `Board.roc`) |
+| `modulesElsewhere` | Optional, with `compiles`. Directory names whose files the tool compiles into modules elsewhere, by other names: `["routes"]` for Boink, which writes `routes/about/Page.boink` as `RoutesAboutPage.roc` beside the app. `validate` wants no module beside those files |
 
 This field is data only. A manifest never names a tool to run, so the host
 runs nothing for these files. The generated `.roc` module and the app that

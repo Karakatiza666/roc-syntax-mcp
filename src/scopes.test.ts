@@ -1277,6 +1277,10 @@ test("a declared language reaches the scope, and a topic serves each file in its
     { path: `${LANGS}/checks/greet/app.roc`, heading: "checks/greet/app.roc", fence: "roc" },
   ]);
   assert.equal(plain.parts, undefined);
+  // `modulesElsewhere` reaches the scope with the language.
+  const m = langsManifest();
+  m.corpora[0].languages[0].modulesElsewhere = ["routes"];
+  assert.deepEqual(fromManifest(LANGS, m).defs[0].languages?.[0].modulesElsewhere, ["routes"]);
   // `paths` and `tarball` read this list, so they cover `files` too.
   assert.ok(manifestPaths(langsManifest()).includes("checks/greet/app.roc"));
 });
@@ -1297,6 +1301,9 @@ test("the loader refuses a language it could not serve, and a topic file in no d
   refused((c) => (c.topics[0].files = ["checks/greet/notes.txt"]), /notes\.txt is in no language/);
   refused((c) => (c.topics[1].files = []), /files must be a non-empty list/);
   refused((c) => (c.languages[0].compiles = "yes"), /compiles must be true or false/);
+  refused((c) => (c.languages[0].modulesElsewhere = "routes"), /modulesElsewhere must be a list of directory names/);
+  refused((c) => (c.languages[0].modulesElsewhere = ["a/b"]), /modulesElsewhere must be a list of directory names/);
+  refused((c) => ((c.languages[0].modulesElsewhere = ["routes"]), delete c.languages[0].compiles), /with compiles/);
   // Greet.roc is the module boink-style tooling writes from Greet.tpl.
   refused((c) => (c.topics[0].files = ["checks/greet/Greet.roc", "checks/greet/app.roc"]), /Greet\.roc is compiled from a file beside it/);
 });
