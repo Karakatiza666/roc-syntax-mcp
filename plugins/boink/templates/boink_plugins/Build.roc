@@ -1,6 +1,7 @@
 ## Boink build plugins: a plugin turns a file of another format into a template (or makes a
 ## module that has no file), and boink compiles its output as a `.boink` file. This
-## Build.roc, beside app.roc, lists the app's plugins; boink builds it into a plugin runner
+## Build.roc, beside app.roc, gives one value `build : Build`: its plugins, and for a web
+## app what `boink build` writes (`web`); boink builds it into a plugin runner
 ## (`.boink/<app>/runner/`) and runs the plugins before it compiles the templates, in
 ## `boink build`, `check`, `test`, `run` and `dev`. plugins/steps/Steps.roc is a
 ## plugin written for this topic; Tea.steps is a file it claims, used in Site.boink as a
@@ -12,19 +13,21 @@
 ## (plugins/markdown of the Boink repository), so to use it, copy that directory into your
 ## project and change the `plugin:` line of its main.roc to the roc-boink-plugin-api URL
 ## below; it then works with nothing else from a checkout.
-app [plugins] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-plugin-DV8nnvAJwvRDPEbYYphmNpHN5EGYZHbRuUrkk28i5FKF.tar.zst",
-	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst",
+app [build] {
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-52uEzr56B5HVBeYoH7ZnirJPadPpqta1GnVm3G2q5wJC.tar.zst",
+	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst",
 	steps: "plugins/steps/main.roc",
 }
 
-import plugin.BoinkPlugin exposing [Use]
+import plugin.BoinkPlugin
+import plugin.Build
+import plugin.Web
 import steps.Steps
 
 # The markdown plugin, as examples/docs_md of the Boink repository names it (its own copy
 # repinned as above, so `md: "plugins/markdown/main.roc"` in the header):
 #   import md.Markdown
-#   plugins = [BoinkPlugin.use(Markdown.plugin, { holes: Bool.True })]
+#   build = Build.{ plugins: [BoinkPlugin.use(Markdown.plugin, { holes: Bool.True })] }
 # Each `.md` file is then a template. A page with no instance `<script>` is a component
 # (`<Intro />`); its front matter is the record `meta` of its module (`Intro.meta.title`):
 #   ---
@@ -40,8 +43,14 @@ import steps.Steps
 # starts with `{#`, `{:`, `{/` or `{@` is a block line; `\{` is a brace. A nested map in
 # the front matter (`nav:` then `  order: 1`) is the plugin's error FRONT MATTER at its line,
 # and `Hi {page` with no `}` is UNCLOSED HOLE at its column of the `.md` file.
-plugins : List(Use)
-plugins = [
+# `plugins : List(Use)` (0.0.3) is gone: boink then says "The platform expects your app
+# module to expose a definition named build". Both fields of `Build` are optional:
+# `plugins` (none) and `web` (`Web.site("dist")`). `web` is for a web app only: `Web.site(dir)`
+# or `Web.single("app.html")` (one HTML file), `.base("/docs")` (the URL path the app is
+# served under) and `.urls(Hash)`. A base without a leading `/` is WEB BASE; an output path
+# outside the app directory is WEB PATH.
+build : Build
+build = Build.{ web: Web.site("dist"), plugins: [
 	# `BoinkPlugin.use(plugin, options)`: roc checks the options against the plugin's own
 	# `Options` type, so `numbered: "yes"` is a roc type error here, at Build.roc, and boink
 	# says "the plugin runner did not build from ./Build.roc". Options that type-check but
@@ -56,7 +65,7 @@ plugins = [
 	# have its pinned `sha256` ... boink does not run it"). `boink plugin pin app.roc` writes
 	# the file's hash into this line. It runs in `.boink/<app>/` with only PATH and BOINK_* in
 	# its environment. A Roc plugin, by contrast, is pure: it reads no file, network or process.
-]
+] }
 
 # Other errors, each at the place that boink names:
 # - PLUGIN CRASH at the claimed file: "The plugin `steps` crashed in `transform`:" and the

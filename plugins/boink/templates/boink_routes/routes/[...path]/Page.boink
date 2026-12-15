@@ -1,0 +1,7 @@
+<!-- `[...path]` takes the rest of the path, `params.path : List(Str)`. At the root it is the
+     not-found page. Without one, boink warns ROUTE FALLBACK: an unknown URL is
+     `Route.NotFound` and shows the root layout with no page in it. -->
+<p id="not-found">
+  <boink:title>Not found</boink:title>
+  Nothing at /{Str.join_with(params.path, "/")}
+</p>

@@ -1,0 +1,41 @@
+<script lang="roc">
+import core.Io
+import core.Http
+
+# `/posts/3`: `[id=U64]` is a typed parameter, `params.id : U64`. A segment that `U64.from_str`
+# refuses (`/posts/abc`) does not match, and the next route in priority order gets it: static,
+# then typed, then `Str`, then optional, then rest. `[slug]` is a `Str`; `[id=Name]` takes a type
+# module of the app with `from_str`. Two untyped siblings (`posts/[slug]`, `posts/[name]`) are
+# ROUTE CLASH: "match the same URLs".
+# The page's state is new for each id. `{#await}` restarts when `params.id` changes, and leaving
+# the page cancels the request.
+Model : { draft : Str }
+
+Post : { title : Str }
+
+post! : U64, Io({}) => Try(Post, Http.Error)
+post! = |id, io| Http.get("/api/posts").path(id.to_str()).send!(io, Http.as_json({}))
+</script>
+
+<script module lang="roc">
+# `init` takes the parameters record. `init : {} -> Model` here is a roc type error that roc
+# reports in the generated router (.boink/app/Routes.boink): "This argument has the type: { id: U64 }".
+init : { id : U64 } -> Model
+init = |_params| { draft: "" }
+</script>
+
+<article id="post">
+  <!-- While `when` is true, an in-app navigation away is held in `nav.held` (the root
+       layout shows it), and a tab close or reload asks first. `holds={Query}` also holds a
+       change of the query, `holds={Fragment}` any change. -->
+  <boink:leave when={draft != ""} />
+  {#await |io| post!(params.id, io)}
+    <p><boink:title>Loading post {params.id}</boink:title>Loading</p>
+  {:then p}
+    <h1 id="title"><boink:title>{p.title}</boink:title>{p.title}</h1>
+  {:catch err}
+    <p id="error">{Http.message(err)}</p>
+  {/await}
+  <textarea id="draft" aria-label="Draft" bind:value={draft}></textarea>
+  <a href={Route.href(PostsId({ id: params.id + 1 }))}>Next post</a>
+</article>

@@ -1,0 +1,5 @@
+<!-- routes/Page.boink is the URL `/` (the tag `Index`). A page with no state needs no script. -->
+<section id="home">
+  <h1>Home</h1>
+  <p id="hello">{if root.user == "" "Signed out" else "Signed in as ${root.user}"}</p>
+</section>

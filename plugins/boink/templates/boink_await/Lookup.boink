@@ -1,6 +1,7 @@
 <script lang="roc">
 import core.Ctx
 import core.Io
+import core.Http
 import core.Writer
 
 Model : { query : Str, retry : U64, saved : Str, busy : Bool, tick : U64, picked : Str }
@@ -9,13 +10,15 @@ Item : { id : Str, name : Str }
 
 # An await task gets `Io({})`: HTTP, time and child tasks, but no model. An
 # `io.write!(|m| { ..m, saved: body })` here fails: "a record with no fields".
-# Its error list is checked: `Try(Str, [Canceled])` with `get_text!(...)?` fails.
+# HTTP is `core.Http`, a request as a value: `Http.get(url).send!(io, Http.as_text)`.
+# `io.get_text!` and `io.request!` are gone. Its error is `Http.Error`
+# (`Canceled` or `HttpErr(Problem)`); `Try(Str, [Canceled])` with `send!(...)?` fails.
 # `_retry` is unused, but reading it puts `retry` in the await's default key,
 # so the Retry button below restarts the task.
-lookup! : Str, U64, Io({}) => Try(Str, [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
+lookup! : Str, U64, Io({}) => Try(Str, Http.Error)
 lookup! = |q, _retry, io| {
   io.sleep!(250)?
-  io.get_text!("https://api.example.com/search?q=${q}")
+  Http.get("https://api.example.com/search").query("q", q).send!(io, Http.as_text)
 }
 
 items! : Io({}) => Try(List(Item), [Canceled])
@@ -67,7 +70,7 @@ init! = |_args, _ctx| { query: "", retry: 0, saved: "", busy: Bool.False, tick: 
     <!-- Any `Err` but `Canceled`. Each part has ONE root element: a `<p>` and
          a `<button>` side by side is the boink error ONE ROOT. -->
     <div>
-      <p>{Str.inspect(err)}</p>
+      <p>{Http.message(err)}</p>
       <button onclick={|_| retry = retry + 1}>Retry</button>
     </div>
   {/await}

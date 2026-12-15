@@ -1,0 +1,279 @@
+<script lang="roc">
+# A booking form: a `Form(Draft, Code)` in the model. The inputs `bind:` into
+# `booking.draft.<field>`; `Draft.check` (a `valid` schema) gives the output a submit sends
+# (`Out`) or one issue per bad field, at its path. Issues are derived on every read and show
+# only under a touched path (blur, a choice's change, or a submit).
+import core.Bind
+import core.Ctx
+import core.Form
+import core.Http
+import core.Io
+import valid.Checked
+import valid.Date
+import valid.Num
+import valid.Schema
+import valid.Text
+import valid.Value
+
+Plan : [Basic, Pro]
+
+Guest : { id : Str, name : Str }
+
+# What a submit sends: plain values. `.json(o)` needs a JSON encoder for each field: a tag
+# union like `Plan` has one; valid's `Date` does not ("a method named encoder_for", at `spec`),
+# so `day` leaves the schema as text.
+Out : { handle : Str, seats : U8, day : Str, plan : Plan, guests : List(Str) }
+
+# The draft is what the inputs hold, so each field has the type its input gives (FM10):
+# a number or text-entry input a `Bind.Entry(t)` (`Err(Empty)`, `Err(Bad(text))`), a select
+# with a placeholder a `Try(Plan, [None])`, the rows a `List` with a key in each row.
+# The draft must be a nominal type (`:=`) with a method `check`. With `Draft : { ... }` every
+# form call fails: "A where clause requires the check method here". `is_eq` is for
+# `booking.draft != booking.initial` below; without it that line fails ("doesn't have a
+# is_eq method").
+Draft := { handle : Str, seats : Bind.Entry(U8), day : Bind.Entry(Date), plan : Try(Plan, [None]), guests : List(Guest) }.{
+  check : Draft -> Checked.Report(Out, [Taken, NoRoom])
+  check = |d| booking_schema.report(d)
+  is_eq : _
+}
+
+# The issue code of the form: valid's codes and the app's own (`Custom(Taken)`). It must be
+# `Checked.Code(...)`, as `Form.submit!` puts a 422's text in `Server(Str)`: with
+# `Form(Draft, [Taken, NoRoom])` the submit fails ("needs ... Writer(Form(Draft, [Server(Str)]))").
+Code : Checked.Code([Taken, NoRoom])
+
+opening : Date
+opening = Date.from_str("2027-01-01") ?? crash "bad date"
+
+# The schema of one row. Its paths are `name`; `list` puts `guests.<key>` in front.
+guest : Schema(Guest, Str, [Taken, NoRoom])
+guest = Schema.object(|g| Text.new({}).trim().required().at("name", g.name))
+
+# One rule chain per field, then `.at(path, value)`. Each `at` also writes the field's hint,
+# which boink turns into native attributes (FM9). The record builder ends in `.Checked`;
+# without it `Schema.object` fails ("needs the first argument to be ... -> Checked(_o, _e)").
+booking_schema : Schema(Draft, Out, [Taken, NoRoom])
+booking_schema =
+  Schema.object(
+    |d| {
+      # Rules run in order and the first failure is the issue. `trim()` goes first:
+      # `min_len(3).trim()` counts the spaces and passes "  ab " (see the expects).
+      handle: Text.new({}).trim().min_len(3).max_len(20).at("handle", d.handle),
+      # `Num` reads a `Bind.Entry`: `Err(Empty)` is `Required`, `Err(Bad(_))` is `Malformed`.
+      seats: Num.new({}).min(1).max(8).at("seats", d.seats),
+      # `Num` also orders dates. `map` turns the output into text for the JSON body.
+      day: Num.new({}).min(opening).map(|x| x.to_str()).at("day", d.day),
+      # A select with a placeholder: `Err(None)` is `Required`, the output is the `Plan`.
+      plan: Value.new({}).required().at("plan", d.plan),
+      # The row key (`|g, _| g.id`) must be the key of the `{#each}` below.
+      guests: guest.list(|g, _| g.id).max_items(3).at("guests", d.guests),
+    }.Checked,
+  )
+  # A rule over several fields, reported at one path. It runs only when every field passed.
+  .refine(|o| if o.guests.len() >= o.seats.to_u64() [{ path: "seats", code: Custom(NoRoom) }] else [])
+
+en : Code -> Str
+en = |c|
+  Checked.en(
+    c,
+    |e|
+      match e {
+        Taken => "That handle is taken"
+        NoRoom => "Book a seat for each guest and for you"
+      },
+  )
+
+api = "https://api.example.com"
+
+# The async check of `handle`. `Err(code)` puts the code at the path of its `later` entry.
+handle_free! : Draft, Io({}) => Try({}, Code)
+handle_free! = |d, io|
+  match Http.get("${api}/handles").path(d.handle).send!(io, Http.empty) {
+    Ok({}) => Err(Custom(Taken))
+    Err(_) => Ok({})
+  }
+
+# `send!` gets the checked `Out`. A 422 with `{"errors":[{"path","message"}]}` (or
+# `pointer` and `detail`) becomes `Server(text)` issues at those paths; any other failure is
+# `state == Failed(problem)`. `later` runs again in each submit, before `send!`.
+spec : Form.Spec(Draft, Out, Code)
+spec = {
+  send!: |o, io| Http.post("${api}/bookings").json(o).send!(io, Http.empty),
+  later: [{ path: "handle", wait: 300, run!: handle_free! }],
+}
+
+# "Save draft": the draft with no check. `.json(d)` fails: `Draft` is nominal and has no
+# JSON encoder ("a method named encoder_for"), so send a record of the fields you need.
+put_draft! : Draft, Io({}) => Try({}, Http.Error)
+put_draft! = |d, io| Http.put("${api}/drafts").json({ handle: d.handle }).send!(io, Http.empty)
+
+# boink checks a literal path in `booking.issues("...")` (FORM PATH). Through this helper the
+# path is a parameter: `message(booking, "handel")` compiles and never shows a message.
+message : Form(Draft, Code), Str -> Str
+message = |f, path| f.issues(path).first().map_ok(|x| en(x.code)) ?? ""
+
+# `f.issues("guests")` covers the rows too (`guests.g1.name`). The list's own message keeps
+# only the issues at "guests" (`TooMany(3)`).
+list_message : Form(Draft, Code) -> Str
+list_message = |f| f.issues("guests").keep_if(|x| x.path == "guests").first().map_ok(|x| en(x.code)) ?? ""
+
+blank : Draft
+blank = { handle: "", seats: Ok(1), day: Err(Empty), plan: Err(None), guests: [] }
+
+Model : { booking : Form(Draft, Code), next : U64 }
+
+paths : Form(Draft, Code) -> List(Str)
+paths = |f| f.issues("").map(|x| x.path)
+
+# A new form shows no issue; `touch("")` (what a submit does) shows them all.
+expect {
+  f0 : Form(Draft, Code)
+  f0 = Form.new(blank)
+  paths(f0) == [] and paths(f0.touch("")) == ["handle", "day", "plan"]
+}
+
+# A row's path uses its key; the hint's `index` has its place (a server's index path maps back).
+expect {
+  d : Draft
+  d = { ..blank, guests: [{ id: "g7", name: "" }] }
+  d.check().hints.find_first(|h| h.path == "guests.g7.name").map_ok(|h| h.index) == Ok("guests.0.name")
+}
+
+expect Text.new({}).trim().min_len(3).parse("  ab ") == Err([{ path: "", code: TooShort(3) }])
+expect Text.new({}).min_len(3).trim().parse("  ab ") == Ok("ab")
+
+expect {
+  e : Bind.Entry(U8)
+  e = Err(Bad("x"))
+  Num.new({}).min(1).parse(e) == Err([{ path: "", code: Malformed }])
+}
+
+# `refine` gives NoRoom only when all fields pass; with an empty handle it is silent.
+expect {
+  d : Draft
+  d = { handle: "ann", seats: Ok(1), day: Date.from_str("2027-02-01").map_err(|_| Empty), plan: Ok(Pro), guests: [{ id: "g1", name: "Bo" }] }
+  e : Draft
+  e = { ..d, handle: "" }
+  d.check().output.map_err(|is| is.map(|x| x.path)) == Err(["seats"]) and e.check().output.map_err(|is| is.map(|x| x.path)) == Err(["handle"])
+}
+
+# The 422 body a Roc server writes with the same schema (`Checked.problem`).
+expect Checked.problem([{ path: "handle", code: Custom(Taken) }], en) == "{\"errors\":[{\"path\":\"handle\",\"message\":\"That handle is taken\"}]}"
+
+# A 422 that points at a row by index lands on the row's key.
+expect {
+  d : Draft
+  d = { ..blank, guests: [{ id: "g7", name: "Bo" }] }
+  f0 : Form(Draft, Code)
+  f0 = Form.new(d)
+  res = { status: 422, url: "", headers: [], body: "{\"errors\":[{\"pointer\":\"#/guests/0/name\",\"detail\":\"No such guest\"}]}".to_utf8() }
+  f1 = Form.sent(f0.touch("guests"), d, d.check().hints, Err(HttpErr(Status(res))))
+  f1.issues("guests").map(|x| x.path) == ["guests.g7.name"] and message(f1, "guests") == "No such guest"
+}
+
+# The blur of a row touches `guests.g1.name`, which does not cover the list's `TooMany` at
+# "guests": it shows after `touch("guests")` (the Add button) or a submit. And `issues("guests")`
+# gives the rows' issues too, so the list's message filters.
+expect {
+  rows = ["g1", "g2", "g3", "g4"].map(|id| { id, name: "" })
+  f0 : Form(Draft, Code)
+  f0 = Form.new({ ..blank, guests: rows })
+  f1 = f0.touch("guests.g1.name")
+  f2 = f0.touch("guests")
+  list_message(f1) == "" and list_message(f2) == "At most 3 items" and message(f2, "guests") == "At most 3 items" and f2.issues("guests").len() == 5
+}
+
+# An `{#each}` keyed by another field than the schema's row key: boink's key is
+# `guests.<name>.name` (see `boink emit`), the issue is at `guests.g1.name`, so the row is never
+# `aria-invalid` and its blur touches nothing. `boink check` says nothing.
+expect {
+  f : Form(Draft, Code)
+  f = Form.new({ ..blank, guests: [{ id: "g1", name: "" }] }).touch("")
+  f.issues("guests..name").is_empty() and !f.issues("guests.g1.name").is_empty()
+}
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { booking: Form.new(blank), next: 1 }
+</script>
+
+<main>
+  <!-- Unsaved edits: on Blitz the close of the window asks "Discard unsaved changes?" (per the
+       0.0.4 changelog, RT11). The `!=` needs `is_eq` on Draft. -->
+  <boink:leave when={booking.draft != booking.initial} />
+  <!-- The submit is a task on the form's writer: `ctx.at(booking).run!`. With `ctx.run!(|io, w| ...)`
+       it fails: "run! needs the first argument to be: Io(Model) => ...". It checks, runs
+       `spec.later`, sends, and writes the outcome; a second submit while one is out does
+       nothing. boink adds `novalidate` to the <form> and a focus effect that moves the focus
+       to the first invalid field after a refused submit. -->
+  <form id="book" onsubmit={|_, ctx| ctx.at(booking).run!(|io, w| Form.submit!(w, io, spec))}>
+    <!-- For each `bind:` into `booking.draft.<rest>` boink adds the key `<rest>`, `edit(key)`
+         after the write, `touch(key)` on blur, `aria-invalid`, `name`, and the native
+         attributes of the rules (here `required`, `minlength`, `maxlength`; `boink explain`
+         lists them). Do not write them: `onblur={|_| booking = booking.touch("handle")}` is
+         the warning DUPLICATE, and `aria-invalid="false"` is TYPED ATTRIBUTE (it takes a Bool
+         in braces). Blitz honors only `required`, per the 0.0.4 changelog (FM9).
+         The async check: `oninput` beside `bind:value` runs after the bind's write.
+         `latest!` cancels the older check; `wait` in `later` is the debounce. With
+         `ctx.latest!` (no `ctx.at(booking)`) it fails: "latest! needs the second argument to
+         be: Io(Model) => ...". The path must be one of `spec.later`: a typo ("handel")
+         compiles, gives no FORM PATH, and the check does nothing (Form.roc `check_later!`). -->
+    <input id="handle" bind:value={booking.draft.handle} oninput={|_, ctx| ctx.at(booking).latest!("handle", |io, w| Form.check_later!(w, io, spec, "handle"))} />
+    <small id="checking">{if booking.checking.contains("handle") "checking..." else ""}</small>
+    <small id="handle-msg">{message(booking, "handle")}</small>
+    <!-- `seats : Bind.Entry(U8)`. As `U8` it is BIND TYPE ("the input can hold \"\" or text
+         that is no number ... Declare the field `Bind.Entry(U8)`"); as `Str` too ("a `Str`
+         cannot tell empty from bad"). boink writes `min`, `max`, `step` here from the rules. -->
+    <input id="seats" type="number" bind:value={booking.draft.seats} />
+    <small id="seats-msg">{message(booking, "seats")}</small>
+    <!-- `day : Bind.Entry(Date)` (valid's Date). On `type="date"` a `Str` field is BIND TYPE
+         ("Declare the field `Bind.Entry(Date)`"). Blitz has no date editor (per the 0.0.4
+         recipe "Forms"), so this is a text input; on it boink writes `minlength` and
+         `maxlength`, not `min` and `max`, and the schema's `min` still checks it. -->
+    <input id="day" type="text" placeholder="YYYY-MM-DD" bind:value={booking.draft.day} />
+    <small id="day-msg">{message(booking, "day")}</small>
+    <!-- A typed select binds the type of its options' `value={...}`: `Try(Plan, [None])`. A
+         choice is touched at its change, not on blur. BIND TYPE refuses an option with no
+         `value` ("has no `value`"), an option inside `{#if}` (write it with `{#each}`), and
+         a `List(Plan)` field without `multiple` ("it picks one option"). -->
+    <select id="plan" bind:value={booking.draft.plan}>
+      <option value={Err(None)}>Choose a plan</option>
+      <option value={Ok(Basic)}>Basic</option>
+      <option value={Ok(Pro)}>Pro</option>
+    </select>
+    <small id="plan-msg">{message(booking, "plan")}</small>
+    <!-- The each key must be the schema's row key (`g.id`): boink builds the field's key
+         `guests.<g.id>.name` from it. A message here takes an interpolated path, which
+         FORM PATH does not check; a literal one (`booking.issues("guest")`) it does. -->
+    {#each booking.draft.guests as g (g.id)}
+      <div class="guest">
+        <input aria-label="Guest" bind:value={g.name} />
+        <small>{message(booking, "guests.${g.id}.name")}</small>
+        <button type="button" onclick={|_| drop(g)}>Remove</button>
+      </div>
+    {/each}
+    <small id="guests-msg">{list_message(booking)}</small>
+    <!-- Every <button> in the form needs a `type`. Without it: BUTTON TYPE ("a button with
+         no type submits its form"). `touch("guests")` shows the list's own issue (TooMany). -->
+    <button id="add" type="button" onclick={|_| {
+      booking.draft.guests = booking.draft.guests.append({ id: "g${next.to_str()}", name: "" })
+      booking = booking.touch("guests")
+      next = next + 1
+    }}>Add a guest</button>
+    <!-- `type="reset"` is RESET: the browser resets the fields without input events. A new
+         form from `initial` resets the model and the screen. -->
+    <button id="clear" type="button" onclick={|_| booking = Form.new(booking.initial)}>Clear</button>
+    <button id="draft" type="button" onclick={|_, ctx| ctx.at(booking).run!(|io, w| Form.save!(w, io, put_draft!))}>Save draft</button>
+    <button id="send" type="submit" aria-busy={booking.state == Sending}>Book</button>
+    <!-- Show `Failed(p)`. If nothing reads `booking.state`: the warning FORM STATE ("a submit
+         that fails ... shows nothing"). `aria-busy` above reads it too, so that alone silences
+         the warning and a failure still shows nothing. -->
+    {#match booking.state}
+      {:case Failed(p)}<p id="outcome" role="alert">{Http.message(HttpErr(p))}</p>
+      {:case Sent}<p id="outcome" role="status">Booked</p>
+      {:case Sending}<p id="outcome">Sending...</p>
+      {:case Editing}<p id="outcome"></p>
+    {/match}
+  </form>
+</main>

@@ -3,9 +3,9 @@
 ## `View`, but only the template compiler derives read and write sets: in L3 every hole reads
 ## all and every handler writes all (its scope) unless you add `Html.scope` and `.writes`.
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
 }
 
 import core.App
@@ -16,6 +16,7 @@ import core.Attr
 import core.Await
 import core.Ctx
 import core.Io
+import core.Http
 import core.Lens
 import core.Lift
 import core.Motion
@@ -24,7 +25,8 @@ import core.TestHost
 
 Todo : { id : U64, title : Str, done : Bool }
 
-LoadErr : [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8]
+# HTTP is `core.Http`: a request value sent from a task (`io.get_text!` is gone in 0.0.4).
+LoadErr : Http.Error
 
 Model : {
 	draft : Str,
@@ -247,11 +249,11 @@ tasks_part =
 			scope("user", Html.effect(|m| m.user, greet!)),
 			# Keeps a `Remote` up to date: Loading, then Ready or Failed. A stale load never writes.
 			# The `Remote` error union must contain `Canceled`: `Remote(Str, [Oops])` is rejected.
-			Html.load(|m| m.user, bio, |u, io| io.get_text!("https://example.com/u/${u}")),
+			Html.load(|m| m.user, bio, |u, io| Http.get("https://example.com/u").path(u).send!(io, Http.as_text)),
 			# The await task gets `Io({})`: `io.read!(|m| m.user)` is "a record with no fields". Pass
 			# what it needs through the key (its first argument). The parts read all
 			# in L3: wrap the `then` part in a `scope` to narrow it (templates do it for you).
-			Html.await(|m| m.user, |u, io| io.get_text!("https://example.com/u/${u}"), text("loading"), |b| scope("user", text_of(|m| "${m.user}: ${b}")), |e| text(Str.inspect(e))),
+			Html.await(|m| m.user, |u, io| Http.get("https://example.com/u").path(u).send!(io, Http.as_text), text("loading"), |b| scope("user", text_of(|m| "${m.user}: ${b}")), |e| text(Http.message(e))),
 			# User-started work: write `pending` now, then run; `_latest` cancels the previous run.
 			el("button", [Html.on_click_run(|m| { ..m, user: "..." }, |io| io.write!(|m| { ..m, user: "bob" }) |> ok)], [text("run")]),
 			el("button", [Html.on_click_latest("save", |m| m, save!)], [text("save")]),
@@ -310,7 +312,8 @@ subs_part =
 			Html.on_scheme(|s, m| { ..m, dark: s == Dark }),
 			Html.on_reduced_motion(|_reduce, m| m),
 			el("input", [attr("type", "file"), Html.on_file(|f, m| { ..m, draft: f.name })], []),
-			# `on_port`, `on_port_with` and `on_url_change` are web only: the desktop router has no arm for them.
+			# `on_port` and `on_port_with` take any name on the web; Blitz has only `boink.nav`, the
+			# history (`core.Router`). `on_url_change` is gone (0.0.4): use `Router`.
 			# Mount a frame subscription only while something moves, so the host idles.
 			scope("bar", show(|m| m.bar.moving(), Html.on_frame(|t, m| { ..m, bar: m.bar.step(t) }))),
 			el("div", [Html.style_of("width", |m| "${(m.bar.value() * 100).to_str()}%")], []),

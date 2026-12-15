@@ -24,9 +24,9 @@
 ## `expect count checkbox 1`, `expect attr window title "Widgets (0 left)"` and
 ## `expect model "files: [\"notes.txt\"]"`. The render law is checked after each event.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-dvui-platform-Bo5gxZrJXqK6s9MLD1Xoy7ckNj2FxA2QnrLdkuiTkjup.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
-  dvui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-dvui-EQiY9T7kkAv3MniA2GSQLaAKRXYxQxFS4G7eHMGH6JiE.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-platform-EMAiDqXohJQNHFk6uLd4JSFuTf3E4TjheZ1g611KdgeZ.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+  dvui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-2HRLs9ghDhDPpj2zQ1VAgEC5YzcCUnPFp7VuDk2Fbrz4.tar.zst",
 }
 
 import core.App

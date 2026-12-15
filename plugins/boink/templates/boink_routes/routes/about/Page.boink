@@ -1,0 +1,6 @@
+<!-- routes/about/Page.boink is `/about` (the tag `About`). boink writes it as a static shell
+     too (about.html and about/index.html), so a static host answers it with 200. -->
+<section id="about">
+  <boink:title>About</boink:title>
+  <h1>About</h1>
+</section>

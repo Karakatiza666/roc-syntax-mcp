@@ -1,0 +1,120 @@
+<script lang="roc">
+import core.Ctx
+import core.Form
+import core.Http
+import core.Io
+import valid.Checked
+import valid.Schema
+import valid.Text
+import valid.Value
+
+# The form of examples/form_tpl. The draft is what the inputs hold (`Draft`); its `check` is a
+# `valid` schema that gives the output a submit sends (`User`) or an issue with a path for each
+# field, a row by its key (`rows.r2.label`). An issue shows once its field is touched (blur, a
+# choice's change, or the submit), is derived on every read, and a server's 422 adds its own at
+# the field it names (`found`).
+Row : { id : Str, label : Str }
+
+Code : Checked.Code([Taken])
+
+User : { name : Str, email : Str, agree : Bool, rows : List(Str) }
+
+Draft := { name : Str, email : Str, agree : Bool, rows : List(Row) }.{
+  check : Draft -> Checked.Report(User, [Taken])
+  check = |d| user.report(d)
+  is_eq : _
+}
+
+row : Schema(Row, Str, [Taken])
+row = Schema.object(|r| Text.new({}).trim().required().at("label", r.label))
+
+user : Schema(Draft, User, [Taken])
+user = Schema.object(
+  |d| {
+    name: Text.new({}).trim().min_len(2).at("name", d.name),
+    email: Text.new({}).trim().email().at("email", d.email),
+    agree: Value.new({}).accepted().at("agree", d.agree),
+    rows: row.list(|r, _| r.id).at("rows", d.rows),
+  }.Checked,
+)
+
+en : Code -> Str
+en = |c| Checked.en(c, |Taken| "That name is taken")
+
+# The name is asked of the server while it is typed (`Form.check_later!` under `latest!`): a
+# 200 means the name exists, so it is taken.
+name_free! : Draft, Io({}) => Try({}, Code)
+name_free! = |d, io|
+  match Http.get("/api/names").path(d.name).send!(io, Http.empty) {
+    Ok({}) => Err(Custom(Taken))
+    Err(_) => Ok({})
+  }
+
+spec : Form.Spec(Draft, User, Code)
+spec = {
+  send!: |u, io| Http.post("/api/signup").json(u).send!(io, Http.empty),
+  later: [{ path: "name", wait: 300, run!: name_free! }],
+}
+
+# "Save draft": the draft as it is, with no check.
+put_draft! : Draft, Io({}) => Try({}, Http.Error)
+put_draft! = |d, io| Http.put("/api/drafts").json({ name: d.name, email: d.email }).send!(io, Http.empty)
+
+message : Form(Draft, Code), Str -> Str
+message = |f, path| f.issues(path).first().map_ok(|x| en(x.code)) ?? ""
+
+state_text : [Editing, Sending, Sent, Failed(Http.Problem)] -> Str
+state_text = |s|
+  match s {
+    Editing => "editing"
+    Sending => "sending"
+    Sent => "sent"
+    Failed(_) => "failed"
+  }
+
+Model : { signup : Form(Draft, Code), next : U64, shown : Bool }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_flags, _ctx| { signup: Form.new({ name: "", email: "", agree: Bool.False, rows: [] }), next: 1, shown: Bool.True }
+</script>
+
+<main>
+  <button id="hide" type="button" onclick={|_| shown = Bool.False}>Hide</button>
+  <button id="show" type="button" onclick={|_| shown = Bool.True}>Show</button>
+  {#if shown}
+    <form id="form" aria-busy={signup.state == Sending} onsubmit={|_, ctx| ctx.at(signup).run!(|io, w| Form.submit!(w, io, spec))}>
+      <label for="name">Name</label>
+      <input id="name" aria-describedby="name-msg" bind:value={signup.draft.name} oninput={|_, ctx| ctx.at(signup).latest!("name", |io, w| Form.check_later!(w, io, spec, "name"))} />
+      <small id="name-msg" aria-live="polite">{message(signup, "name")}</small>
+      <small id="checking">{if signup.checking.contains("name") "checking..." else ""}</small>
+      <label for="email">Email</label>
+      <input id="email" type="email" aria-describedby="email-msg" bind:value={signup.draft.email} />
+      <small id="email-msg" aria-live="polite">{message(signup, "email")}</small>
+      <label><input id="agree" type="checkbox" bind:checked={signup.draft.agree} /> I agree</label>
+      <small id="agree-msg" aria-live="polite">{message(signup, "agree")}</small>
+      {#each signup.draft.rows as r (r.id)}
+        <div class="row">
+          <input id={"row-${r.id}"} aria-label="Row" bind:value={r.label} />
+          <small id={"row-${r.id}-msg"} aria-live="polite">{message(signup, "rows.${r.id}.label")}</small>
+          <button id={"rm-${r.id}"} type="button" onclick={|_| drop(r)}>Remove</button>
+        </div>
+      {/each}
+      <button id="add" type="button" onclick={|_| {
+        signup.draft.rows = signup.draft.rows.append({ id: "r${next.to_str()}", label: "" })
+        next = next + 1
+      }}>Add a row</button>
+      <button id="save" type="submit">Save</button>
+      <button id="draft" type="button" onclick={|_, ctx| ctx.at(signup).run!(|io, w| Form.save!(w, io, put_draft!))}>Save draft</button>
+      {#match signup.state}
+        {:case Failed(p)}<p id="outcome" role="alert">{Http.message(HttpErr(p))}</p>
+        {:case Sent}<p id="outcome" role="status">Saved</p>
+        {:case _}<p id="outcome"></p>
+      {/match}
+    </form>
+  {/if}
+  <p id="state">{state_text(signup.state)}</p>
+  <p id="clean">{if signup.draft == signup.initial "clean" else "dirty"}</p>
+  <p id="counts">submits {signup.submits} focus {signup.focus}</p>
+</main>

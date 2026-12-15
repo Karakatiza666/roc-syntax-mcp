@@ -1,0 +1,119 @@
+<script lang="roc">
+import core.Ctx
+import core.Input
+
+# Pointer input. Every pointer handler gets an `Input.PointerEvent` (not a Str: the text
+# payload of 0.0.3 is gone): `e.x`, `e.y` (client px, F64), `e.local` (the point and box of
+# the element whose handler runs), `e.movement`, `e.button`, `e.buttons`, `e.mods`, `e.kind`
+# (Mouse, Pen, Touch, Keyboard), `e.id`, `e.clicks`, `e.pressure`, `e.tilt`, `e.samples`.
+# `onwheel` gets an `Input.WheelEvent` (`dx`, `dy`, `zoom`, `mods`); `onhover` and `onlock`
+# get a Bool. A 0.0.3 test of the text, `onclick={|e| ... e == ""}`, is a type mismatch: "This
+# string literal is being used where a non-string type is needed".
+# A drag with `onpointerdown|capture` is in boink_drag_drop (Board.boink); not repeated here.
+Row : { name : Str, on : Bool }
+
+Menu : { open : Bool, x : F64, y : F64, touch : Bool }
+
+# Keep the closing `}` of `Model` on the line of its last field. A `}` on a line of its own
+# is the error MODEL: "`Model` is not a record type".
+Model : { hot : Bool, menu : Menu, ink : List(Input.Sample), zoom : F64, base : F64, ptrs : Input.Pointers, rows : List(Row), anchor : U64, locked : Bool, yaw : F64 }
+
+closed : Menu
+closed = { open: Bool.False, x: 0, y: 0, touch: Bool.False }
+
+menu_style : Menu -> Str
+menu_style = |m| "position: absolute; left: ${m.x.to_str()}px; top: ${m.y.to_str()}px"
+
+# Rows `a` to `b` (either order) get `on`.
+select_range : List(Row), U64, U64 -> List(Row)
+select_range = |rows, a, b| {
+  lo = a.min(b)
+  hi = a.max(b)
+  rows.map_with_index(|r, i| if i >= lo and i <= hi { ..r, on: Bool.True } else r)
+}
+
+# Two fingers: the zoom at the gesture's start times the pinch's scale.
+pinched : Input.Pointers, F64, F64 -> F64
+pinched = |ptrs, base, zoom|
+  match ptrs.pinch() {
+    Ok(p) => base * p.scale
+    Err(NotTwo) => zoom
+  }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| fresh
+
+# A def of this script is `Pointer.fresh` in app.roc. A def of the first script is not:
+# "Pointer is in scope, but it has no associated fresh".
+fresh : Model
+fresh = {
+  hot: Bool.False,
+  menu: closed,
+  ink: [],
+  zoom: 1,
+  base: 1,
+  ptrs: Input.Pointers.none,
+  rows: [{ name: "a", on: Bool.False }, { name: "b", on: Bool.False }, { name: "c", on: Bool.False }, { name: "d", on: Bool.False }],
+  anchor: 0,
+  locked: Bool.False,
+  yaw: 0,
+}
+</script>
+
+<div>
+  <!-- Hover: `true` on enter, `false` on leave, from a mouse or a pen (per the 0.0.4
+       changelog a finger has none).
+       `onmouseenter`, `onmouseover`, `onpointerleave` and the rest are the error UNKNOWN EVENT:
+       "write `onhover={|on| ...}`". `onhover={|e| hot = e.x > 0}` is a type mismatch: "It is:
+       Bool". `onmousedown` is UNKNOWN EVENT too ("write `onpointerdown`"), and `onkeypress`
+       ("write `onkeydown`"). -->
+  <div id="hover" class={if hot "hot" else ""} onhover={|on| hot = on}>{if hot "over" else "out"}</div>
+
+  <!-- Context menu: the secondary button, and a finger held 500 ms (`e.kind == Touch`; per the
+       0.0.4 changelog, on the web, Blitz and DVUI). `|prevent` hides the browser's own menu. -->
+  <div id="area" oncontextmenu|prevent={|e| menu = { open: Bool.True, x: e.x, y: e.y, touch: e.kind == Touch }} onclick={|_| menu = closed}>right-click or hold</div>
+  {#if menu.open}
+    <ul id="menu" style={menu_style(menu)}><li>{if menu.touch "long press" else "menu"}</li></ul>
+  {/if}
+
+  <!-- Ink: `e.samples` holds every move since the last call, oldest first (one pass of the
+       host's loop can hold many). The host sends samples only to an `onpointermove` that reads
+       `e.samples` or passes `e` on whole. In another handler they are always empty, with no
+       error: `onpointerdown={|e| ink = e.samples}` decodes with `Input.pointer` (boink emit).
+       `ontouchstart` is UNKNOWN EVENT: "write `onpointerdown` and test `e.kind == Touch`". -->
+  <div id="ink" style="height: 80px" onpointerdown|capture={|_| ink = []} onpointermove={|e| if e.buttons.primary { ink = ink.concat(e.samples) }}>{ink.len()}</div>
+
+  <!-- Zoom. A trackpad pinch and Control with the wheel come as `onwheel` with `w.zoom`; a
+       plain wheel has `zoom` false. Two fingers come as pointers: feed `Input.Pointers` from
+       down, move, up and cancel. The statements of a handler run in order, so `pinched` sees
+       the new `ptrs`. `ptrs.moved(e)` passes `e` whole, so this move also gets the samples
+       (`boink emit`: "pointermove, no list, samples"). -->
+  <div id="zoom" style="height: 80px" onwheel|prevent={|w| if w.zoom { zoom = zoom * (1 - w.dy / 100) }} onpointerdown|capture={|e| { ptrs = ptrs.down(e); base = zoom }} onpointermove={|e| { ptrs = ptrs.moved(e); zoom = pinched(ptrs, base, zoom) }} onpointerup={|e| ptrs = ptrs.up(e)} onpointercancel={|e| ptrs = ptrs.up(e)}>{zoom}</div>
+
+  <!-- Shift-click range select. The click handler goes on the row. On the checkbox,
+       `onclick` is the error VALUE EVENT: "`onclick` on a checkbox is its value change. Read
+       it with `bind:checked` or `onchange`". The same error for a radio, range, `<select>`,
+       `<option>`, and a `<label>` with `for` or around a control. The row's click runs after
+       the checkbox's change, so it sees the new value. -->
+  <ul id="rows">
+    {#each rows as r, i (r.name)}
+      <li onclick={|e| { if e.mods.shift { rows = select_range(rows, anchor, i) }; anchor = i }}><input type="checkbox" bind:checked={r.on} />{r.name}</li>
+    {/each}
+  </ul>
+  <!-- `<input type={t} onclick={...}>` compiles with a warning (○ VALUE EVENT): "boink cannot
+       tell the type". Write the `type` as text. -->
+
+  <!-- Pointer lock: a press locks the pointer; `e.movement` is the raw motion (the cursor
+       hides, per the 0.0.4 changelog). Escape ends it, so does `ctx.unlock_pointer!()`. `onlock` reports both
+       edges. `|lock` and `|capture` go only on `onpointerdown`: `onpointermove|lock` and
+       `onclick|capture` are the error MODIFIER ("`|lock` goes only on `onpointerdown`").
+       `ctx.release_pointer!(e.id)` ends a capture before its `pointerup`. -->
+  <canvas id="look" width="200" height="80" onpointerdown|lock={|_| {}} onpointermove={|e| if locked { yaw = yaw + e.movement.x }} onlock={|on| locked = on}></canvas>
+  <!-- `ctx` is the second parameter. `{|_| ctx.unlock_pointer!()}` is HANDLER PARAMETER: "`ctx`
+       is not bound". -->
+  <button id="free" onclick={|_, ctx| ctx.unlock_pointer!()}>Free the pointer</button>
+  <p id="lock">{if locked "locked" else "free"}</p>
+  <p id="yaw">{yaw}</p>
+</div>

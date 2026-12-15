@@ -14,14 +14,16 @@
 ## `blob:`, desktop `file://`) and `release_file!`, or their `Io` twins in a task
 ## (`io.read_file!` and the rest).
 app [Model, main] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
 }
 
 # The web (roc-boink-web): this template as it is. To send the file to a server with no read
-# into Roc, the web has `ctx.post_file!` (upstream examples/upload.roc):
-#   ctx.post_file!("/upload", file.id, [{ name: "x-file-name", value: file.name }], |r| |m| ...)
+# into Roc (web and macOS), a handler starts the request as a task (`ctx.post_file!` is gone):
+#   ctx.run!(Http.post("/upload").header("x-file-name", file.name).file_body(file.id).task(Http.response, |r| |m| ...))
+# Upload progress: `req.open!(io)` and `t.collect!(want, report!)` (web and Blitz; macOS and
+# DVUI answer a network error, `Http.open!` is not there yet).
 # L3 (no template) reads a file input with `Html.on_file(|info, m| ...)` or `Html.on_file_with`.
 #
 # A path on disk instead of a handle (Blitz): `File.pick_open!(io, title, filters)` in a task

@@ -1,0 +1,18 @@
+<script lang="roc">
+import core.Ctx
+
+Model : { name : Str }
+</script>
+
+<script module lang="roc">
+init : {} -> Model
+init = |_| { name: "" }
+</script>
+
+<!-- A page writes a layout's state through its name (`root.user`, `auth.tries`) and moves the
+     app with `Router.push!`. Its handlers take a `Ctx` as in any template. -->
+<form id="login" onsubmit={|_, ctx| auth.tries = auth.tries + 1; root.user = name; Router.push!(ctx, Route.href(Index))}>
+  <boink:title>Log in</boink:title>
+  <input aria-label="Name" bind:value={name} />
+  <button type="submit">Log in</button>
+</form>

@@ -1,6 +1,7 @@
 <script lang="roc">
 import core.Ctx
 import core.Io
+import core.Http
 import core.Writer
 import macos.Mac
 import pf.Worker
@@ -54,11 +55,13 @@ count! = |n, io, w| {
   Ok({})
 }
 
-# HTTP is core's `io.request!`, as on the other platforms. A 4xx or 5xx is an `Ok`.
+# HTTP is core's `Http`, as on the other platforms. With `Http.response` a 4xx or 5xx is an
+# `Ok`. macOS follows redirects and uploads a picked file (`.file_body`), but has no
+# `Http.open!` transfers yet (a network error) and keeps no cookies.
 ping! : Io({}), Writer(Str) => Try({}, [Canceled])
 ping! = |io, w| {
   line =
-    match io.request!({ url: "https://example.com/", timeout_ms: 2000 }) {
+    match Http.get("https://example.com/").timeout_ms(2000).send!(io, Http.response) {
       Ok(r) => "status ${r.status.to_str()}"
       Err(HttpErr(_)) => "no answer"
       Err(Canceled) => return Err(Canceled)
@@ -90,8 +93,9 @@ init! = |_args, _ctx| {
      `align={Top}` on a vstack is one too: a vstack aligns horizontally (`Leading`, `Center`,
      `Trailing`, `Fill`), an hstack or a row vertically (`Top`, `Center`, `Bottom`, ...). -->
 <vstack spacing={8} padding={All(16)} align={Fill} width={AtLeast(360)}>
-  <!-- The subscriptions are `<boink:every>`, `<boink:effect>` and `<boink:media>`; `<boink:url>`
-       is SUBSCRIPTION. `ms` is static text: `ms={1000}` is SUBSCRIPTION ("`ms` of
+  <!-- The subscriptions are `<boink:port>` (the history, `boink.nav`), `<boink:every>`,
+       `<boink:effect>`, `<boink:media>` and `<boink:title>`; `<boink:leave>` is SUBSCRIPTION
+       ("not on macOS yet"). `ms` is static text: `ms={1000}` is SUBSCRIPTION ("`ms` of
        `<boink:every>` is static text"). -->
   <boink:every ms="1000" on={|_| ticks = ticks + 1} />
   <!-- The system appearance: "dark" or "light" once at mount, then on each change. -->

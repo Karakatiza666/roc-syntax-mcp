@@ -1,0 +1,14 @@
+<script lang="roc">
+# `(auth)` is a group: a layout level with no URL segment. Its pages are `/login`, not
+# `/auth/login`. Pages below it see its state as `auth`.
+Model : { tries : I64 }
+</script>
+
+<script module lang="roc">
+init : {} -> Model
+init = |_| { tries: 0 }
+</script>
+
+<section id="auth">
+  {@render children()}
+</section>

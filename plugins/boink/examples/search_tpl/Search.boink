@@ -1,6 +1,7 @@
 <script lang="roc">
 import core.Ctx
 import core.Io
+import core.Http
 
 # `note` is a refcounted part of the model: a string too long to be small, made at run time
 # (a literal is static and has no refcount). A pending task must not hold it, or a write
@@ -12,18 +13,18 @@ Model : { query : Str, retry : U64, count : U64, note : Str }
 # "fail" asks a page that is not there (404) until the first retry. The task binds `query`
 # at its start (D3): a long query is a refcounted string that the waiting task holds by
 # design, and a write while it waits keeps the law (BOINK_CONSOLIDATE TC2).
-search! : Str, U64, Io({}) => Try(Str, [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
+search! : Str, U64, Io({}) => Try(Str, Http.Error)
 search! = |q, retry, io| {
   path = if q == "fail" and retry == 0 "/none/missing.txt" else if q.starts_with("slow") "/after/2000" else "/after/300"
-  body = io.get_text!(path)?
+  body = Http.get(path).send!(io, Http.as_text)?
   Ok("${q}: ${body}")
 }
 
 # The short form's task gives a list (AW6.4): the `{:then}` part shows it with a read-only
 # `{#each}`, whose keys and items read nothing a write changes.
-words! : Io({}) => Try(List(Str), [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8])
+words! : Io({}) => Try(List(Str), Http.Error)
 words! = |io| {
-  body = io.get_text!("/after/100")?
+  body = Http.get("/after/100").send!(io, Http.as_text)?
   Ok(["got", body])
 }
 </script>
@@ -44,7 +45,7 @@ init! = |flags, _ctx| { query: "a", retry: 0, count: 0, note: "note ${flags}".re
       <p id="hits">{hits} n={count}</p>
     {:catch err}
       <div id="error">
-        <p id="why">{Str.inspect(err)}</p>
+        <p id="why">{Http.message(err)}</p>
         <button id="retry" onclick={|_| retry = retry + 1}>Retry</button>
       </div>
     {/await}

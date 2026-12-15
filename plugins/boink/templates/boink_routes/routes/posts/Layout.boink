@@ -1,0 +1,17 @@
+<script lang="roc">
+# routes/posts/Layout.boink wraps every page under /posts. Pages below it see its state as
+# `posts` (the name of its directory). The state stays while the app moves among those pages:
+# the filter is kept from the list to a post and back, and is new after a visit elsewhere.
+Model : { filter : Str }
+</script>
+
+<script module lang="roc">
+# A layout or page below the root takes its `init` from its parameters (`{}` with none).
+init : {} -> Model
+init = |_| { filter: "" }
+</script>
+
+<section id="posts-layout">
+  <input id="filter" aria-label="Filter" bind:value={filter} />
+  {@render children()}
+</section>

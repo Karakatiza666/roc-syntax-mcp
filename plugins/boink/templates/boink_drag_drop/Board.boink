@@ -1,40 +1,34 @@
 <script lang="roc">
 import core.Ctx
+import core.Input
 
-# Dragging an element is pointer events: `onpointerdown` on the item, then `onpointermove`
-# and `onpointerup` on a full-window layer that exists only during the drag. The layer is
-# needed because the Blitz host has no pointer capture: a move or release off the item
-# would go to whatever is under the pointer. It works the same on the web.
+# Dragging an element is pointer events with capture: `onpointerdown|capture` on the item
+# keeps the drag's `onpointermove` and `onpointerup` on that item, wherever the pointer
+# goes, on the web, Blitz, DVUI and macOS. No full-window layer is needed.
+# A pointer handler gets an `Input.PointerEvent`: `e.x`, `e.y` (client px, F64) and
+# `e.local` (the point and the box of the element whose handler runs). It is not a Str:
+# the "CX CY OX OY W H" payload of 0.0.3 is gone. `onmousedown` and the other mouse and
+# touch names are the error UNKNOWN EVENT, which names the `onpointer*` replacement.
 #
 # A drag in progress: the card it took, the list's top edge and a row's height (client px).
-Drag : { on : Bool, from : U64, top : I64, h : I64, over : U64 }
+Drag : { on : Bool, from : U64, top : F64, h : F64, over : U64 }
 
 Model : { cards : List(Str), drag : Drag, file : Str }
 
 idle : Drag
 idle = { on: Bool.False, from: 0, top: 0, h: 1, over: 0 }
 
-# A pointer event's payload: "CX CY OX OY W H", the client point, the point in the
-# target's box and that box's size (px). The same six numbers on the web and Blitz.
-Pointer : { cy : I64, oy : I64, h : I64 }
-
-pointer : Str -> Pointer
-pointer = |e| {
-  n = e.split_on(" ").map(|t| I64.from_str(t) ?? 0)
-  { cy: n.get(1) ?? 0, oy: n.get(3) ?? 0, h: n.get(5) ?? 1 }
+# The row under the client y `y`, clamped to the list.
+row_at : Drag, F64, U64 -> U64
+row_at = |d, y, n| {
+  i = if y <= d.top 0 else ((y - d.top) / d.h.max(1)).to_u64_wrap()
+  i.min(n - 1)
 }
 
-# The row under the client y `cy`, clamped to the list.
-row_at : Drag, I64, U64 -> U64
-row_at = |d, cy, n| {
-  i = if cy <= d.top 0 else (cy - d.top) // d.h.max(1)
-  i.to_u64_wrap().min(n - 1)
-}
-
-start : U64, Str -> Drag
+start : U64, Input.PointerEvent -> Drag
 start = |i, e| {
-  p = pointer(e)
-  { on: Bool.True, from: i, top: p.cy - p.oy - i.to_i64_wrap() * p.h, h: p.h, over: i }
+  h = e.local.height
+  { on: Bool.True, from: i, top: e.y - e.local.y - i.to_f64() * h, h, over: i }
 }
 
 move : List(Str), U64, U64 -> List(Str)
@@ -54,16 +48,13 @@ init! = |_args, _ctx| { cards: ["alpha", "beta", "gamma"], drag: idle, file: "" 
 </script>
 
 <div>
-  <!-- Every row has the same height, so the row under the pointer is arithmetic. -->
+  <!-- Every row has the same height, so the row under the pointer is arithmetic. The
+       moves before a press also reach the row, so `onpointermove` tests `drag.on`. -->
   <ul id="cards" style="list-style: none; margin: 0; padding: 0">
     {#each cards as c, i (c)}
-      <li class={row_class(drag, i)} style="height: 32px; margin: 0" onpointerdown={|e| drag = start(i, e)}>{c}</li>
+      <li class={row_class(drag, i)} style="height: 32px; margin: 0" onpointerdown|capture={|e| drag = start(i, e)} onpointermove={|e| if drag.on { drag = { ..drag, over: row_at(drag, e.y, cards.len()) } }} onpointerup={|e| if drag.on { cards = move(cards, drag.from, row_at(drag, e.y, cards.len())); drag = idle }}>{c}</li>
     {/each}
   </ul>
-  <!-- The layer is mounted on pointerdown, so the drag's moves and release reach it. -->
-  {#if drag.on}
-    <div id="layer" style="position: fixed; top: 0; right: 0; bottom: 0; left: 0" onpointermove={|e| drag = { ..drag, over: row_at(drag, pointer(e).cy, cards.len()) }} onpointerup={|e| cards = move(cards, drag.from, row_at(drag, pointer(e).cy, cards.len())); drag = idle}></div>
-  {/if}
   <!-- Files from the OS land only on a file input on the web and Blitz: a drop on it runs
        its `ondrop` handlers, then its `onchange` with the first file's line (as a pick does;
        see boink_upload). On Blitz the `drop` payload is "", so read the file in `onchange`.

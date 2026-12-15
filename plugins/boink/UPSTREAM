@@ -4,28 +4,31 @@
 # diff commit to commit.
 
 repo     https://github.com/Karakatiza666/roc-boink   (checkout: ../roc-shpadoinkle)
-tag      0.0.3 (commit cb4af0ad, 2026-12-11; was 0.0.2, 3ddb3dfe)
+tag      0.0.4 (2026-12-15; was 0.0.3, cb4af0ad)
 compiler nightly-2026-11-30-67e986d (the repo's .roc-version at the tag; the platform's
          `roc:` package line names it)
 
 # The bundles (release name, plugin corpus). Each is a release asset; urls.txt of the
 # release lists them, and every header here pins these URLs.
-url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/
-roc-boink-core          boink-core     roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst
-roc-boink-html          boink-html     roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst
-roc-boink-html-widgets  boink-widgets  roc-boink-html-widgets-2qvu5dpC7wohZTxzQQaBih87KcSuP5YBGopTpo1jpxTc.tar.zst
-roc-boink-web           boink-web      roc-boink-web-E1cASZM4eu8ux99xDmnhkBM6tuMn8szn8M4EnDwLUjFu.tar.zst
-roc-boink-blitz         boink          roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst
-roc-boink-macos         boink-macos    roc-boink-macos-z6yAn1x6uCmzdpX4au73x5VDJBXpfQAv8sXS1JPy2Lh.tar.zst
+url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/
+roc-boink-core          boink-core     roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst
+roc-boink-html          boink-html     roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst
+roc-boink-html-widgets  boink-widgets  roc-boink-html-widgets-95WGpK3ZXLLrNAMt9icdiC4hnprGoW8prsUzW7BH2otq.tar.zst
+roc-boink-web           boink-web      roc-boink-web-A5QqRbdRUpsgAToPbNgZLj9KcEFUX4qXotgghrmScewg.tar.zst
+roc-boink-blitz         boink          roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst
+roc-boink-macos         boink-macos    roc-boink-macos-HvigY7nKoLFy1KqT3wqpbsKjEHNrgu23bqA3XX9PXF7x.tar.zst
                                        (in manifest-macos.json, not urls.txt; links on Apple
                                        silicon only, but `roc check` and `boink check` run on
                                        Linux, so the gate checks templates/boink_macos_anim)
-roc-boink-appkit        boink-appkit   roc-boink-appkit-MA7RPTXodSRQz62rmRohZBsE9dBvC5twmfe9tD9dUbR.tar.zst
-roc-boink-dvui-platform boink-dvui    roc-boink-dvui-platform-Bo5gxZrJXqK6s9MLD1Xoy7ckNj2FxA2QnrLdkuiTkjup.tar.zst
+roc-boink-appkit        boink-appkit   roc-boink-appkit-DYmwUzvHK44cUEcpXhxRzEjyK5TRXbn9BTq2q5Hxif29.tar.zst
+roc-boink-dvui-platform boink-dvui    roc-boink-dvui-platform-EMAiDqXohJQNHFk6uLd4JSFuTf3E4TjheZ1g611KdgeZ.tar.zst
                                        (frozen upstream; checks templates/boink_dvui_widgets)
-roc-boink-dvui          boink-dvui-widgets  roc-boink-dvui-EQiY9T7kkAv3MniA2GSQLaAKRXYxQxFS4G7eHMGH6JiE.tar.zst
+roc-boink-dvui          boink-dvui-widgets  roc-boink-dvui-2HRLs9ghDhDPpj2zQ1VAgEC5YzcCUnPFp7VuDk2Fbrz4.tar.zst
                                        (the name boink-dvui is the platform's)
-roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst
+roc-boink-valid         boink-valid    roc-boink-valid-78qqMXj4fs31wTMzdGBdK3VZXC7w5ugxJMFYhjMFspaZ.tar.zst
+                                       (new in 0.0.4: validation for core's Form; it
+                                       depends on nothing, so it has no platform)
+roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst
 # Not corpora here: roc-boink-plugin (the plugin platform, reached by URL from Build.roc in
 # templates/boink_plugins; its only target is x64musl) and roc-boink-tool (boink as a Roc app).
 #
@@ -49,10 +52,11 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751
 # .scm spec and its app with no `spec` import; its comments say the runners need a checkout.
 
 # boink, for scripts/gen-templates.sh: the release archive, unpacked by hand:
-#   mkdir -p .tmp/boink-rel/0.0.3 && cd .tmp/boink-rel/0.0.3
-#   gh release download 0.0.3 --repo Karakatiza666/roc-boink -p 'boink-0.0.3-x86_64-linux.tar.gz'
-#   mkdir boink && tar -xzf boink-0.0.3-x86_64-linux.tar.gz -C boink    # boink/bin/boink
-# `boink --version` prints 0.0.3. The release notes give the archive's sha256.
+#   mkdir -p .tmp/boink-rel/0.0.4 && cd .tmp/boink-rel/0.0.4
+#   gh release download 0.0.4 --repo Karakatiza666/roc-boink -p 'boink-0.0.4-x86_64-linux.tar.gz'
+#   mkdir boink && tar -xzf boink-0.0.4-x86_64-linux.tar.gz -C boink    # boink/bin/boink
+# `boink --version` prints 0.0.4. The release notes give the archive's sha256
+# (5386792842a37aa3b6d91732299b0224f861c603750830bba097eaebec63d1d6, checked).
 
 # examples/: the only L3 programs (with topics/boink_l3.roc), kept to show the Html
 # API without a template. Upstream examples/blitz/{counter,switch_keys}.roc,
@@ -78,6 +82,8 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751
 #   calc_tpl      examples/calc_tpl (Calc.boink), upstream a web example
 #   contacts_tpl  examples/contacts_tpl (Contacts.boink), upstream a web example
 #   search_tpl    examples/search_tpl (Search.boink), upstream a web example
+#   form_tpl      examples/form_tpl (Signup.boink), upstream a web example; its header also
+#                 pins `valid` (../../packages/valid/main.roc -> the roc-boink-valid URL)
 # Their comments still name upstream's tests and scripts (tests/e2e/*_test.roc), which
 # run the web build. The other *_tpl examples (outer, parts, rows, window, writers, match,
 # slots_*) also exist upstream and were left out to keep the set small; jsbench_tpl and
@@ -106,6 +112,49 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-DZcL82xAnBTSzi751
 # plugin.json's `rocFlags` makes this host's gates and the roc_check tool pass it too, so
 # `plugin validate` runs with the plain nightly as ROC. On 0.0.2, with no cache,
 # topics/boink_l3.roc still dies without it (exit 133).
+
+# Repin 0.0.3 -> 0.0.4 (135 commits, the same nightly), checked with the release boink and
+# roc 67e986d: boink check of every template directory (the gauge frontend with
+# .tmp/boink-gauge at 0.0.4), boink test of boink_testhost, roc test of topics/boink_l3.roc.
+# What broke, and where the plugin now says it:
+# - F1, F9: handler HTTP (`ctx.get!`, `post!`, `post_file!`, `request!`) and task HTTP
+#   (`io.get_text!`, `io.request!`) are gone; core `Http` is a request value,
+#   `req.send!(io, want)` in a task, `req.task(want, reply)` for `ctx.run!`/`first!`, error
+#   `Http.Error`. Ported: Tasks.boink (and a `first!` + `req.task` button), Lookup.boink,
+#   Upload.boink (bytes with `Codec.bytes`; `file_body` is web and macOS only), Desk.boink,
+#   topics/boink_l3.roc; overview "HTTP". examples/search_tpl takes upstream's port.
+# - RT1, ST3: `ctx.push_url!`, `replace_url!`, `navigate!`, `Html.on_url_change`, `<boink:url>`
+#   and the 14 string storage calls are gone. Web.boink is rewritten on `Router` (the port
+#   `boink.nav`), `Stored`, `Codec` and `<boink:persist>`; probed: the same template checks
+#   on Blitz once its other port goes (Blitz takes only `boink.nav`: SUBSCRIPTION), and macOS
+#   takes `<boink:port>` but refuses `<boink:leave>` (SUBSCRIPTION, "not on macOS yet").
+# - EV1, FM10: payloads are typed. A pointer handler gets `Input.PointerEvent` (Board.boink
+#   ported to `onpointerdown|capture`, no full-window layer; its headless drag re-run on
+#   Blitz), a checkbox's `onchange` a Bool (Handlers.boink; upstream TodoMvc.boink takes the
+#   same change), binds take the field's type (BIND TYPE). Overview "Mistakes".
+# - RT16a: Build.roc gives `build : Build` (`app [build]`, `Build.{ plugins: [...], web }`);
+#   `plugins : List(Use)` fails ("expects your app module to expose a definition named
+#   build"). templates/boink_plugins/Build.roc.
+# - New, in the corpus: the corpus boink-valid and the example form_tpl, and the topics below,
+#   each probed with the release boink (the errors they name were produced, not recalled):
+#   - boink_routes (corpus boink-web): a routes/ tree with layouts, a typed, an optional and a
+#     rest parameter, a group, a guard, `<boink:leave>`, `<boink:title>`, typed search; 18
+#     expects (with Route.roc's own) under boink test. The same tree checks on Blitz, and a
+#     link click routes there headless; `--route=` under `--boink-ui` did not.
+#   - boink_web_build (its Build.roc): `boink build` run for Web.site, .base, .urls(Hash),
+#     Web.single, a base with Hash, and the errors WEB BASE, WEB PATH, WEB CLASH, WEB SHELL;
+#     the file lists and summaries in its comments are copied from those runs.
+#   - boink_pointer, boink_forms, boink_storage (corpus boink), written by subagents from the
+#     same brief and checked again here.
+#   - boink_tasks gained a streamed response (`Http.open!`, `next!`), `ctx.root()` and the
+#     request options; boink_upload an upload with progress (`collect!`).
+#   scripts/gen-templates.sh writes a routed app's modules with `boink emit --app=app.roc
+#   --out=. Route Routes <route files>` after it removes the old ones: boink refuses a routed
+#   app with a Route.roc or Routes.roc beside it, so `boink check` of templates/boink_routes
+#   runs on a copy without them.
+# - boink_frontend's TRAP said boink reports no error with the wrong target; boink 0.0.3 and
+#   0.0.4 both report UNKNOWN EVENT `onpress` naming blitz. Corrected.
+# - docs/recipes.md recopied from the tag.
 
 # Repin 0.0.2 -> 0.0.3 (41 commits, the same nightly), checked with the release boink
 # (sha256 as in the release notes) and roc 67e986d: boink check of every template

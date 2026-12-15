@@ -17,11 +17,11 @@
 ## a `Lens`. The same views work on the web platform. Each names its parts `ID-...`, so the
 ## select's options are `#fruit-opt-<value>` and a toast is `#toasts-<n>`.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
-  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
   # ui names the same core and html by their release URLs: pin all four from one release.
-  ui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-widgets-2qvu5dpC7wohZTxzQQaBih87KcSuP5YBGopTpo1jpxTc.tar.zst",
+  ui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-widgets-95WGpK3ZXLLrNAMt9icdiC4hnprGoW8prsUzW7BH2otq.tar.zst",
 }
 
 import core.App

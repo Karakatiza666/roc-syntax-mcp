@@ -1,6 +1,9 @@
 <script lang="roc">
 import core.Ctx
 import core.Io
+import core.Http
+import core.Codec
+import core.Writer
 
 # A picked file is a handle: `Ctx.FileInfo` is `{ id : U32, name : Str, size : U64, mime : Str }`,
 # and the bytes stay with the host until a read. `id` 0 is no file here.
@@ -46,26 +49,59 @@ fail_text = |e|
     TooLarge(n) => why(TooLarge(n))
   }
 
-# Sending a file. On the web, `ctx.post_file!(url, id, headers, reply)` POSTs the picked file
-# and the bytes never enter Roc (upstream examples/upload.roc). The desktop has no browser file:
-# on Blitz `post_file!` answers at once with `Err(HttpErr(NetworkError))` (status 0,
-# platforms/blitz/main.roc), and on macOS it fails. So read the bytes in a task and send them with `io.request!`, which works on
-# every host.
+# Sending a file. `Http.post(url).file_body(id)` sends the picked file and the bytes never
+# enter Roc, on the web and macOS only: Blitz answers `HttpErr(Network("files: not on
+# blitz"))` and DVUI `Network("FileBodyNotOnDvui")`. So read the bytes in a task and send them
+# with `.body(Codec.bytes(media_type), bytes)`, which works on every host.
 upload! : Ctx.FileInfo, Io(Model) => Try({}, [Canceled])
 upload! = |f, io| {
   line =
     match io.read_file!(f.id) {
       Ok(bytes) =>
-        match io.request!({ url: "${api}/upload", method: "POST", body: bytes, timeout_ms: 30000 }) {
+        match Http.post("${api}/upload").body(Codec.bytes(f.mime), bytes).timeout_ms(30000).send!(io, Http.response) {
           Ok(r) => "upload status ${r.status.to_str()}"
           Err(Canceled) => return Err(Canceled)
           Err(HttpErr(Timeout)) => "upload timed out"
           Err(HttpErr(Network(t))) => t
+          Err(HttpErr(_)) => "upload failed"
         }
       Err(Canceled) => return Err(Canceled)
       Err(e) => fail_text(e)
     }
   io.write!(|m| { ..m, sent: line })
+  Ok({})
+}
+
+# Progress: `req.open!(io)` starts the request and gives an `Http.Transfer` at once.
+# `t.collect!(want, report!)` reads it to the end, calls `report!` after each piece that moves
+# (`p.sent` of `p.send_total` going up, `p.received` of `p.receive_total` coming down), then reads
+# the response with `want`. `t.next!({})` gives the events one by one (`Sent`, `Head`, `Chunk`,
+# `End`) for a streamed response; `t.cancel!({})` aborts. `open!` does not retry.
+# Per the 0.0.4 changelog: web and Blitz run transfers; macOS and DVUI answer the network error
+# "HTTP transfers (Http.open!): not on macOS yet" (or "... DVUI yet"), so keep `send!` there.
+upload_progress! : Ctx.FileInfo, Io({}), Writer(Str) => Try({}, [Canceled])
+upload_progress! = |f, io, w| {
+  bytes =
+    match io.read_file!(f.id) {
+      Ok(b) => b
+      Err(Canceled) => return Err(Canceled)
+      Err(e) => return Ok(w.write!(|_| fail_text(e)))
+    }
+  # A local function that writes is an effect: named `shown`, roc warns "This function performs
+  # an effect, so its name must end in `!`".
+  shown! = |p| w.write!(|_| "sent ${p.sent.to_str()} of ${f.size.to_str()}")
+  line =
+    match Http.post("${api}/upload").body(Codec.bytes(f.mime), bytes).open!(io) {
+      Ok(t) =>
+        match t.collect!(Http.response, shown!) {
+          Ok(r) => "upload status ${r.status.to_str()}"
+          Err(Canceled) => return Err(Canceled)
+          Err(HttpErr(_)) => "upload failed"
+        }
+      Err(Canceled) => return Err(Canceled)
+      Err(HttpErr(_)) => "upload failed"
+    }
+  w.write!(|_| line)
   Ok({})
 }
 
@@ -101,6 +137,7 @@ init! = |_args, _ctx| { file: none, sha: "", sent: "", saved: "" }
       <!-- `ctx.digest_file!` hashes in the host (Web Crypto, the IO pool), with no size bound. -->
       <button id="sha" onclick={|_, ctx| ctx.digest_file!(Sha256, file.id, |h| |m| { ..m, sha: Ctx.to_hex(h) })}>SHA-256</button>
       <button id="upload" onclick={|_, ctx| sent = "uploading"; ctx.run!(|io| upload!(file, io))}>Upload</button>
+      <button id="upload-progress" onclick={|_, ctx| ctx.at(sent).run!(|io, w| upload_progress!(file, io, w))}>Upload with progress</button>
       <!-- A save panel on the desktop; a download on the web, which is always `Saved(name)`. -->
       <button id="copy" onclick={|_, ctx| ctx.save_copy!(file.id, "copy of ${file.name}", |r| |m| { ..m, saved: saved_text(r) })}>Save a copy</button>
       <!-- Each pick is a new handle that lives until released or the app restarts. Blitz and

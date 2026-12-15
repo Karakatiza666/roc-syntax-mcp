@@ -15,9 +15,9 @@
 ## Every element takes `width`, `height` (`Mac.Length`: `Fill`, `Fixed(n)`, `AtLeast(n)`, ...)
 ## and `squeeze`. Sizes are `U32` points.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-macos-z6yAn1x6uCmzdpX4au73x5VDJBXpfQAv8sXS1JPy2Lh.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
-  macos: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-appkit-MA7RPTXodSRQz62rmRohZBsE9dBvC5twmfe9tD9dUbR.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-macos-HvigY7nKoLFy1KqT3wqpbsKjEHNrgu23bqA3XX9PXF7x.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+  macos: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-appkit-DYmwUzvHK44cUEcpXhxRzEjyK5TRXbn9BTq2q5Hxif29.tar.zst",
 }
 
 # Start with `boink new my-app --platform=macos`, which writes this shape with the release's
@@ -30,7 +30,7 @@ app [Model, main] {
 # with no template lowers its own view: `ops = |ctx_for, _| Template.lower_checked(view, ctx_for)`.
 #
 # The platform exposes only `pf.Worker`: there is no File, Process, Clipboard or Window
-# module, and the app has one window. Effects are core's `Io` tasks (`io.request!`, timers)
+# module, and the app has one window. Effects are core's `Io` tasks (`Http`, timers)
 # and `ctx` effects.
 import core.App
 import core.View

@@ -34,7 +34,7 @@ init! = |flags, _ctx| {
   </header>
   {#if !todos.is_empty()}
     <section class="main">
-      <input id="toggle-all" class="toggle-all" type="checkbox" checked={todos.all(|t| t.done)} onchange={|e| todos = todos.map(|t| { ..t, done: e == "true" })} />
+      <input id="toggle-all" class="toggle-all" type="checkbox" checked={todos.all(|t| t.done)} onchange={|on| todos = todos.map(|t| { ..t, done: on })} />
       <label for="toggle-all">Mark all as complete</label>
       <ul class="todo-list">
         {#each todos.keep_if(|t| visible(filter, t)) as todo (todo.id)}

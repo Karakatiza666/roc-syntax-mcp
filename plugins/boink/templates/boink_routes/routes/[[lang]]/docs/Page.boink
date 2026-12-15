@@ -1,0 +1,14 @@
+<script lang="roc">
+# `/docs` and `/fr/docs`: `[[lang]]` is an optional segment, `params.lang : Try(Str, [Missing])`.
+Model : {}
+</script>
+
+<script module lang="roc">
+init : { lang : Try(Str, [Missing]) } -> Model
+init = |_params| {}
+</script>
+
+<section id="docs">
+  <boink:title>Docs</boink:title>
+  <p id="lang">Docs in {params.lang ?? "en"}</p>
+</section>

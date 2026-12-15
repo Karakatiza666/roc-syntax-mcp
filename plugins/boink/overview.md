@@ -4,8 +4,8 @@ Boink is the Shpadoinkle UI model in Roc. The app has one `Model`, and every han
 `Model -> Model`. There is no `Msg` type and no `update` function. You write the UI as `.boink`
 templates: HTML with `{expr}` holes and `<script lang="roc">` blocks. The `boink` compiler turns
 each template into a Roc module, together with the read and write sets of each hole and handler.
-The release has three layers: `core` (View, `Ctx`, `Io` tasks, TestHost), `html` (the vocabulary
-and `Anim`) and a platform. This scope is the Blitz platform, for native desktop apps.
+The release has three layers: `core` (View, `Ctx`, `Io` tasks, `Http`, `Router`, `Stored`,
+`Form`, TestHost), `html` (the vocabulary and `Anim`) and a platform. This scope is the Blitz platform, for native desktop apps.
 
 Each `boink_*` topic is a checked template app, and its traps are written at the line where
 they occur. Start with `get_roc_syntax topic="boink_templates"`. `search_symbols Html.on_click`
@@ -19,14 +19,13 @@ finds one function. `list_roc_index kind="examples"` lists complete apps, TodoMV
 | web (wasm32 and `runtime.js`) | `roc-boink-web-<hash>` | scope `boink-web`, same templates and app contract |
 | dvui (GPU desktop) | `roc-boink-dvui-platform-<hash>` | scope `boink-dvui`; frozen, replaced by blitz |
 | macos (AppKit) | `roc-boink-macos-<hash>` | scope `boink-macos`; requires `ops` |
-| spec (headless test runner) | checkout only | runs `.scm` specs |
 
 Each platform is one URL for every build. `boink dev` hot-reloads on all of them.
 
-A template is portable between platforms. Only the header and the `pf.*` modules differ. To
-build a target of your own, see `topic="boink_frontend"` (a vocabulary and its template
-schema). The host contract is the page `roc-syntax://platform/boink/doc/platforms`, read as an MCP resource. Deployment (an SPA, an SPA or SSR with hydration served by basic-webserver,
-desktop) is `roc-syntax://platform/boink/doc/recipes`.
+A template is portable: only the header and the `pf.*` modules differ. A target of your own:
+`topic="boink_frontend"`. MCP resources: the host contract
+`roc-syntax://platform/boink/doc/platforms`, and deployment, forms, pointer input and HTTP per
+platform `roc-syntax://platform/boink/doc/recipes`.
 
 ## The contract
 
@@ -35,9 +34,9 @@ shape:
 
 ```roc
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
 }
 
 import core.App
@@ -88,44 +87,34 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
 - **Model.** `Model` is a record alias in `<script lang="roc">`, and `init!` goes in
   `<script module>`. Every model field is a bare name in the markup: write `{draft}`, not
   `{m.draft}`.
-- **Pins.** Pin all three URLs from one release. If `core` differs, `View` and `Ctx` are
-  different types.
+- **Pins.** Pin every URL from one release, or `View` and `Ctx` are different types.
 - **`main`.** `main = App.{ init!, view, ops }` is the whole app; the header exposes only
-  `Model` and `main`. `ops` (generated) carries the read and write sets. Leave it out and the
-  platform lowers `view` and runs every hole after every handler: the same output, slower.
-  An L3 app has no `ops`: `App.{ init!, view }`.
-- **Mistakes.** A handler is lowercase `on<event>={|e| ...}` with exactly one parameter, and
-  its payload is a `Str`, except in `onkeydown` and `onkeyup`.
+  `Model` and `main`. `ops` (generated) carries the read and write sets; without it every hole
+  runs after every handler. An L3 app has `App.{ init!, view }`.
+- **Mistakes.** A handler is lowercase `on<event>={|e| ...}`, and its payload is typed: the
+  text (`Str`) for `oninput` on a text field, a `Bool` for a checkbox's `onchange`,
+  `Input.PointerEvent` (`x`, `y`, `local`, `button`, `mods`) for `onclick` and `onpointer*`.
   - A key handler gets `Html.KeyEvent` (`key`, `code`, `mods`, `repeat`). `e == "Enter"` is
     KEY EVENT. A misspelt `e.key` value (`"enter"`) is KEY VALUE, and an `e.code` one KEY CODE.
-  - `onClick` is EVENT CASE.
-  - `on:click` is UNKNOWN DIRECTIVE.
+  - `onmousedown`, `onmouseenter`, `ontouchstart` are UNKNOWN EVENT: use `onpointerdown`,
+    `onhover`. `onclick` on a checkbox, radio or `<select>` is VALUE EVENT: use `onchange`.
   - A handler with no parameter, or an unbound `ctx`, is HANDLER PARAMETER. The `Ctx` is
     the second parameter: `{|_, ctx| ctx.run!(t!)}`.
   - The name `model`, and every name that starts with `boink_`, belong to the
     generated code. A field or a component prop with such a name is NAME CLASH.
-  - A name that nothing binds, as in `{xyz.draft}`, is NOT IN SCOPE. Names of `<script module>`
-    are in scope.
   - A script function in a hole must be called: `{left}` is FUNCTION HOLE, write
     `{left(model)}`. Boink follows the function, so the hole reads only what `left` reads.
-  - `{@const}` stands only inside a block (`{#if}`, `{#each}`, `{:case}`, a snippet). At the
-    root it is CONST PLACE: a value of the whole template is a script function.
   - The markup has one root element (ONE ROOT).
-  - `class:x` and `style:x` need `{expr}`.
-  - `bind:value` needs a `Str` field.
+  - `bind:value` binds the field's type: `Str` or `Bind.Entry(t)` on a text, number or date
+    input, a number on a range, the options' `value={...}` type on a `<select>`. A pair that
+    cannot hold what the input gives is BIND TYPE.
   - The modifiers are `|shape`, `|full`, `|prevent` (`preventDefault`) and `|stop`
     (`stopPropagation`), and they chain: `onclick|prevent|stop={...}`.
   - `{#match x}{:case Circle(r)}...{:case _}...{/match}` branches on a tag. `{:else}` there is
     MATCH ELSE.
   - `bind:group={field}` binds a group of radios or checkboxes.
-  - A literal `href="javascript:..."` is SCRIPT URL. Use a handler.
-  - A hole inside `<template>`, `<noscript>`, `<iframe>`, `<xmp>`, `<noembed>` or
-    `<noframes>` is INERT HOLE.
-  - A nesting that a browser's HTML parser changes gives a warning and does not stop the
-    build, for example TABLE CONTENT for text directly in a `<table>`.
-  - `<a onclick={...}>` with no `href` warns CLICKABLE LINK: use `<button>`.
-  - Blitz refuses `<boink:port>` and `<boink:url>` (SUBSCRIPTION), and `<select multiple>` or
-    `size` over 1 (REFUSED ATTRIBUTE).
+  - Blitz refuses a `<boink:port>` other than `boink.nav` (SUBSCRIPTION), and `<select
+    multiple>` or `size` over 1 (REFUSED ATTRIBUTE).
 
 ## Starting a project
 
@@ -139,10 +128,8 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
   `boink explain X.boink` prints the read and write sets.
 - **The built app.** `./app [args]` opens the window. The arguments reach `init!` as one
   string, which `pf.Args` reads.
-- **Headless runs.**
-  - `--boink-ui steps.txt` drives the view with no display, using bundled fonts and a virtual
-    clock. It is the way to test, take screenshots and run CI.
-  - `--boink-run` runs the tasks with no view.
+- **Headless runs.** `--boink-ui steps.txt` drives the view with no display (bundled fonts, a
+  virtual clock): tests, screenshots, CI. `--boink-run` runs the tasks with no view.
 - **Assets.** Nothing is read from disk at run time.
   - Put `import "tw.css" as tw : Str` in a plain `.roc` module, not in a template's
     `<script>`. There it passes `roc check`, but `boink build` cannot find the file.
@@ -151,9 +138,7 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
     renders the literal text `{tw}`.
   - Images and fonts go in through `Desktop.add_assets!`, and the markup uses them as
     `asset:NAME`. Remote `<img>` and `url()` are refused.
-- **Tailwind.** Use the v4 standalone CLI, with an `@source "./App.boink"` line for each
-  template, and copy `boink.css` from the Boink repo. Run the CLI again after you change
-  classes.
+- **Tailwind.** The v4 standalone CLI, with `@source "./App.boink"` for each template.
 
 ## Reactivity
 
@@ -161,11 +146,9 @@ A handler's write set decides which holes run again (`topic="boink_reactivity"`)
 - `{cards.count_if(|c| !c.done)}` reads only `cards.done`. boink follows a script function:
   `{summary(model)}` reads what `summary` reads. `Str.inspect(model)`, or a function that uses
   its argument whole, reads everything.
-- A helper called on a whole field reads the whole field.
 - `model = f(model)` writes everything.
 - A write to an `{#each}` item reruns only that item's holes.
-- Measure it with `--boink-ui`, using `expect calls N` and `labels`. Without `ops` in
-  `main`, every hole runs.
+- Measure it with `--boink-ui` (`expect calls N`, `labels`).
 
 ## Components
 
@@ -196,19 +179,42 @@ See `topic="boink_handlers"`, `boink_tasks`, `boink_await`, `boink_modal`, `boin
 - **Task code.** Tasks are `Io` functions in `<script>`.
   - Write the model only through `io.write!` or the writer.
   - End the task with `Ok({})`.
-- **Canceled.** Every wait (`get_text!`, `request!`, `sleep!`, `when!`) can return
+- **Canceled.** Every wait (`send!`, `sleep!`, `when!`) can return
   `Err(Canceled)`. Return it at once. A loop that swallows it with `Err(_) => {}` keeps
   running after the cancel, and the host's watchdog abandons it.
-- **The error union is closed.** List every tag: `[Canceled, HttpErr(...), Status(U16),
-  BadUtf8]`. A task that cannot fail still names `Canceled`.
+- **The error union is closed.** List every tag, or use `Http.Error` (`[Canceled,
+  HttpErr(Http.Problem)]`). A task that cannot fail still names `Canceled`.
 - **Ownership.** The task is cancelled when its `{#if}` branch hides or its item is removed.
 - **Effects.** `<boink:effect key={user} on={|_, ctx| ctx.run!(...)} />` restarts its task
   when `key` changes.
 - **`{#await}`.** `{#await |io| t!(q, io)}…{:then v}…{:catch e}…{/await}` gets `Io({})`, so it
   cannot write the model. An explicit `key=` replaces the default key, which is the fields
-  the task reads. Each part has one root. It works in a component and inside an `{#each}`
-  item, and a task that reads `i` restarts when its row shifts.
+  the task reads. Each part has one root.
+- **HTTP.** `core.Http` builds a request as a value. A task sends it with
+  `Http.get(url).send!(io, Http.as_text)`. A handler starts it with
+  `ctx.run!(Http.get(url).task(Http.as_text, reply))`, where `reply` maps the result to a model
+  change. `ctx.get!`, `io.get_text!` and `io.request!` are gone. `ctx.first!(key, t)` keeps the
+  running task, so a double click sends once.
 - **Concurrency.** `pf.Task.spawn!`, then `fut.await!()`; no `Task.await!`.
+
+## Routes, builds, storage, forms, pointer
+
+- **Routes.** A `routes/` tree beside app.roc is the router: `about/Page.boink` is `/about`,
+  `Layout.boink` wraps the pages below it, `[id=U64]`, `[[lang]]`, `[...rest]` and `(group)`
+  are segments. boink writes `Route` (`Route.href(PostsId({ id: 3 }))`) and `Routes`; app.roc
+  hands `Routes` to `main`. Guards, `<boink:leave>`, `<boink:title>`: `topic="boink_routes"`.
+  By hand: `Router` on the port `boink.nav` (`boink_web_other`).
+- **Web build.** `Build.roc` gives `build = Build.{ web: Web.site("dist") }` (or
+  `Web.single("app.html")`, `.base("/docs")`, `.urls(Hash)`). `boink build` writes the site
+  with the rewrite rules for each static host (`topic="boink_web_build"`).
+- **Storage.** `Stored.local("theme", Codec.text)`, then `ctx.load!`/`store!` (each takes a
+  reply), `io.load!`, or `<boink:persist stored={key} bind:value={theme} />`, which binds only
+  a `Str` field (BIND TYPE). Codecs and MsgPack: `topic="boink_storage"`.
+- **Forms.** `Form(Draft, Checked.Code(e))`, with a nominal `Draft := {...}.{ check, is_eq }`
+  and a `valid` schema (corpus `boink-valid`). `Form.submit!` runs under `ctx.at(form)`; every
+  form `<button>` needs `type` (`topic="boink_forms"`).
+- **Pointer.** `|capture` and `|lock` go only on `onpointerdown`; `e.samples` is filled only in
+  an `onpointermove` that reads it (`topic="boink_pointer"`).
 
 ## Desktop
 
@@ -223,29 +229,18 @@ See `topic="boink_desktop_app"` (also `boink dev`), `boink_styling` and `boink_d
   `"s"`. A window-wide modifier shortcut needs `Html.keyboard` through `{@render}`.
 - **Effects.** Handlers cannot call `pf.File` and the other effect modules directly
   (`Ctx(Model)` is not `Io`). Call them inside a `ctx.run!` task.
-- **Focus.** `Ctx.focus!` moves the keyboard focus. `Window.focus!` only raises the window.
-- **Processes.** `Process.run!` gives bytes. `Process.text(out)` gives a `Str`.
-- **Stylesheets.** A stylesheet styles only its own window.
-- **Animations.** `animate:flip` and `in:fade` animate items. Intros do not play on the first
-  mount. Reduced motion makes the built-in animations instant. In a windowed each, a row
-  that a write inserts or removes plays its own intro and outro; one that scrolling or a
-  write moves across the window edge does not animate.
+- **Focus.** `ctx.focus!("#id")` moves the keyboard focus; `Window.focus!` raises the window.
+- **Animations.** `animate:flip` and `in:fade` animate items; intros do not play on the first
+  mount.
 
 ## Testing
 
 See `topic="boink_testhost"`, `boink_specs` and `boink_playwright`.
 
 - **TestHost.** `core.TestHost` drives the generated `view` inside `expect`. `fire_on`
-  crashes on a `Ctx` handler, and that includes handlers with edit statements. Its
-  `fire_on_with!` is an effect, which an `expect` cannot call: run it in a program. A
-  selector that matches nothing crashes. `evals()` ignores the read sets.
-- **Desktop screenshots.** A `--boink-ui` script with `screenshot out.png` writes a PNG.
-  `expect pixels FILE` compares against a golden, written with `BOINK_BLESS=1`.
-- **Specs.** A `.scm` spec has steps and locators such as `(role button :name "+")`. Its
-  runners need a Boink checkout; the release has no spec package. `expect-calls` counts
-  differ with and without `ops`.
-- **Web e2e.** roc-playwright tests a web build. Web screenshots come from
-  `npx playwright screenshot`.
+  crashes on a `Ctx` handler (edit statements too) and on a selector that matches nothing.
+- **Screenshots.** `--boink-ui` steps `screenshot out.png`, `expect pixels FILE`.
+- **Specs.** `.scm` runners need a Boink checkout.
 
 ## L3
 

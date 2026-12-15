@@ -18,15 +18,15 @@ All commands run from the repo root after `scripts/fetch-tools.sh` ([Setup](DEVE
 | Recipe | Who renders the first page | Server | Layers |
 |---|---|---|---|
 | [1. SPA on the web platform](#1-spa-on-the-web-platform) | the browser (wasm) | `serve.mjs` or `boink dev` while you develop; any static file server in production | web, core, html |
-| [2. SPA served by basic-webserver](#2-spa-served-by-basic-webserver) | the browser (wasm) | a basic-webserver app: the files, deep links, 404s, a CSP | web, core, html; basic-webserver |
-| [3. SSR with hydration](#3-ssr-with-hydration) | the server (native Roc), per request; the browser adopts the nodes | a basic-webserver app that imports the app's library | a library on core and html; a web client; a basic-webserver server |
+| [2. SPA served by basic-webserver](#2-spa-served-by-basic-webserver) | the browser (wasm) | a basic-webserver app: the site of `boink build`, deep links, 404s, a CSP | web, core, html; basic-webserver |
+| [3. SSR with hydration](#3-ssr-with-hydration) | the server (native Roc), per request; the browser adopts the nodes | a basic-webserver app that imports the app's generated `Route` and `Routes` | a routed app on core and html; a web client (`boink build`); a basic-webserver server: statuses, redirects, titles |
 | [4. Build-time prerender](#4-build-time-prerender-the-hydration-test) | the build (Node and the app's wasm) | `serve.mjs` | the test of hydration, not a deployment |
 | [5. Desktop on Blitz](#5-desktop-on-blitz) | a native window | none | blitz, core, html |
 | [6. Desktop on DVUI](#6-desktop-on-dvui) | a native window (GPU) | none | dvui, core, dvui vocabulary |
 | [7. macOS](#7-macos) | a native window (AppKit) | none | macos, core, macos vocabulary |
 | [8. Tests: TestHost and specs](#8-tests-testhost-and-specs) | none (a model) | none, or a test server | core; the spec runners |
 
-Hosting a server of recipe 2 or 3: [Hosting](#hosting). Using the release bundles instead of this checkout: [Outside this repo](#outside-this-repo).
+Hosting a server of recipe 2 or 3: [Hosting](#hosting). Putting a site on a static host: [Deploy a site](#deploy-a-site). One file: [One HTML file](#one-html-file). Using the release bundles instead of this checkout: [Outside this repo](#outside-this-repo).
 
 ## 1. SPA on the web platform
 
@@ -41,7 +41,7 @@ node platforms/web/www/serve.mjs 8788 speed        # http://localhost:8788/count
 zig-out/bin/boink dev examples/todomvc_tpl/app.roc # build, serve on :8788, rebuild and reload on each save
 ```
 
-`serve.mjs` serves each example under its own prefix: `examples/<app>/www/index.html` (or `platforms/web/www/index.html`), `runtime.js` and `build/<opt>/<app>.wasm`. The default page mounts with `check: true` (the render law after each update; add `?nocheck` to the URL to turn it off). It is a development server: `cache-control: no-store`, no compression, and test routes for the examples (`/quote`, `/slow`, `/search`, `/signup`).
+`serve.mjs` serves each example under its own prefix: `examples/<app>/www/test-page.html`, else `examples/<app>/www/index.html` (or `platforms/web/www/index.html`), `runtime.js` and `build/<opt>/<app>.wasm`. The default page mounts with `check: true` (the render law after each update; add `?nocheck` to the URL to turn it off). It is a development server: `cache-control: no-store`, no compression, and test routes for the examples (`/quote`, `/slow`, `/search`, `/signup`).
 
 A template item that reads its own list (`{todos.keep_if(|t| !t.done).len()}` in `{#each todos as todo}`) runs in every item when that list's read path changes: a `done` write in a list of 100 items calls 200 holes (each item's `done` hole and its count hole), not 1. A write of another path (a title) still calls 1. To pay once, show the count outside the `{#each}` (docs/TEMPLATES_DESIGN.md 5.5, EL1).
 
@@ -73,7 +73,7 @@ Origin: these rules are the same as Joy's `runtime.js`, and are not HTML's or Ch
 `|prevent` and `|stop` follow the event name of a handler, alone, together, and with a mode word in any order (`onclick|prevent={...}`, `onclick|stop={...}`, `onclick|shape|prevent|stop={...}`). They work on the web and on Blitz ([recipe 5](#5-desktop-on-blitz)), on an element's handler, a component's and a handler that uses `ctx`:
 
 - `|prevent` cancels the event's default action (the DOM's `preventDefault`): a click on a checkbox does not toggle it and sends no `input` or `change`, a click on a link does not follow it, a submit does not submit. On the web there is no link-click subscription for client-side navigation: `|prevent` on an `<a>`'s `onclick` is what keeps the browser on the page, and the handler then changes the model (or calls `ctx.push_url!`).
-- `|stop` makes the handler the last one the event reaches on its way up (the DOM's `stopPropagation`): a handler for the same event on an element around it does not run. The handlers of the element itself for that event all run (a `bind:value` and an `oninput|stop` on one field). Subscriptions (`<boink:window>`, `Html.keyboard`) still get the event.
+- `|stop` makes the handler the last one the event reaches on its way up (the DOM's `stopPropagation`): a handler for the same event on an element around it does not run. The handlers of the element itself for that event all run (a `bind:value` and an `oninput|stop` on one field): a `bind:` and a handler of the same event on one element are one act, the bind's write first (whichever is written first), so the handler reads the value the bind just wrote (`bind:value={draft} oninput={|_| seen = draft}`). Subscriptions (`<boink:window>`, `Html.keyboard`) still get the event.
 
 When an event runs several handlers, a modifier of any of them applies: `onclick|prevent` on a `div` keeps a checkbox in it from toggling. A subscription's handler takes neither (`Html.keyboard` has its own `prevent`). DVUI refuses both at compile time, and macOS refuses `|prevent` (its controls act before the handler runs) and honors `|stop`.
 
@@ -160,78 +160,106 @@ In Roc, `Html.on_key(|e, m| ...)` and `Html.on_key_with(|e, m, ctx| ...)` take t
 
 ### Release build, any static host
 
+`boink build` of a web app, with no `--output`, writes a site: a directory that any static file server can serve.
+
 ```sh
-mkdir -p build/site
-scripts/roc-build-app.sh tools/roc/roc size examples/counter/app.roc build/site/app.wasm release
-node scripts/strip-js-comments.mjs platforms/web/www/runtime.js build/site/runtime.js   # runtime.js without comments
-cp examples/spa/www/index.html examples/spa/www/boot.js build/site/
-python3 -m http.server -d build/site 8080          # or any static file server
+boink build app.roc                                # the site goes to dist/ (Web.site("dist"))
+python3 -m http.server -d dist 8080                # or any static file server
+```
+
+```
+dist/
+  index.html, 404.html          the shell (the same bytes), for / and for a URL that has no file
+  _boink/boot.js                the boot that boink writes: the one name that does not change
+  _boink/runtime.3f9a1c07.js    the runtime, the wasm and the add-ons, with the first 8 hex digits
+  _boink/app.8b21e0d4.wasm      of the SHA-256 of their content in the name
+  _boink/router.c0ffee12.js     (the add-ons are in every site; a page loads one only when the app asks)
+  about.html, about/index.html  one pair of shells for each static route of routes/
+  ...                           www/ as it is, with its subdirectories
 ```
 
 | Item | Rule |
 |---|---|
-| `runtime.js` | The release one has no comments, as `roc-boink-runtime.js` of a release ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)); a check build may serve the commented source |
-| Flavor | The word `release`: no render law and no debug exports. The platform reads the app's `main`: a template app (`main = App.{ init!, view, ops }`) runs the op list of its templates and has no static render, a hand-written app the lowered view |
-| Page | `mount({ wasm, root, flags, check: false })`. `check: true` only with a build without `release` (the check build). `restarts` (default 3) and `onFatal` (default `console.error`): see [Traps and restarts](#traps-and-restarts) |
-| `examples/spa/www` | `index.html` has an empty `<div id="app">` and no inline script; `boot.js` mounts with absolute URLs (`/runtime.js`, `/app.wasm`) and passes `location.pathname` as the flags. Write your own `boot.js` to pass other flags |
-| MIME types | `.js` must be served as `text/javascript` (the browser refuses a module script of another MIME type); serve `.wasm` as `application/wasm` |
-| Deep links | A static host answers only the files it has. For `/some/view` to load the app, the host must answer `index.html` for paths that are not files (recipe 2 does) |
+| Flavor | The site holds the release flavor when the app header names the `roc-boink-web` URL. In this repository the path platform is the check flavor: `scripts/ssr.sh build release` shows the `--replace-dep` that picks the release file (`boink flavor --pick --platform=web --axes=release`). The release flavor has no render law and no debug exports; a template app runs the op list of its templates and has no static render |
+| `roc` flags | `--target=wasm32 --wasm-stack-size=1048576 --opt=size`, unless you give them |
+| `--output=app.wasm` | `boink build --output=app.wasm app.roc` writes the wasm only, as `roc build` does, for a script that makes its own page. `boink site --wasm=app.wasm app.roc` writes the site of a wasm that was built already |
+| Shell | Your `www/index.html` when it exists (boink adds its tags before `</head>`; it needs one `id="app"` element and no script that loads the runtime or calls `mount`: WEB SHELL). Without it, boink's own shell: `<title>` is the app name, with a link for each top-level `www/*.css`. Every shell has a `<meta http-equiv="Content-Security-Policy">` (`script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'`), unless your shell has its own |
+| Boot | `_boink/boot.js` mounts the app with the flags (the URL less the base, a newline, and the history index; empty for an app with no routes), `check: false`, `storagePrefix: '<base>:'` and the `addons` option. A server-rendered page has an `id="boink-flags"` element: its text is the flags and the boot hydrates ([recipe 3](#3-ssr-with-hydration)) |
+| Base | `Web.site("dist").base("/docs")` in `Build.roc` ([GUIDE](GUIDE.md#what-a-web-build-writes)). An app with no `routes/` at base `/` has relative URLs, so its site works under any path. A routed app, or a base, has absolute URLs with the base, because one shell answers `/docs/posts/7` and `/docs/about` |
+| Cache | `_boink/*` except `boot.js`: a year (`public, max-age=31536000, immutable` in the host config files; a server such as basic-webserver omits `immutable`) (the name changes with the content, so a deploy never mixes an old runtime with a new wasm). `boot.js` and the shells: `no-cache`. The host config files that boink writes have these rules ([Deploy a site](#deploy-a-site)) |
+| MIME types | `.js` as `text/javascript` (the browser refuses a module script of another type), `.wasm` as `application/wasm` |
+| Deep links | A static host answers only the files it has. A static route has a shell file. A URL of a route with a parameter, and an unknown URL, need the host's fallback: [Deploy a site](#deploy-a-site) has one row for each host. A server that you write answers `index.html` for them (recipe 2) |
+| Storage | The storage prefix of a site is `<base>:` and does not change with a build, so a deploy keeps what the app stored |
+| Embed | A page that is not yours can mount the app: `<div id="app"></div><script type="module" src="https://host/docs/_boink/boot.js"></script>`. It needs CORS on `_boink/` when the origin differs |
+| `boink dev` | Serves the same shell and boot (names without a hash) under the base, with a history fallback, so a shell that works in development works when built |
+
+A hand-written page of your own (no `boink build`) mounts with `mount({ wasm, root, flags, check: false, addons })`. `check: true` only with a build without `release` (the check build). `restarts` (default 3) and `onFatal` (default `console.error`): see [Traps and restarts](#traps-and-restarts). `addons` names the add-ons that the page can load, by the name that the runtime asks for:
+
+```js
+addons: { router: () => import('./router.js'), pointer: () => import('./pointer.js'), stream: () => import('./stream.js') }
+```
+
+A page that gives no add-on that the app needs gets the error `boink: the page gave no add-on "router" (mount option addons)`. `roc-boink-router.js`, `roc-boink-pointer.js` and `roc-boink-stream.js` are the add-ons of a release, beside `roc-boink-runtime.js` ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)).
+
+| Add-on | The app needs it when it uses |
+|---|---|
+| `router` | the port `boink.nav` (`Router`, `routes/`, `<boink:leave>`) |
+| `pointer` | a handler of `pointerdown`, `pointerup`, `pointermove`, `pointercancel` or `contextmenu`, or the modifiers `\|capture` and `\|lock` and the samples of a move ([Pointer input](#pointer-input)). `click`, `wheel` and `hover` work without it |
+| `stream` | `Http.open!`, a request body that is a stream, upload progress ([HTTP on each platform](#http-on-each-platform)) |
 
 ## 2. SPA served by basic-webserver
 
-Example: `examples/spa`. A plain Roc client (a counter that shows the path it was opened at) in the release flavor, and a [basic-webserver](https://github.com/roc-lang/basic-webserver) app that serves it. No server render.
+Example: `examples/spa`. A routed web client (a counter that shows the path it was opened at) built by `boink build` into a site, and a [basic-webserver](https://github.com/roc-lang/basic-webserver) app that serves the site. No server render. The client has `routes/`, so its shell names `_boink/` by absolute URLs and a deep link such as `/a/b` loads.
 
 ```sh
-scripts/spa.sh check                               # roc check and roc test of client and server
-scripts/spa.sh build                               # build/spa/release/www/ and build/spa/server
+scripts/spa.sh check                               # boink check and boink test of the client, roc check and roc test of the server
+scripts/spa.sh build                               # build/spa/release/dist/ (the site) and build/spa/server
 scripts/spa.sh serve release 8080                  # http://127.0.0.1:8080/ and http://127.0.0.1:8080/a/b
 ```
 
 ```
 examples/spa/
-  client/app.roc     the web app (Model, main = App.{ init!, view, ops })
-  www/index.html     the page: an empty #app, /boot.js
-  www/boot.js        mount({ wasm: '/app.wasm', ..., flags: location.pathname, check: false })
-  server/main.roc    the basic-webserver app
-  specs/*.scm        the deploy specs (recipe 8)
+  app.roc              the web app (Model, main = App.{ init!, view, ops })
+  routes/              Layout.boink, Page.boink and the not-found page [...path]/Page.boink
+  www/index.html       the shell: an empty #app (boink adds its tags and the boot)
+  server/main.roc      the basic-webserver app
+  specs/*.scm          the deploy specs (recipe 8)
 ```
 
-What the server does:
+`boink build` of the client writes `dist/` ([Release build](#release-build-any-static-host)). The server reads `dist/index.html` once at start and serves `dist/_boink/`. It does not know the hashed names: they are in the shell and in the boot.
 
 | Request | Answer |
 |---|---|
-| `GET /runtime.js`, `/boot.js`, `/app.wasm` | The file from `BOINK_WWW` (default `www`), served by the host without entering Roc, with its MIME type (`text/javascript; charset=utf-8`, `application/wasm`), a weak ETag, `cache-control: no-cache`, and Brotli, Zstandard or gzip when the browser asks |
-| `GET` of a path whose last segment has no `.` (`/`, `/a/b`, `/v1.2/x`) | `index.html` (read once at start) with 200, `Content-Type: text/html; charset=utf-8` and the CSP of recipe 3. So a reload of a deep link mounts the app |
+| `GET /_boink/boot.js` | The file from `BOINK_WWW` (default `dist`), served by the host without entering Roc, with its MIME type, a weak ETag, `cache-control: no-cache`, and Brotli, Zstandard or gzip when the browser asks |
+| `GET /_boink/runtime.<hash>.js`, `app.<hash>.wasm`, `router.<hash>.js` | The same, with `cache-control: public, max-age=31536000` (a year: the name changes with the content) |
+| `GET` of a path whose last segment has no `.` (`/`, `/a/b`, `/v1.2/x`) | `dist/index.html` with 200, `Content-Type: text/html; charset=utf-8` and the CSP of recipe 3. So a reload of a deep link mounts the app |
 | Any other path (`/nope.js`, `/a/app.wasm`) | 404 |
 | A method other than `GET` or `HEAD` | 405 with `Allow: GET, HEAD` |
 
-The rule's limit: a deep link whose last segment has a dot (`/users/a.b`) is a 404; change `route` in `server/main.roc` if your paths have dots. For long caching, give the files content-hashed names and use `Server.file_root_with_cache` with `Server.public_for(seconds)` in place of `Server.file_root`.
+The rule's limit: a deep link whose last segment has a dot (`/users/a.b`) is a 404; change `route` in `server/main.roc` if your paths have dots. The files in `www/` (an image, a stylesheet) are in `dist/` but not under `_boink/`: add a `Server.static_mount` for them. basic-webserver cannot add the `immutable` token to `cache-control`; a browser still keeps the file for the year.
 
 ## 3. SSR with hydration
 
-Example: `examples/ssr`. The server renders each page from the request, and the browser adopts the server's nodes instead of making new ones (hydration). It is a dual build: one library with the page, built into a web client and imported by a basic-webserver server. `boink` only compiles the library's templates.
+Example: `examples/ssr`. The server renders each page from the request, and the browser adopts the server's nodes instead of making new ones (hydration). The app is a routed app (`routes/`): the same generated `Route` and `Routes` modules run in the web client and in the basic-webserver server. `boink build` of the client writes the site ([Release build](#release-build-any-static-host)); the server splices each render into the site's `index.html`.
 
 ```
 examples/ssr/
-  lib/main.roc       package [Page, Flags, Percent] { core, html }
-  lib/Page.boink     Model, init : Flags -> Model (pure), the view, the handlers
-  lib/Flags.roc      the flags: the request's raw path and query, plus server data; encode, decode
-  lib/Percent.roc    percent-decoding of the path and query (the same on both sides)
-  client/app.roc     web app: init! = |s, _ctx| Page.init(Flags.decode(s)); view, ops
-  client/boot.js     mount({ ..., hydrate: true }), release flavor
-  client/boot-check.js  the same with check: true and a test hook (window.serverNodes)
-  server/main.roc    basic-webserver app: request -> flags -> model -> Html.render -> page
-  server/Route.roc   request -> Flags (the server's own data goes here)
-  server/Shell.roc   the page around the render, the flags element, the CSP
+  app.roc            web client: init! = |flags, ctx| Routes.init!(flags, ctx); view, ops
+  server.roc         basic-webserver app: request -> status -> flags -> model -> Html.render -> page
+  Shell.roc          the page around the render: the title, the flags element, the CSP
+  Percent.roc        percent-decoding of the path and query (the same on both sides)
+  routes/            Layout.boink (header, counter, {#await}), Page.boink, items/[n=U64]/, greet/,
+                     login/, account/ (guarded), [...path]/ (the not-found page)
+  client/check-hook.js  the test hook of the check flavor (added to dist/ by the script)
   specs/*.scm        the deploy specs (recipe 8)
 ```
 
 ### Build and run
 
 ```sh
-scripts/ssr.sh check                               # boink check and boink test of lib, client, server
-scripts/ssr.sh build release                       # build/ssr/release/www/ and build/ssr/server
-scripts/ssr.sh build check                         # build/ssr/check/www/ (check host, render law, test hook)
+scripts/ssr.sh check                               # boink check and boink test of client and server
+scripts/ssr.sh build release                       # build/ssr/release/dist/ (the site) and build/ssr/server
+scripts/ssr.sh build check                         # build/ssr/check/dist/ (check host, render law, test hook)
 scripts/ssr.sh serve release 8080                  # http://127.0.0.1:8080/items/3?name=Ada
 curl -s 'http://127.0.0.1:8080/items/3?name=Ada'   # the server's page, as the browser gets it
 ```
@@ -240,57 +268,80 @@ curl -s 'http://127.0.0.1:8080/items/3?name=Ada'   # the server's page, as the b
 
 ```sh
 tools/zig/zig build host boink
-mkdir -p build/ssr/release/www
-scripts/roc-build-app.sh tools/roc/roc size examples/ssr/client/app.roc build/ssr/release/www/app.wasm release
-cp platforms/web/www/runtime.js build/ssr/release/www/
-cp examples/ssr/client/boot.js build/ssr/release/www/
-zig-out/bin/boink build --roc=tools/roc/roc --opt=speed --output=build/ssr/server examples/ssr/server/main.roc
-BOINK_WWW=build/ssr/release/www PORT=8080 build/ssr/server
+boink build --opt=size --no-cache examples/ssr/app.roc --replace-dep ./platforms/web/main.roc ./platforms/web/<release file>   # examples/ssr/dist/
+cp -r examples/ssr/dist build/ssr/release/dist
+boink build --opt=speed --output=build/ssr/server examples/ssr/server.roc
+BOINK_WWW=build/ssr/release/dist PORT=8080 build/ssr/server
 ```
 
-One server binary serves either flavor: `BOINK_WWW` names the `www/` it serves at `/static/*`. `site: "../lib/main.roc"` in the header of client and server names a local package with templates: `boink build` copies the package into the app's own copy (`client/.boink/app/pkg/site/`, its templates compiled with the app's target) and the copy's header names it; nothing is written in `lib/`. `.boink/` in `.gitignore` keeps every copy out of git.
+One server binary serves either flavor: `BOINK_WWW` (default `dist`) names the site it serves. The server reads `dist/index.html` at start (it must have a `<title>` and an empty `<div id="app"></div>`: `Shell.fits`) and serves `dist/_boink/` at `/_boink/*`: the hashed files for a year, `boot.js` with revalidation. The server never knows the hashed names; they are in the shell. The router add-on (`_boink/router.<hash>.js`) is in the site, and the boot loads it, so the page needs no `addons` of its own. The check flavor adds `client/check-hook.js` and `check-repairs.js` to `_boink/` and a script tag for the hook before the boot. `.boink/` in `.gitignore` keeps the copies out of git.
 
 ### Per request
 
 ```roc
-page_for = |raw_path, raw_query| {
-	s = Shell.check_size(Flags.encode(Route.flags(raw_path, raw_query)))?
-	model = Page.init(Flags.decode(s))
-	Ok(Shell.page(Html.render(Page.view, model), s))
+reply_for = |shell, raw_path, raw_query| {
+	url = if (raw_query == "") raw_path else "${raw_path}?${raw_query}"
+	trimmed = trim_slashes(raw_path)
+	if trimmed != raw_path {
+		return Ok(Moved(308, if (raw_query == "") trimmed else "${trimmed}?${raw_query}"))
+	}
+	flags = Shell.check_size("${url}\n0\n${motd}")?
+	model = Routes.start(flags)
+	match Routes.verdict(model) {
+		Redirect(r) => Ok(Moved(302, Route.href(r)))
+		Show => {
+			status = match Route.parse(url) { Path(_) => 404, _ => 200 }
+			Ok(Page(status, Shell.page(shell, Html.render(Routes.view, model), Html.title_of(Routes.view, model), flags)))
+		}
+	}
 }
 ```
 
-1. `Route.flags`: the raw path, the raw query (percent-encoded, as in the request line), and the data the server adds for this request.
-2. `Flags.encode`: the string `s` the page will carry.
-3. `Page.init(Flags.decode(s))`: the model of that exact string, through the same decode the browser runs.
-4. `Html.render(Page.view, model)`, then the page:
+1. The flags are one string of three lines: the URL (the raw path and the raw query, percent-encoded as in the request line), the history index (0 for a new page) and the note, which is the data the server adds for this request. `Routes.start(flags)` makes the model of that exact string, as the browser makes it from the same string.
+2. A guard may refuse the page: `Routes.verdict(model)` is `Redirect(route)` and the answer is a 302 to `Route.href(route)`. The body of a refused page is never rendered.
+3. `Html.render(Routes.view, model)` is the body, with the hydration markers. `Html.title_of(Routes.view, model)` is the title that the browser would show (the last `<boink:title>` that the render shows).
+4. `Shell.page(shell, body, title, flags)` makes the page from `dist/index.html`:
 
 ```html
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Boink SSR</title>
-<link rel="modulepreload" href="/static/runtime.js">
-<script type="module" src="/static/boot.js"></script>
-</head><body><script type="application/json" id="boink-flags">"S as a JSON string literal"</script>
-<div id="app">BODY</div>
-</body></html>
+<html lang="en"><head>...<title>TITLE, escaped</title>
+<link rel="modulepreload" href="/_boink/runtime.3f9a1c07.js">
+<script type="module" src="/_boink/boot.js"></script>
+</head><body><script type="application/json" id="boink-flags">"FLAGS as a JSON string literal"</script>
+<div id="app">BODY</div></body></html>
 ```
 
-`boot.js` reads the flags element with `JSON.parse` and calls `mount({ wasm: '/static/app.wasm', root, flags, hydrate: true })`. The client's `init!` builds its model from the same string with the same pure functions, so its first update matches the server's nodes and the runtime adopts them (`app.hydration.hydrated` is `true`). Where the server's nodes differ from the view's, the runtime repairs only what differs and adopts the rest ([Hydration](#hydration)); only when nothing can be adopted does it clear `#app` and mount from the templates (`app.hydration.hydrated` is `false`, `app.hydration.error` says why): a bug costs a repair, not a broken page.
+The boot of `boink build` reads the flags element with `JSON.parse` and calls `mount({ ..., flags, hydrate: true })`. The client's `init!` builds its model from the same string with the same pure functions, so its first update matches the server's nodes and the runtime adopts them (`app.hydration.hydrated` is `true`). Where the server's nodes differ from the view's, the runtime repairs only what differs and adopts the rest ([Hydration](#hydration)); only when nothing can be adopted does it clear `#app` and mount from the templates (`app.hydration.hydrated` is `false`, `app.hydration.error` says why): a bug costs a repair, not a broken page.
 
-**Why the server builds its model from the string it embeds.** If the server made its model from the request directly, a field the encoding drops or changes would give the server one model and the browser another, and the page would not hydrate. Going through `Flags.decode(Flags.encode(...))` on the server makes the two models equal by construction: the same pure function on the same input.
+**Why the server builds its model from the string it embeds.** If the server made its model from the request directly, a field the encoding drops or changes would give the server one model and the browser another, and the page would not hydrate. `Routes.start(flags)` on the string that goes into the page makes the two models equal by construction: the same pure function on the same input.
+
+### Statuses
+
+A static host cannot know whether `/items/x` is a page. The server can, because it runs the router.
+
+| Request | Answer |
+|---|---|
+| A path with a trailing slash (`/items/3/`) | 308 to the path without it, with the query kept. The router never writes a trailing slash |
+| A URL for which `Routes.verdict` is `Redirect(r)` (`/account`, logged out) | 302, `Location: Route.href(r)` (`/login`) |
+| A URL that only the catch-all page `[...path]` matches (`Route.parse` gives `Path(_)`) | 404, with the not-found page rendered |
+| Any other URL | 200 |
+| `GET /api/greet?name=N` | The example's API for `{#await}`: 200, 400 for a name over 40 bytes |
+| Flags over 64 KiB | 500 and a log line |
+| A method other than `GET` or `HEAD` | 405 with `Allow: GET, HEAD` |
+
+The title is the page's: a page with `<boink:title>Items {n}</boink:title>` gives `<title>Items 3</title>` in the server's page. `Shell.with_title` escapes it (`&`, `<`, `>`), because it can hold what the request gave. The router in the browser then keeps the title of the page that is shown.
 
 ### The flags
 
 | Rule | Why |
 |---|---|
-| The flags are one `Str` (the web platform's `init! : Str, Ctx(Model) => Model`). Raw path and raw query; the library decodes what it uses (`Percent.decode`, `Percent.param`) | Both sides decode the same way |
-| The codec is the app's. The example uses one field per line: each field escapes `%` to `%25`, then newline to `%0A`; decode splits on newlines and undoes `%0A`, then `%25`. The field count is fixed, and a missing field decodes to `""`, so an old page does not crash a new library | No parser in the client's wasm |
-| JSON flags (`Encoding.Json`) only when the app already compiles a Roc JSON decoder into the client (then they cost about 0 B more). Otherwise use a line codec: a JSON decoder alone adds about 31 KB to a release wasm | Size |
-| The flags element is a JSON string literal of `s` in which every `<` becomes the six characters `<` (backslash, u, 0, 0, 3, c). See the code below | Inside a `<script>` element only `</script` and `<!--` are dangerous; with no `<` neither can occur. `JSON.parse` gives the exact string back |
+| The flags are one `Str` (the web platform's `init! : Str, Ctx(Model) => Model`): the URL, a newline, the history index, a newline, then the app's own text (the example: a note from the server). `Routes.start` reads the first two lines | Both sides decode the same way. A routed app needs only the first two lines; a missing note is `""` |
+| The app's own part has a codec of its own. A line codec costs no parser in the client's wasm; JSON flags (`Encoding.Json`) only when the app already compiles a Roc JSON decoder into the client (then they cost about 0 B more; a JSON decoder alone adds about 31 KB to a release wasm) | Size |
+| The flags element is a JSON string literal of the flags in which every `<` becomes the six characters `\u003c` (backslash, u, 0, 0, 3, c). See the code below | Inside a `<script>` element only `</script` and `<!--` are dangerous; with no `<` neither can occur. `JSON.parse` gives the exact string back. The example's note always holds `</script><!--`, so the escape is always used |
 | Cap the encoded flags. The example: 64 KiB, over it 500 and a log line. The host caps the request head at 32 KiB, so only data the server adds can pass the cap: bound that data | The data is sent twice, in the flags and in the HTML |
-| The same `core` path or URL in the library, the client and the server | One nominal `View` type |
+| The same `core` path or URL in the app and the server | One nominal `View` type |
 
-The escape, from `examples/ssr/server/Shell.roc`:
+The escape, from `examples/ssr/Shell.roc`:
 
 ```roc
 script_json : Str -> Str
@@ -362,7 +413,7 @@ Request data reaches the page only through `Html.render` and the flags element.
 | SVG animation (`animate`, `set`, in any case and with any prefix: `to`, `from`, `by`, `values`) | A `javascript:` URL is refused (web) by the rule of URL attributes, whatever the `attributeName` is, as an animation can write it in the `href` of a link. The value is read as a list with `;` between the entries, and one such entry is enough. A hole that hydrates on a page with such a URL removes it and restarts the animation |
 | `Html.prop_of`, `Html.bool_of` | Write the state of a control: the properties `value`, `checked`, `selected`, `selectedIndex`, `indeterminate`, `muted`, `scrollTop`, `scrollLeft`. Any other name is an attribute only, so `innerHTML`, `outerHTML`, `textContent` or `text` make no markup and no script. Set another property (`volume`, a custom element's) through a port |
 | Names of elements and attributes (plain Roc views: a name can come from a value) | A tag is an ASCII letter, then no whitespace, control or `"'<>/=`; an attribute name is not empty and has none of these. An element with another tag is written as `boink-refused`, with its attributes, holes, handlers and children; an attribute with another name is left out, also a hole. The same holds in `Html.render` and on every host with a DOM. The check build prints `boink: refused the tag` or `boink: refused the attribute name` in the console. A name that is one can still be a choice with effects (`script`, `srcdoc`): take it from a list of your own, never from request data |
-| `Ctx.navigate!` | A `javascript:` URL is refused by the same rule: nothing happens (the check build prints it in the console). `push_url!` and `replace_url!` take only URLs of the page's own origin: the browser throws on others |
+| `Router.push!`, `Router.replace!`, `Router.load!` | The host of `boink.nav` takes only URLs of the page's own origin for `push!` and `replace!` (another origin is a full load), and refuses a `javascript:` URL in any of the three by the same rule as URL attributes: nothing happens |
 | `style:` values (`Html.style_of`) | One property. A value that would end its declaration, or reach past it, is left out with its property, by `Html.render` and on every host: a `;` or a `{` outside brackets, a `!` (so `!important`: write it in a stylesheet), a bracket with no partner, a string, comment or `url(` with no end, a function whose name ends in `url` (`xurl(...)`). So `red;` (a `;` at the end), `red !important` and `url(a\20 b)` (an escape that a space ends; write `url("a b")`) are left out too. The check build prints `boink: refused the style declaration` in the console. A `url(...)` in the property's own value (`background-image`) still makes a request |
 | A whole `style` attribute (`style={v}`, `Html.attr_of("style", ...)`), the text of a `style` element | Allowed, as CSS: it can cover the page and request any URL. Never from request data; use `style:` for one property |
 | The shell (`<title>`, anything outside `Html.render`) | The shell's own: escape it yourself |
@@ -371,11 +422,11 @@ Request data reaches the page only through `Html.render` and the flags element.
 
 ### CSP
 
-The example sends `Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'` with every page. `'wasm-unsafe-eval'` lets the browser compile `app.wasm`. The page has no inline script: `boot.js` is a file (one per flavor, the test hook only in the check one), and the flags element is a JSON data block, which the browser does not run.
+The example sends `Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'` with every page. `'wasm-unsafe-eval'` lets the browser compile `app.wasm`. The page has no inline script: the boot is the file `_boink/boot.js` that `boink build` writes (the test hook is a file too, in the check flavor only), and the flags element is a JSON data block, which the browser does not run. `Shell.csp` has the policy; a CSP header should match the meta tag that the shell has (a meta tag cannot carry `frame-ancestors` or `sandbox`).
 
 ### `{#await}` in a hydrated page
 
-`examples/ssr/lib/Page.boink` has an `{#await}` on `/greet` whose task GETs `/api/greet` on the same server.
+`examples/ssr/routes/Layout.boink` has an `{#await}` on `/greet` whose task GETs `/api/greet` on the same server.
 
 | What | How it works |
 |---|---|
@@ -392,7 +443,7 @@ The example sends `Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval'
 | Static files | `Server.static_mount` and `Server.static_file` are served by the host, with no Roc call |
 | Threads | `respond!` runs on several threads at once. The `Context` (the example: a SQLite handle) is shared by every handler thread; the library is pure |
 | `Html` | basic-webserver has its own `pf.Html`. Import Boink's as `html.Html`, and do not import `pf.Html` under the same name |
-| Routing | `path` and `query` are in the flags; the app reads them in `init` |
+| Routing | The server runs `Routes.start` on the flags (the URL, the history index, a note) and picks the status ([Statuses](#statuses)); the router in the browser reads the same flags |
 
 ## 4. Build-time prerender (the hydration test)
 
@@ -427,9 +478,9 @@ el("button", [Html.on_click(|m| { ..m, page: About })], [text("About")])
 
 What `Desktop.open!` starts is on its own: the app never ends it, also when the task is canceled, its view goes or the app quits, and reads nothing of its output. The answer is `Ok({})` when the opener ended with exit code 0, or still runs after 5 s (it became the browser, or the program it opened, and runs until the user closes it). So `Ok` means handed over, not that anything is shown. Another exit code is `Err(OpenFailed("exit code N"))`, and an opener that cannot be started is `Err(OpenFailed("xdg-open"))`. A cancel ends the wait at once and leaves the opener. `Desktop.notify!` is the same, but has no limit: its answer comes when `notify-send` ends. To run a program the app controls, use `Process.run!` or `Process.spawn!`, which a cancel does kill.
 
-A desktop app has no URL and no ports either: `ctx.navigate!`, `ctx.push_url!`, `ctx.replace_url!` and `ctx.port_send!` do nothing on Blitz. The first call of each, in a run of the app, is one line on standard error, such as `[host] ignored navigate!: Blitz has no URL (docs/RECIPES.md, "Desktop on Blitz")` or `[host] ignored port_send!: Blitz has no ports (docs/RECIPES.md, "Desktop on Blitz")`; later calls are silent. An app that also runs on the web can leave the calls in. On Blitz, keep the place in the model (above), and call the OS through `pf.Desktop`, `pf.File` and `pf.Process` where the web has a port.
+A desktop app has no ports either: `ctx.port_send!` (and so every `Router` command) does nothing on Blitz. The first call, in a run of the app, is one line on standard error, `[host] ignored port_send!: Blitz has no ports (docs/RECIPES.md, "Desktop on Blitz")`; later calls are silent. An app that also runs on the web can leave the calls in. On Blitz, keep the place in the model (above), and call the OS through `pf.Desktop`, `pf.File` and `pf.Process` where the web has a port.
 
-A template (`.boink`) of a Blitz app cannot name them at all. boink reads the platform line of the app, and for `platforms/blitz` it gives the error SUBSCRIPTION at `<boink:port>` and at `<boink:url>` when it compiles the template, with the reason (no ports, no URL bar). The same template compiles for the web. To run one template on both, put the two tags in a component that only the web app uses, or leave them out and call the OS through `pf.Desktop`, `pf.File` and `pf.Process` on Blitz.
+A template (`.boink`) of a Blitz app cannot name a port at all. boink reads the platform line of the app, and for `platforms/blitz` it gives the error SUBSCRIPTION at `<boink:port>` when it compiles the template, with the reason (no ports). The same template compiles for the web. To run one template on both, put the tag in a component that only the web app uses, or leave them out and call the OS through `pf.Desktop`, `pf.File` and `pf.Process` on Blitz.
 
 Form fields show the model. When the user edits a field (types, deletes, pastes, cuts, commits an input method's text, undoes, toggles a checkbox, radio or `details`) and a handler of that field itself runs for the edit's event (`input`, `change`, `click` or a key event), the field shows the model's value after the update, as the view says:
 
@@ -644,6 +695,171 @@ A function is called in the hole: `{left(model)}`. `{left}` alone is the error F
 
 `{@const}` is not for a value of the whole template. It names a value inside a block (`{#if}`, `{#each}`, `{#await}` part, `{#key}`, `{#snippet}`, `{:case}` body, the content of a component use), for the rest of that block. At the root, or in an element outside a block, `{@const}` is the error CONST PLACE, which points to a script function.
 
+## Stored settings
+
+A value that must survive a restart is a `Stored(a)`: a name, an area and a codec. Make the key once, with the codec for the whole app, and name only the key at each call.
+
+```roc
+Settings : { theme : [Light, Dark], size : U8 }
+
+codec : Codec(Settings)
+codec = Codec.msgpack({})
+
+settings : Stored(Settings)
+settings = Stored.local("prefs.settings", codec)
+```
+
+| Need | Write |
+|---|---|
+| Keep a model field in step with the store | `<boink:persist stored={settings} bind:value={prefs} onproblem={\|p\| banner = Stored.describe(p)} />` in a template; `View.persist(settings, lens, on_problem)` in a hand-written view |
+| Read once, in a handler | `ctx.load!(settings, \|r\| \|m\| { ..m, prefs: r ?? m.prefs })` |
+| Write once | `ctx.store!(settings, value, \|_\| \|m\| m)` (the reply says whether it was kept: `Err(Quota)` when the storage is full) |
+| Remove one key, list the keys, clear the app's keys, ask for durable storage | `forget!`, `stored_keys!`, `clear_stored!`, `durable_storage!` |
+| Until the tab closes | `Stored.session(name, codec)` |
+
+What `persist` does: at mount it reads the key. A stored value replaces the model's, and a missing key keeps the model's value and writes nothing (the model's initial value is the one default). After each change of the value it stores the new value. When another tab or process changes the key, it puts that value in the model. A read or write error goes to `onproblem` as a `Stored.Problem` (`Removed`, `Missing`, `Invalid`, `Quota`, `Unencodable`, `Failed`); `Stored.describe` writes it as a sentence. It runs with replies only, so it needs no JSPI on the web.
+
+| Codec | Stored as | Use it for |
+|---|---|---|
+| `Codec.text` | the text itself (the same bytes as a plain `localStorage` string) | a string value |
+| `Codec.json({})` | JSON text | a value that another tool must read; a number above 2^53 may lose digits in another reader |
+| `Codec.msgpack({})` | MessagePack bytes (base64 text in `localStorage`) | the default for a record: exact for every number, smaller than JSON |
+| `Codec.bytes(media_type)` | the bytes | a blob |
+
+A change of the stored type:
+
+| Change | What to do |
+|---|---|
+| A field added, removed, or an unknown field present | Nothing, when the added field is optional (`?:`) or a `Try(_, [Missing])` |
+| A rename, a new tag payload, a new meaning | `Codec.msgpack({}).or_older(old_codec, upgrade)`: when the new codec cannot read the bytes, the older one does and `upgrade` maps its value. The next store writes the new form |
+| Bytes that decode as nothing | `load!` gives `Err(Invalid(reason))`; `persist` reports `Invalid` and keeps the model's value. The bytes stay until the next store |
+
+A value has no version byte: a version is a new key name or an `or_older` chain. The prefix of the keys is per app (the mount option `storagePrefix`; `boink build` fixes it to `<base>:`), and one store per app on a desktop host, so two apps on one origin do not meet. Blitz and DVUI keep the values in one file; macOS keeps them in the app's defaults. A `Stored` with `Codec.msgpack` works on every host.
+
+## Forms
+
+A form is a `Form` in the model (the [GUIDE](GUIDE.md#forms) has the full API), a schema that checks its draft, and inputs that bind to the draft. The schema is the `valid` package (plain Roc, no dependency, so a Roc server can import it too). Example: `examples/form_tpl`, with specs for the web and Blitz.
+
+```roc
+Draft := { name : Str, address : Address, agree : Bool, rows : List(Row) }.{
+	check : Draft -> Checked.Report(User, [Taken])
+	check = |d| user.report(d)
+	is_eq : _
+}
+
+user : Schema(Draft, User, [Taken])
+user = Schema.object(
+	|d| {
+		name: Text.new({}).trim().min_len(2).at("name", d.name),
+		address: address.at("address", d.address),
+		agree: Value.new({}).accepted().at("agree", d.agree),
+		rows: row.list(|r, _| r.id).at("rows", d.rows),
+	}.Checked,
+)
+```
+
+`Draft.check` gives the output a submit sends (`User`) or an issue with a path for each field. An issue shows when its field is touched (blur, a choice's change, or a submit). boink wires each `bind:` into `F.draft.<rest>`: the key, `edit`, `touch`, `aria-invalid`, `name`, `novalidate` on the form, and a focus effect that moves the focus to the first invalid field after a failed submit.
+
+| Job | Write |
+|---|---|
+| A field and its message | `<input id="email" bind:value={signup.draft.email} />` and `{signup.issues("email").first().map_ok(\|x\| en(x.code)) ?? ""}` |
+| Submit | `<form onsubmit={\|_, ctx\| ctx.at(signup).run!(\|io, w\| Form.submit!(w, io, spec))}>`; `spec` has `send!` and the async checks `later` |
+| Rows | `{#each signup.draft.rows as r (r.id)}` with `bind:value={r.label}`. The key is `rows.<id>.label`, the same path that `row.list(\|r, _\| r.id)` gives, so a row's message stays on its row when another row goes. An "Add a row" button needs `type="button"`: BUTTON TYPE is an error for a button with no `type` in a form |
+| A nested group | A nested record in the draft and a schema for it: `address.at("address", d.address)`. The inputs bind `signup.draft.address.city`; the key and the issue path are `address.city` |
+| An async check | `oninput={\|_, ctx\| ctx.at(signup).latest!("name", \|io, w\| Form.check_later!(w, io, spec, "name"))}`. `wait` in the `later` entry is the debounce; a newer input cancels the older request; `signup.checking.contains("name")` shows a spinner |
+| A double click | `Form.begin` ends a second submit while one is sending, so one request goes out |
+| Leave with unsaved changes | `<boink:leave when={signup.draft != signup.initial} />` |
+| Reset | `onclick={\|_\| signup = Form.new(signup.initial)}`. `type="reset"` is the error RESET: the browser resets the DOM with no input event, and the model and the screen would differ |
+
+### Wizard steps
+
+A touched path is a prefix, so `touch("address")` shows the issues of one group. Move on when the step has none:
+
+```
+<button type="button" onclick={|_| signup = Form.touch(signup, "address")}>Check</button>
+<button type="button" disabled={!signup.issues("address").is_empty()} onclick={|_| step = step + 1}>Next</button>
+```
+
+### Autosave and "save draft"
+
+`Form.save!` sends the draft with no check, keeps `touched` as it was, and makes the draft the form's `initial` when the server accepts it. A button calls it; an autosave runs it after a pause under `latest!`, so each keystroke restarts the wait:
+
+```roc
+autosave! : Io({}), Writer(Form(Draft, Code)) => Try({}, [Canceled])
+autosave! = |io, w| {
+	io.sleep!(2000)?
+	Form.save!(w, io, put_draft!)
+}
+```
+
+```
+<input bind:value={signup.draft.name} oninput={|_, ctx| ctx.at(signup).latest!("autosave", autosave!)} />
+```
+
+### A Roc server with the same schema
+
+The module that holds `Draft`, `user` and `en` is plain Roc, so a basic-webserver app imports it and checks again with the same rules. `Schema.parse_with!` runs a check that needs the server (a database lookup) after the schema passes, and `Checked.problem` writes the 422 body that `Form` reads:
+
+```roc
+check! : Draft => Try(User, Str)
+check! = |d|
+	match user.parse_with!(d, |out| if taken!(out.name) [{ path: "name", code: Custom(Taken) }] else []) {
+		Ok(out) => Ok(out)
+		Err(issues) => Err(Checked.problem(issues, en))
+	}
+```
+
+On `Err(body)` the server answers 422 with that body as JSON. The client then shows each message at its field. An issue at a path that the user edited while the request was in flight is dropped (`since`).
+
+### Other 422 shapes
+
+`Form` reads `{"errors":[{"path":"email","message":"..."}]}` and the RFC 9457 style `{"errors":[{"pointer":"#/email","detail":"..."}]}`. For another shape (here `{"errors":{"email":["is taken"]}}`), give `send!` an expectation that rewrites the body of a 422 to the first shape. There is no second API:
+
+```roc
+rails_422 : Http.Expect({})
+rails_422 = {
+	accept: "",
+	read: |r| Http.read(Http.empty, if r.status == 422 { ..r, body: reshape(r.body) } else r),
+}
+
+spec = { send!: |u, io| Http.post("/api/signup").json(u).send!(io, rails_422), later: [] }
+```
+
+`reshape` turns the other shape into `{"errors":[{"path":...,"message":...}]}`.
+
+### Native constraint attributes
+
+For each bind boink writes the attributes of the field's rules, from the hints of the same `check` that gives the issues, so the attributes cannot disagree with the schema: `required`, `minlength`, `maxlength`, and `min`, `max`, `step` on number, range, date and time inputs. A rule with no bound gives the empty text, which a browser reads as no constraint. `novalidate` stays on the form, so the attributes never block a submit and show no browser bubble: they give `:required` styling, assistive technology's "required", typing limits and pickers with the right bounds.
+
+| Platform | Attributes from the hints |
+|---|---|
+| Web | all of them |
+| Blitz | `required` only |
+| macOS | `maxlength` on `text-field` (typing past it is refused) |
+| DVUI | none |
+
+On Blitz a date input has no editor: bind a `type="text"` input to a `Bind.Entry(Date)`, and the schema's `Num` rules (`min`, `max`) check it. The same form logic runs on the desktop hosts (`invalid`, `blur` and the focus by `#id` and `[invalid]` on macOS; `aria-invalid` in the accessibility tree and the focus effect on Blitz).
+
+In a hand-written view or a DVUI template there is no generator: call `Form.touch` and `Form.edit` yourself, and write `aria-invalid` and the focus. It is the same API.
+
+## Pointer input
+
+The pointer events (the [GUIDE](GUIDE.md#events) has the guarantees) are `pointerdown`, `pointerup`, `pointermove`, `pointercancel`, `click`, `auxclick`, `contextmenu`, `wheel`, `hover` and `lock`. A handler that reads `e` gets an `Input.PointerEvent` (`e.x`, `e.y`, `e.local`, `e.button`, `e.buttons`, `e.mods`, `e.kind`, `e.id`, `e.clicks`, `e.pressure`, `e.movement`, `e.samples`, ...) with sub-pixel `F64` points in CSS px. `e.kind` is `Mouse`, `Pen`, `Touch` or `Keyboard` (a click from Enter or Space is at the centre of the element). Web and Blitz run all of them; the pointer set is on macOS and DVUI too. The add-on `pointer.js` loads on the web when an app has a `pointerdown`, `pointerup`, `pointermove`, `pointercancel` or `contextmenu` handler or a modifier ([recipe 1](#release-build-any-static-host)).
+
+| Job | Write |
+|---|---|
+| Hover | `<div onhover={\|on\| hot = on}>`: `true` on enter, `false` on leave. It does not bubble, and a finger has none |
+| Context menu and long press | `<div oncontextmenu\|prevent={\|e\| menu = { x: e.x, y: e.y }}>`. The right button, Control-click on a Mac, the menu key, and a finger held 500 ms within 10 px (`e.kind == Touch`) all give it. `\|prevent` hides the browser's menu and the iOS callout |
+| Drag | `<div onpointerdown\|capture={\|_\| drag = Bool.True} onpointermove={\|e\| if drag { x = x + e.movement.x }} onpointerup={\|_\| drag = Bool.False} onpointercancel={\|_\| drag = Bool.False}>`. `\|capture` gives the element every later move, up and cancel wherever the pointer goes, and ends the drag with exactly one `pointerup` or `pointercancel`. A captured drag never pans the page on touch (`touch-action: none`, unless your CSS sets one) |
+| Ink | `onpointermove={\|e\| stroke = stroke.concat(e.samples)}` with `e.buttons.primary`. `e.samples` are the moves since the last call, oldest first, each with `x`, `y`, `local_x`, `local_y`, `pressure` and `time`; `e.pressure`, `e.tilt` and `e.twist` are the pen's. `e.predicted` has the browser's guess of the next samples (empty off the web). Reading `samples` or `predicted` is what asks the host for them: an app that does not read them pays nothing |
+| Pinch zoom and pan | Keep an `Input.Pointers` in the model: `onpointerdown\|capture={\|e\| ptrs = ptrs.down(e)}`, `onpointermove={\|e\| ptrs = ptrs.moved(e)}`, `onpointerup` and `onpointercancel` with `ptrs.up(e)`. `ptrs.pinch()` gives `Ok({ scale, rotation, x, y })` for two fingers (`Err(NotTwo)` else) and `ptrs.pan()` the move of the centre. For a trackpad, `onwheel\|prevent={\|w\| if w.zoom ...}`: `w.zoom` is a pinch, or Control with the wheel |
+| Shift-click range select | The handler goes on the row around the checkbox, not on the checkbox: `<li onclick={\|e\| if e.mods.shift ...}><input type="checkbox" bind:checked={item.on} /></li>`. A toggle's `change` runs before the `click` of the elements around it, so the row sees the committed value. `onclick` on a checkbox, radio, range, select, option or label is the compile error VALUE EVENT: use `onchange` or `bind:` |
+| Double and triple click | `onclick={\|e\| if e.clicks == 2 ...}` |
+| Other buttons | `onauxclick` (`e.button` is `Middle`, `Back`, `Forward` or `Secondary`); `onauxclick\|prevent` stops the browser's own Back and Forward on the mouse buttons |
+| Pointer lock | `<canvas onpointerdown\|lock={\|_\| {}} onpointermove={\|e\| yaw = yaw + e.movement.x} onlock={\|on\| locked = on}>`. The cursor hides and `e.movement` goes on past the screen edge. Escape ends the lock; so does `ctx.unlock_pointer!()`. `onlock` reports both edges. `ctx.release_pointer!(e.id)` lets a captured pointer go before its `pointerup` |
+
+The order is the same on every host. In one action (a click, a key, a choice) the `input` handlers of an element run before its `change` handlers, then the `click` handlers on its path. A `\|prevent` on a click handler cancels the toggle. A click that the browser forwards from a `label` to its control reaches the handlers once. A handler whose element an earlier handler of the same action removed does not run.
+
 ## Hosting
 
 For the servers of recipes 2 and 3.
@@ -651,8 +867,8 @@ For the servers of recipes 2 and 3.
 | Item | Note |
 |---|---|
 | `HOST`, `PORT` | The example servers listen on `HOST` (default `127.0.0.1`) and `PORT` (default `8080`). In a container use `HOST=0.0.0.0` |
-| `BOINK_WWW` | The directory of the static files (`runtime.js`, `boot.js`, `app.wasm`; recipe 2 also `index.html`) |
-| The binary | `roc build` of a basic-webserver app on Linux gives a static-pie musl binary: it needs no libc on the target. A minimal image is that binary plus the `www/` directory on a `scratch` or distroless base. Other targets: `x64musl`, `arm64musl`, `x64mac`, `arm64mac`, `x64win` (`roc build --target=...`) |
+| `BOINK_WWW` | The directory that `boink build` wrote (default `dist`): `index.html` and `_boink/` |
+| The binary | `roc build` of a basic-webserver app on Linux gives a static-pie musl binary: it needs no libc on the target. A minimal image is that binary plus the `dist/` directory on a `scratch` or distroless base. Other targets: `x64musl`, `arm64musl`, `x64mac`, `arm64mac`, `x64win` (`roc build --target=...`) |
 | TLS | Terminate TLS (and HTTP/2 to the browser) at a reverse proxy or load balancer in front of the server |
 | Shutdown | SIGTERM starts a graceful drain: the server stops taking connections and finishes the requests in flight (up to 30 s by default; `Server.with_graceful_shutdown` changes it). A second signal forces the exit |
 | Compression | The host compresses the static files it serves (Brotli, Zstandard or gzip, by `Accept-Encoding`) |
@@ -663,14 +879,174 @@ An example image (not run in this repo; build the server first with `scripts/ssr
 ```dockerfile
 FROM scratch
 COPY build/ssr/server /server
-COPY build/ssr/release/www /www
-ENV HOST=0.0.0.0 PORT=8080 BOINK_WWW=/www GREETS_DB=/data/greets.db
+COPY build/ssr/release/dist /dist
+ENV HOST=0.0.0.0 PORT=8080 BOINK_WWW=/dist GREETS_DB=/data/greets.db
 VOLUME /data
 EXPOSE 8080
 ENTRYPOINT ["/server"]
 ```
 
 (`GREETS_DB` is the example's own SQLite file for its `/api/greet` count; an app without it needs no volume.)
+
+## HTTP on each platform
+
+`Http` (core, [GUIDE](GUIDE.md#http)) is a request as a value. A task sends it: `Http.get(url).send!(io, Http.as_json({}))`, or `req.task(want, reply)` from a handler. `examples/api` is a small client that uses all of it: a list, a create with a JSON body and the field errors of a 422, a search as you type under `latest!`, `first!` against a double click, a Cancel button, a retry, a streamed response, an upload with progress and a cookie login. The dev server (`platforms/web/www/serve.mjs`) answers its routes (`/api/users`, `/flaky`, `/ndjson`, `/upload`, `/login`, `/me`, `/after/<ms>`):
+
+```sh
+tools/zig/zig build host boink web-apps
+node platforms/web/www/serve.mjs 8788 speed       # http://localhost:8788/api/
+```
+
+A request that has options that only one host knows still runs on the others: the directives (`boink-*` header lines) are never sent to a server, and a host that has no use for one drops it.
+
+| Request option | Web | Blitz | macOS | DVUI |
+|---|---|---|---|---|
+| A request, a response by `want`, `timeout_ms`, `max_bytes`, `retry`, a cancel (`ctx.cancel!`, `latest!`) | yes (`fetch`) | yes | yes | yes |
+| `.redirect(Follow \| Error \| Manual)` | `fetch`'s own `redirect`; `Manual` is an opaque response (`Response.status` 0, answer status 4) | follows at most 20 redirects, http(s) only, with fetch's rules (303 and a POST's 301 or 302 become a GET, `authorization` is dropped when the origin changes); `Error` is `Network("redirect")`; `Manual` gives the 3xx with its `location` | the same as Blitz | none: redirects as before |
+| `Response.url` (the final URL, after the redirects) | yes | yes | yes | none |
+| `.credentials(Include)` | `fetch`'s `credentials: "include"` (needs CORS): the browser keeps and sends the cookies | no cookie jar: `Include` keeps and sends no cookie | the same | the same |
+| `.web({...})` (fetch's own options: `cache`, `mode`, `referrer`, `keepalive`, ...) | spread into fetch's options before the request's own, so they never replace the method, the headers or the abort signal | ignored, with one line on standard error per run | the same | the same |
+| `.file_body(id)` (a picked file as the body, read from disk by the host) | yes | `Network("files: not on blitz")` (Blitz has no picked files) | yes (an upload from the file) | a hard error: the request fails with `FileBodyNotOnDvui` |
+| Relative URL (`/api/users`) | resolved against the page | a full URL is needed: an app has no page | the same | the same |
+| `Http.open!`, `Transfer.next!`, `collect!` (progress), `body_stream` | yes, with the add-on `stream.js` | yes | `Network("HTTP transfers (Http.open!): not on macOS yet")` | `Network("HTTP transfers (Http.open!): not on DVUI yet")` |
+
+Cookies: a host never gives the app a cookie to read or write (a session cookie is `HttpOnly`, so a script cannot read it on the web either). The server sets and clears them: a logout is a `Set-Cookie` that ends the cookie. Only the web host keeps cookies. An app that needs a login on the desktop sends a token in a header (`.header("authorization", ...)`), or checks `Remote` state for `401` and shows a note, as `examples/api` does (its cookie section turns itself off when a login gives no cookie back).
+
+### Streams and uploads on the web: `stream.js`
+
+The transfer kinds are an add-on, so an app that never opens a transfer loads nothing for them (0 B). `runtime.js` loads it at the first `open!`. A site made by `boink build` has it (`_boink/stream.<hash>.js`) and the boot names it. A hand-written page gives it to `mount`:
+
+```js
+await mount({ wasm: '/app.wasm', root, addons: { stream: () => import('/stream.js') } })
+```
+
+| Transfer | How the web host does it |
+|---|---|
+| A request with no body | `fetch`; the response body is read as a stream, chunk by chunk |
+| A request with a body or a picked file | `XMLHttpRequest`, because `fetch` gives no upload progress (`Sent` events from `upload.onprogress`). The response is one chunk at the end, and `boink-redirect` and `boink-init` do not apply to it |
+| `body_stream` (a body that the task writes with `write!` and `end_body!`) | `fetch` with a `ReadableStream` body and `duplex: "half"`. Chromium over HTTP/2 only. Another browser answers `Network("request streams: not in this browser")` |
+| The timeout | Runs until the response head arrives; the body then takes as long as the server sends |
+| Cancel | `t.cancel!({})`, `ctx.cancel!`, `latest!` and the end of the scope that opened the transfer abort the request |
+
+The `Http` tasks need JSPI on the web (Chrome and Edge 137, Firefox 153, Safari 27).
+
+### Tests
+
+A spec stubs a request on every runner (web, native, Blitz, DVUI): `stub-http URL STATUS BODY` with `:after MS` (the answer comes after MS of the test clock) and `:chunks ("a" "b") :every MS` (a stream), `stub-http-reject`, `expect-request` (URL, method, headers, body, `:count`), `run-effect`, `expect-pending-effects` ([BOINK_SPECS.md](BOINK_SPECS.md)). `examples/api/specs` has the specs of the example.
+
+## Deploy a site
+
+`boink build app.roc` writes the site ([Release build](#release-build-any-static-host)). Upload the directory to a static host. A static host answers a URL with a file, so a routed app needs one more thing: an answer for the URLs that have no file. This recipe has the steps for each host.
+
+### The three answers
+
+| URL | Answer | Status |
+|---|---|---|
+| A static route of `routes/` (`/about`) | its shell file (`about.html` and `about/index.html`) | 200 |
+| A route with a parameter (`/posts/7`, `/fr/docs`, `/docs/guide/x`) | the shell, by the host's rewrite (a file that boink writes, or a snippet that you merge) | 200 |
+| Any other URL | `404.html` (the same shell). The router shows the not-found page | 404 |
+
+The router decides in the browser. A host cannot run the type of a parameter, so `/posts/abc` for `posts/[id=U64]` gets 200 and the router's not-found page. A server that runs the router gives the exact status ([recipe 3](#statuses)). A root catch-all page `[...path]` has no rule on purpose: it is the not-found page, so unknown URLs stay 404.
+
+### Steps
+
+1. `boink build app.roc`. The summary names the files that matter:
+
+```
+site: dist/ (index.html, 6 static pages, 404.html; 200 rewrites for posts/[id=U64], [[lang]]/docs, posts/[...rest])
+hosts: dist/_redirects, dist/_headers, dist/staticwebapp.config.json, dist/.htaccess, dist/.nojekyll
+merge: .boink/app/hosts/{vercel.json,firebase.json,nginx.conf,Caddyfile} (see RECIPES "Deploy a site")
+note: Azure cannot rewrite [[lang]]/docs (a parameter before a static segment, or no static segment before it): 404 there
+```
+
+2. Find your host in the tables. A host that reads files from the deployed directory needs nothing more: the file is in `dist/`.
+3. A host that reads its config from the project (Vercel, Firebase, nginx, Caddy): open the file in `.boink/<app>/hosts/` (boink writes the files again at each build and writes nothing next to your sources), and merge its lines into your own config. Each file says at its top where its lines go.
+4. Deploy `dist/`. Check the three answers: a static route, a URL with a parameter, and `/nope` (404).
+
+### Hosts that read the deployed directory
+
+| Host | File in `dist/` | Route with a parameter | Unknown URL | Notes |
+|---|---|---|---|---|
+| Netlify | `_redirects`, `_headers` | 200 | `404.html`, 404 | A rule applies only when no file matches, so a static shell and `_boink/` are never rewritten |
+| Cloudflare Pages | `_redirects`, `_headers` | 200 | `404.html`, 404 | A top-level `404.html` turns off Cloudflare's automatic SPA mode, which would answer every unknown URL with 200. With `404.html` and the rules, valid URLs are 200 and unknown ones 404 |
+| GitLab Pages | `_redirects` | 200 | `404.html`, 404 | 200 rewrites with placeholders and splats |
+| Azure Static Web Apps | `staticwebapp.config.json` | 200 | `404.html`, 404 | A wildcard is only at the end of a route, so `[id]` becomes `prefix/*` (deeper URLs also get 200) and a pattern with a parameter before a static segment (`[[lang]]/docs`) has no rule: those URLs get 404 with the right page. The summary names such routes |
+| Apache (`AllowOverride`) | `.htaccess` | 200 | `404.html`, 404 | Inert where `AllowOverride None` |
+| GitHub Pages | `.nojekyll` | `404.html`, **404** | `404.html`, 404 | No rewrites exist. The app shows the right page, but the status is 404, so a crawler may skip these pages: use [recipe 3](#3-ssr-with-hydration) for pages that must be indexed. `.nojekyll` keeps `_boink/` (Jekyll drops directories that start with `_`) |
+
+### Hosts that read their config from the project
+
+| Host | File in `.boink/<app>/hosts/` | Where the lines go | Route with a parameter | Unknown URL |
+|---|---|---|---|---|
+| Vercel | `vercel.json` | your `vercel.json`: `rewrites`, `headers`, `cleanUrls`, `trailingSlash` | 200 | `404.html`, 404 |
+| Firebase Hosting | `firebase.json` | your `hosting` block: `rewrites` by `regex`, `headers`; `public` is the site directory | 200 | `404.html`, 404 |
+| nginx | `nginx.conf` | the `server { }` block that serves the site: `location` blocks and `error_page 404 /404.html` | 200 | `404.html`, 404 |
+| Caddy | `Caddyfile` | your site block, after `root *`: a matcher, `rewrite`, `try_files`, `handle_errors` | 200 | `404.html`, 404 |
+
+### Hosts with no file mechanism
+
+| Host | Route with a parameter | Unknown URL | What to do |
+|---|---|---|---|
+| S3 website, Google Cloud Storage website | `404.html`, 404 | `404.html`, 404 | Set the error document to `404.html` once (below) |
+| Surge | `404.html`, 404 | `404.html`, 404 | Surge's only rewrite is a catch-all `200.html`, which would make unknown URLs 200 too, so boink writes none |
+| A file server with nothing else | no | no | Build with `Web.site("dist").urls(Hash)`: the URLs are `#/posts/3`, one `index.html` answers every route, and no rule is needed |
+
+```sh
+aws s3 website s3://BUCKET/ --index-document index.html --error-document 404.html
+gcloud storage buckets update gs://BUCKET --web-main-page-suffix=index.html --web-not-found-page=404.html
+```
+
+An object store does not read `_headers`: give the files their cache header when you upload them (the hashed files last, so `boot.js` and the shells keep `no-cache`):
+
+```sh
+aws s3 sync dist s3://BUCKET --cache-control no-cache
+aws s3 sync dist/_boink s3://BUCKET/_boink --exclude boot.js --cache-control "public, max-age=31536000, immutable"
+```
+
+CloudFront in front of the bucket can turn every 404 into `index.html` with status 200 (a custom error response). Then a URL with a parameter is 200, and so is every unknown URL: the page is right, but nothing is a 404 any more. That is your choice; boink never makes unknown URLs 200 on a host.
+
+### Base, trailing slash, your own rules
+
+| Topic | Rule |
+|---|---|
+| Base | With `.base("/docs")` every pattern and every target has the base, and the files stay at the root of `dist/`, which you deploy at `/docs/`. Netlify, Cloudflare Pages and Vercel publish a directory at the domain root: publish a parent directory that holds `dist/` as `docs/`, and move `_redirects` and `_headers` to the published root (the summary says so: `note: base /docs: move _redirects and _headers to the published root`) |
+| Trailing slash | The router never writes one and replaces `/posts/7/` with `/posts/7`. Each rule also matches one trailing `/`. boink writes both `about.html` and `about/index.html`, so a clean-URL host and a plain file server both find a shell |
+| Hash URLs | `.urls(Hash)` writes no rewrite rule. `404.html`, `_headers` and `.nojekyll` are still written |
+| Your own rules | A file `www/_redirects` (also `_headers`, `.htaccess`, `staticwebapp.config.json`) is WEB CLASH, because one of the two rule sets would win silently. Put your rules in `www/hosts/<name>`: boink writes them before its own (the JSON is merged, your `routes` first). A root catch-all that is content (a CMS) is one such line: `/docs/*  /docs/  200` in `www/hosts/_redirects`. Any other file in `www/hosts/`, or a JSON that does not parse, is WEB HOSTS |
+| `file://` | A site does not run from a file: the browser blocks module scripts and `fetch` of `file:` URLs. Use [one HTML file](#one-html-file) |
+
+## One HTML file
+
+`Web.single` gives an app as one `.html` file: an attachment, a download, an offline demo, a file that a CMS accepts. The file holds the wasm, the runtime, the add-ons, the CSS and the boot.
+
+```roc
+# Build.roc, beside app.roc
+build : Build
+build = Build.{ web: Web.single("app.html") }
+```
+
+`boink build app.roc` writes `app.html` and one line: `single: app.html (N bytes: the wasm, the runtime, the add-ons and the CSS in one file)`.
+
+| Part | What boink does |
+|---|---|
+| The wasm | Base64 text in `<script type="application/octet-stream" id="boink-wasm">`: the browser never runs a script of another type, and the CSP does not apply to it. The boot decodes it and gives the bytes to `mount` |
+| The module | One `<script type="module">`: the text of `runtime.js` without its `export` keywords, each add-on (`router`, `pointer`, `stream`) as a function that runs when the runtime asks for it, and the boot. A file of the platform with an `import` or an `export` of another shape is WEB SINGLE |
+| The CSP | `<meta http-equiv="Content-Security-Policy">` with `script-src 'sha256-<hash of the module>' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'`. A meta policy works on a `file:` page. No `unsafe-inline`, no `blob:` |
+| The CSS | The top-level `www/*.css` in one `<style>`, in name order. A `url(img/x.png)` in the CSS, and an `href` or `src` in a tag of your `www/index.html` that names a file of `www/` (`<link rel="icon" href="favicon.ico">`), become `data:` URLs |
+| `www/` files | Other files are not in the file. boink lists them in the warning WEB SINGLE ASSETS: reference them by a full URL, or use `Web.site` |
+| The shell | Your `www/index.html` as for a site (an `id="app"` element, no script of your own), else boink's own |
+| Storage | `storagePrefix` is `<file name without .html>:`. Chromium gives every `file:` page one storage origin, so two single files with the same name share keys: name them apart |
+| Size | Base64 adds 31 to 40 percent after Brotli or gzip, and 4 to 16 ms to decode. That is why `Web.site` stays the default for anything served over HTTP |
+
+### Path or Hash
+
+| | `Web.single("app.html")` (Path) | `Web.single("app.html").urls(Hash)` |
+|---|---|---|
+| Served over HTTP behind a history fallback (a server that answers every path with the file, or a Roc server that embeds it with `import "app.html" as page : Str`) | URLs are `/posts/3`, as in a site | URLs are `#/posts/3` |
+| Opened from disk (`file://`) | The route is kept after `#` (`app.html#/posts/3`): links, `Router.push!`, Back, Forward, reload and bookmarks work. A link opened in a new tab goes to `file:///posts/3`, which is not the app. The router writes one `console.info` that says so | The same, and no message |
+| Best for | A file served by a server that you control | A file that people open from disk |
+
+An `<a href="#intro">` of your own (an anchor in a markdown page) is a push of the current path plus `#intro` under Hash URLs: it never replaces the route. A single file talks to absolute `https://` APIs with CORS only: a relative request has no origin under `file:`.
 
 ## Plugins
 
@@ -711,11 +1087,13 @@ An Exe plugin is any program. It reads one JSON object per line on stdin and wri
 ### The app
 
 ```roc
-plugins : List(Use)
-plugins = [
-	BoinkPlugin.use(Upper.plugin, { prefix: "made by upper", strict: Bool.True }),
-	Exe({ name: "banner", path: "tools/banner", sha256: "", options: [Str("banner", "hello")] }),
-]
+build : Build
+build = Build.{
+	plugins: [
+		BoinkPlugin.use(Upper.plugin, { prefix: "made by upper", strict: Bool.True }),
+		Exe({ name: "banner", path: "tools/banner", sha256: "", options: [Str("banner", "hello")] }),
+	],
+}
 ```
 
 Then run `boink plugin pin app.roc` to write the `sha256` of `tools/banner`, and run it again after each change of that file: boink does not run an Exe plugin whose file changed. `boink build app.roc` and `boink dev app.roc` then work as for an app with `.boink` files. In the editor, `boink lsp` shows the plugin's errors and boink's errors in a claimed file (`Post.md`) as you type, and roc's errors on save, at the lines of that file. Hover and go to definition work in a hole of that file, at its lines. `boink explain --app=app.roc Post.md` shows what each hole of the file reads and each handler writes, at its line in `Post.md`.
@@ -738,17 +1116,18 @@ The markdown plugin (`plugins/markdown`) makes each `.md` file of an app a compo
 `Build.roc`, next to `app.roc`:
 
 ```roc
-app [plugins] {
+app [build] {
 	md: "../../plugins/markdown/main.roc",
 	pf: platform "../../platforms/plugin/main.roc",
 	plugin: "../../packages/plugin/main.roc",
 }
 
-import plugin.BoinkPlugin exposing [Use]
+import plugin.BoinkPlugin
+import plugin.Build
 import md.Markdown
 
-plugins : List(Use)
-plugins = [BoinkPlugin.use(Markdown.plugin, { holes: Bool.True })]
+build : Build
+build = Build.{ plugins: [BoinkPlugin.use(Markdown.plugin, { holes: Bool.True })] }
 ```
 
 ### A page
@@ -807,7 +1186,7 @@ The release bundles ([Release bundles](DEVELOPING.md#release-bundles-and-using-t
 
 | What | How |
 |---|---|
-| A hand-written web app (no `.boink` files) | The app header names the bundle URLs (`header.roc`) in place of the relative paths; build it with `roc build --target=wasm32 ...` as [DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them) shows; host it as in recipe 1 or recipe 2, with `roc-boink-runtime.js` from the release |
-| A template app | The same header; `boink build` with the same options as `roc build`. The app gives `ops` in `main = App.{ init!, view, ops }` ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)); `.boink/` in `.gitignore` |
+| A hand-written web app (no `.boink` files) | The app header names the bundle URLs (`header.roc`) in place of the relative paths; build it with `roc build --target=wasm32 ...` as [DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them) shows; host it as in recipe 1 or recipe 2, with `roc-boink-runtime.js` from the release and, for the add-ons the app needs, `roc-boink-router.js`, `roc-boink-pointer.js` and `roc-boink-stream.js` (the `addons` option of `mount`, [recipe 1](#release-build-any-static-host)) |
+| A template app | The same header; `boink build app.roc` writes the site ([Deploy a site](#deploy-a-site)); `boink build --output=app.wasm app.roc` writes the wasm only. The app gives `ops` in `main = App.{ init!, view, ops }` ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)); `.boink/` in `.gitignore` |
 | The server of recipe 2 | `examples/spa/server/main.roc` imports only basic-webserver and `http`, so it builds as it is outside the repo |
-| SSR with hydration, recipe 3 | The client's platform is `roc-boink-web`, the server's is basic-webserver. Client, server and the package of the page name the same `roc-boink-core` and `roc-boink-html` URLs; `boink build` builds the client and the server (each with the page module in its own copy, `.boink/<app>/pkg/site/`) |
+| SSR with hydration, recipe 3 | The client's platform is `roc-boink-web`, the server's is basic-webserver. Client and server name the same `roc-boink-core` and `roc-boink-html` URLs and import the same generated `Route` and `Routes`; `boink build` builds the client (the site) and the server |

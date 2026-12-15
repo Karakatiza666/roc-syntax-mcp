@@ -1,7 +1,7 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
 	gauge: "gauge/main.roc",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
 }
 
 # A Boink frontend is three parts, laid out as packages/html, macos and dvui are:
@@ -30,8 +30,9 @@ app [Model, main] {
 # line of the nearest app.roc: a platform path in a directory listed in `.platforms`, or a
 # URL of Boink's own release, by the bundle's name (roc-boink-web-HASH: html; -blitz-,
 # -macos-, -dvui-platform-). A schema of your own can claim no URL, so for this header the
-# target is blitz, the desktop's HTML. boink reports no error: it writes `View.el`, an open
-# vocabulary and `boink_str` holes. So Panel.roc here is
+# target is blitz, the desktop's HTML, and `boink check` and `boink emit` judge Panel.boink by
+# blitz's schema: "UNKNOWN EVENT `onpress`: the blitz target sends no event `press`". An error
+# that names another target is the sign. So Panel.roc here is
 #   boink emit --target=gauge Panel.boink > Panel.roc
 import core.App
 import core.View

@@ -1,0 +1,21 @@
+<script lang="roc">
+# `/posts/new`: a static segment wins over `[id=U64]`, so `new` is never read as an id.
+Model : { title : Str }
+</script>
+
+<script module lang="roc">
+init : {} -> Model
+init = |_| { title: "" }
+
+# A guard runs before the page shows, and again after each update: `Show`, or
+# `Redirect(route)`. It gets the parameters and the state of every layout above the page, by
+# layout name. Signed out, the page never renders, not even for one frame. `guard` must be in
+# `<script module>`, as `init` is.
+guard : {}, { root : RoutesLayout.Model, posts : RoutesPostsLayout.Model } -> [Show, Redirect(Route)]
+guard = |_params, layouts| if layouts.root.user == "" Redirect(Login) else Show
+</script>
+
+<section id="new-post">
+  <boink:title>New post</boink:title>
+  <input aria-label="Title" bind:value={title} />
+</section>

@@ -1,0 +1,40 @@
+<script lang="roc">
+import core.Codec
+
+# `/posts`. The query is a typed record: `Router.search(nav, Codec.form({}))` reads it each time
+# (so it is never stale). A missing key is `Err(Missing)` in a `Try(_, [Missing])` field; a value
+# that does not decode is `Err(Invalid(why))` for the whole record.
+# A move that changes only the query keeps the page's state (`seen`).
+Model : { seen : I64, ids : List(U64) }
+
+Search : { q : Try(Str, [Missing]), page : Try(U64, [Missing]) }
+
+search_text : Router.Nav -> Str
+search_text = |nav|
+  match Router.search(nav, Codec.form({})) {
+    Ok(s) => "q=${s.q ?? ""} page=${(s.page ?? 1).to_str()}"
+    Err(Invalid(why)) => "invalid: ${why}"
+  }
+
+# The URL of the list with a query: `Router.with_search` encodes the record.
+search_href : Search -> Str
+search_href = |s| Router.with_search(Route.href(Posts), Codec.form({}), s) ?? Route.href(Posts)
+</script>
+
+<script module lang="roc">
+init : {} -> Model
+init = |_| { seen: 0, ids: [1, 2, 3] }
+</script>
+
+<section id="posts">
+  <boink:title>Posts</boink:title>
+  <p id="search">{search_text(nav)}</p>
+  <button id="seen" onclick={|_| seen = seen + 1}>{seen}</button>
+  <!-- `replace!` changes the URL with no new history entry. -->
+  <button id="q" onclick={|_, ctx| Router.replace!(ctx, search_href({ q: Ok("two words"), page: Err(Missing) }))}>Search</button>
+  <ul>
+    {#each ids.keep_if(|id| id.to_str().contains(posts.filter)) as id (id)}
+      <li><a href={Route.href(PostsId({ id: id }))}>Post {id}</a></li>
+    {/each}
+  </ul>
+</section>

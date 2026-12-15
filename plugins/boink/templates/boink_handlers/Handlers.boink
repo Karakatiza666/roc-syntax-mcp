@@ -56,10 +56,12 @@ init! = |_args, ctx| {
 </script>
 
 <main>
-  <!-- The payload `e` is a Str for element events: "" for click, the field's text for
-       input, "true"/"false" for a checkbox's change. keydown and keyup are the exception
-       (since 0.0.1): `e` is an Html.KeyEvent { key, code, mods, repeat }, and `e == "Enter"`
-       is the error KEY EVENT. A subscription's `e` is its own: here the key name (a Str)
+  <!-- The payload `e` is typed by the event and the element: the field's text (Str) for
+       input, a Bool for a checkbox's or radio's change and input (`e == "true"` fails:
+       "a string literal where Bool is needed"), an Input.PointerEvent for click and the
+       onpointer* events, an Html.KeyEvent { key, code, mods, repeat } for keydown and keyup
+       (`e == "Enter"` is the error KEY EVENT). onclick on a checkbox, radio, range or
+       select is the error VALUE EVENT: use bind: or onchange. A subscription's `e` is its own: here the key name (a Str)
        of a keydown anywhere in the window. -->
   <boink:window event="keydown" on={|e| last_key = e} />
   <!-- One parameter: `|e, m|` is HANDLER PARAMETER (there is no model parameter; write
@@ -85,7 +87,7 @@ init! = |_args, ctx| {
   <button id="pop" onclick|shape={|_| rows = rows.drop_last(1)}>pop</button>
   <!-- `model = f(model)` writes all: every hole of the view runs again. Prefer field writes.
        The other writes of all: a `ctx.run!(t!)` task's `io.write!`, the replies of
-       `ctx.after!`, `ctx.get!` and the like, and `ctx.at(model)`. -->
+       `ctx.after!`, `ctx.load!` and the like, and `ctx.at(model)`. -->
   <button id="clear" onclick={|_| model = reset(model)}>clear</button>
   <!-- A handler's `Ctx` is its second parameter, any name: `{|_, ctx| ...}`. A `ctx` that
        the handler does not bind is HANDLER PARAMETER (0.0.2 bound it in every handler). A
@@ -93,7 +95,7 @@ init! = |_args, ctx| {
        CLASH, they are generated names. -->
   <button id="save" onclick={|_, ctx| note!(ctx, "saved"); status = "saved"; ctx.after!(500, |s| { ..s, status: "" })}>save</button>
   <!-- `ctx.at(paths).run!(t!)` gives the task writers for those paths only. In the same
-       handler, `ctx.run!`, `ctx.after!` or `ctx.get!` is PLACE; `ctx.log!`, `ctx.cancel!`,
+       handler, `ctx.run!`, `ctx.after!` or `ctx.first!` is PLACE; `ctx.log!`, `ctx.cancel!`,
        `ctx.focus!` are fine. -->
   <button id="flash" onclick={|_, ctx| status = "flash"; ctx.at(status).run!(flash!)}>flash</button>
   <ul>
@@ -106,7 +108,7 @@ init! = |_args, ctx| {
       <!-- A click anywhere on the row selects it... -->
       <li class:sel={selected} onclick={|_| select}>
         <!-- `r.done = e` is a roc type error (Str for Bool): decode the payload. -->
-        <input class="done" type="checkbox" checked={r.done} onchange={|e| r.done = e == "true"} />
+        <input class="done" type="checkbox" checked={r.done} onchange={|on| r.done = on} />
         <span class="t">{r.title}</span>
         <!-- drop(item) removes this item from its list. `drop(rows)` is DROP: it takes
              an item of an enclosing {#each}. ...but not a click on x: `|stop` ends the

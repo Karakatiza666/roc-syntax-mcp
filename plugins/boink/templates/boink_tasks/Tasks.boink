@@ -1,11 +1,13 @@
 <script lang="roc">
 # `Io` tasks started from a template. A task is direct-style code on its own fiber that
-# waits in place (`io.sleep!`, `io.get_text!`, ...). It never holds the model: it changes
+# waits in place (`io.sleep!`, `req.send!(io, ...)`, ...). It never holds the model: it changes
 # it through `io.write!` or its writers. Its waits are the only cancellation points: after
 # a cancel each wait gives `Err(Canceled)` at once and every write is dropped, so a stale
 # answer never lands. For a task whose result the view shows, use `{#await}` (boink_await).
 import core.Ctx
 import core.Io
+import core.Http
+import core.Codec
 import core.Writer
 import pf.Task
 import pf.WebSocket
@@ -14,11 +16,16 @@ Row : { id : U64, q : Str, status : Str }
 
 Model : { query : Str, hits : Str, saving : Bool, log : List(Str), open : Bool, ticks : U64, user : Str, rows : List(Row) }
 
-# The error union of a task is closed and checked. `io.get_text!(url)?` in a task
-# annotated `Try({}, [Canceled])` fails: "produces the tag BadUtf8 but the annotated tag
-# union does not list it" (reported in Tasks.roc, not here). `[Canceled, ..e]` fails too.
-# List the tags, as GetErr does, or match the error.
-GetErr : [Canceled, HttpErr([Timeout, Network(Str)]), Status(U16), BadUtf8]
+# HTTP is `core.Http`, a request as a value: `Http.get(url)` (also post, put, patch,
+# delete) with setters (`.query`, `.header`, `.body(codec, v)`, `.json(v)`, `.timeout_ms`,
+# `.retry(n)`), sent from a task by `req.send!(io, want)`. `want` reads the response:
+# `Http.as_text`, `Http.as_json({})`, `Http.decoded(codec)` and `Http.empty` take 2xx only,
+# `Http.response` any status. `io.get_text!`, `io.request!` and the handler calls
+# `ctx.get!` and `ctx.post!` are gone (0.0.4).
+# The error union of a task is closed and checked. `req.send!(io, Http.as_text)?` in a
+# task annotated `Try({}, [Canceled])` fails: the tag HttpErr is not in the annotation
+# (reported in Tasks.roc, not here). `[Canceled, ..e]` fails too. Use `Http.Error`
+# (`[Canceled, HttpErr(Http.Problem)]`), or match the error.
 
 api = "https://api.example.com"
 
@@ -29,13 +36,14 @@ search! = |q, io, w| {
   # Debounce: the next keystroke cancels this task in its sleep.
   io.sleep!(250)?
   hits =
-    match io.get_text!("${api}/search?q=${q}") {
+    match Http.get("${api}/search").query("q", q).send!(io, Http.as_text) {
       Ok(body) => body
       # Pass Canceled on. A loop that swallows it (`_ = io.sleep!(1000)`) spins once
       # canceled: the host abandons it after 100 more waits and leaks its memory
       # ("task abandoned by the watchdog").
       Err(Canceled) => return Err(Canceled)
-      Err(Status(code)) => "error ${code.to_str()}"
+      # A response outside 2xx: the whole response, body included.
+      Err(HttpErr(Status(res))) => "error ${res.status.to_str()}"
       Err(_) => "network error"
     }
   w.write!(|_| hits)
@@ -44,13 +52,13 @@ search! = |q, io, w| {
 
 # The task of `ctx.run!` with no `ctx.at`: `Io(Model)`, the whole model, and every
 # `io.write!` writes all: every hole that reads the model runs again, also those outside
-# the write set of the handler that started the task. `io.request!` errs only with
-# Canceled and HttpErr: a 4xx or 5xx is an `Ok` response. `io.defer!` applies however the task ends: returned,
-# canceled or crashed.
+# the write set of the handler that started the task. With `Http.response` a 4xx or 5xx
+# is an `Ok` response. `io.defer!` applies however the task ends: returned, canceled or
+# crashed.
 save! : Str, Io(Model) => Try({}, [Canceled])
 save! = |text, io| {
   io.defer!(|m| { ..m, saving: Bool.False })
-  res = io.request!({ url: "${api}/save", method: "POST", body: text.to_utf8(), timeout_ms: 5000 })
+  res = Http.post("${api}/save").body(Codec.text, text).timeout_ms(5000).send!(io, Http.response)
   line =
     match res {
       Ok(r) if r.status == 200 => "saved ${text}"
@@ -58,6 +66,7 @@ save! = |text, io| {
       Err(Canceled) => return Err(Canceled)
       Err(HttpErr(Timeout)) => "timed out"
       Err(HttpErr(Network(why))) => why
+      Err(HttpErr(_)) => "failed"
     }
   io.write!(|m| { ..m, log: m.log.append(line) })
   Ok({})
@@ -76,9 +85,9 @@ tick! = |io| {
 
 # Any other `Err` ends the task and prints `task failed [path]: <error>` on stderr;
 # nothing reaches the view. An error the user must see goes into the model.
-greet! : Str, Io(Model) => Try({}, GetErr)
+greet! : Str, Io(Model) => Try({}, Http.Error)
 greet! = |user, io| {
-  name = io.get_text!("${api}/users/${user}")?
+  name = Http.get("${api}/users").path(user).send!(io, Http.as_text)?
   io.write!(|m| { ..m, log: m.log.append("user ${user} is ${name}") })
   Ok({})
 }
@@ -92,14 +101,65 @@ check! = |q, io, w| {
   Ok({})
 }
 
+text! : Io(s), Str => Try(Str, Http.Error)
+text! = |io, name| Http.get("${api}/${name}").send!(io, Http.as_text)
+
+# The other options of a request. `.retry(n)` tries again after a timeout, a network error or
+# 408, 429, 500, 502, 503, 504 (with `Retry-After`), only for GET, HEAD, PUT, DELETE, OPTIONS
+# or a request with an `idempotency-key` header. `.credentials(Include)` sends cookies on the
+# web; the native hosts keep no cookies. `.redirect(Manual)` gives the 3xx response itself
+# (on the web an opaque one, status 0). Per the 0.0.4 changelog.
+careful! : Io(s) => Try(Str, Http.Error)
+careful! = |io|
+  Http.get("${api}/me")
+    .credentials(Include)
+    .redirect(Follow)
+    .retry(2)
+    .timeout_ms(3000)
+    .send!(io, Http.as_text)
+
+# The reply of `req.task(want, reply)`: the outcome as a change of the model, applied in
+# one write. A canceled task applies nothing. Its error is `Http.Problem` (no Canceled).
+pinged : Try(Str, Http.Problem) -> (Model -> Model)
+pinged = |res| |m| {
+  line =
+    match res {
+      Ok(body) => "pong ${body}"
+      Err(Status(r)) => "ping ${r.status.to_str()}"
+      Err(_) => "ping failed"
+    }
+  { ..m, log: m.log.append(line) }
+}
+
+# A streamed response (NDJSON, server-sent events): `req.open!(io)` gives an `Http.Transfer`, and
+# `t.next!({})` waits for each event: `Head` once, a `Chunk` for each piece, then `End`. The
+# transfer belongs to the scope that opened it: when the task ends or is canceled, the request
+# is aborted. Per the 0.0.4 changelog, macOS and DVUI do not run transfers yet. Upload and
+# download progress with `t.collect!` is in boink_upload.
+stream! : Io(Model) => Try({}, Http.Error)
+stream! = |io| {
+  t = Http.get("${api}/events").open!(io)?
+  var $more = Bool.True
+  while $more {
+    match t.next!({})? {
+      Chunk(c) => io.write!(|m| { ..m, log: m.log.append(Str.from_utf8_lossy(c)) })
+      End => {
+        $more = Bool.False
+      }
+      _ => {}
+    }
+  }
+  Ok({})
+}
+
 # Structured concurrency. `all!` runs the children at once and gives their results in
 # order; the first error cancels the rest. `spawn!` starts a child that ends with the
 # current scope unless awaited: `fut.await!()` (there is no `Task.await!`).
-fan_out! : Io(Model) => Try({}, GetErr)
+fan_out! : Io(Model) => Try({}, Http.Error)
 fan_out! = |io| {
-  parts = Task.all!(io, [|c| c.get_text!("${api}/a"), |c| c.get_text!("${api}/b")])?
-  fut = Task.spawn!(io, |c| c.get_text!("${api}/c"))
-  slow = Task.timeout!(io, 500, |c| c.get_text!("${api}/slow"))
+  parts = Task.all!(io, [|c| text!(c, "a"), |c| text!(c, "b")])?
+  fut = Task.spawn!(io, |c| text!(c, "c"))
+  slow = Task.timeout!(io, 500, |c| text!(c, "slow"))
   c = fut.await!()?
   line =
     match slow {
@@ -166,6 +226,10 @@ init! = |_args, _ctx| { query: "", hits: "", saving: Bool.False, log: [], open: 
            block goes. Closing the panel cancels `tick!` in its sleep; opening it starts
            a new one. -->
       <boink:effect name="clock" on={|_, ctx| ctx.run!(tick!)} />
+      <!-- A task belongs to the block that started it, so closing the panel cancels it.
+           `ctx.root()` is the app root's `Ctx` (and its key table): a task started there is
+           not canceled when the panel closes. -->
+      <button id="stream" onclick={|_, ctx| ctx.root().latest!("stream", stream!)}>stream</button>
       <p id="ticks">{ticks}</p>
     </div>
   {/if}
@@ -173,6 +237,10 @@ init! = |_args, _ctx| { query: "", hits: "", saving: Bool.False, log: [], open: 
        write of the same key starts nothing. The task reads `user` directly. -->
   <boink:effect key={user} on={|_, ctx| ctx.run!(|io| greet!(user, io))} />
   <button id="user2" onclick={|_| user = "2"}>user 2</button>
+  <!-- One request with no task function: `req.task(want, reply)` is the task, for
+       `ctx.run!`, `latest!` or `first!`. `ctx.first!(key, t)` starts it only when no task
+       runs under `key` (the running one wins): a double click sends one request. -->
+  <button id="ping" onclick={|_, ctx| ctx.first!("ping", Http.get("${api}/ping").task(Http.as_text, pinged))}>ping</button>
   <button id="fan" onclick={|_, ctx| ctx.run!(fan_out!)}>fan out</button>
   <button id="chat" onclick={|_, ctx| ctx.latest!("chat", chat!)}>chat</button>
   <ul>

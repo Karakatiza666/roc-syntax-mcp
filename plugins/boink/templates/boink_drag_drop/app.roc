@@ -5,13 +5,13 @@
 ##
 ## | Frontend | Element drag | Files from the OS |
 ## |---|---|---|
-## | web, Blitz | pointer events and a layer (Board.boink) | a drop on `<input type="file">` |
+## | web, Blitz | pointer events with `|capture` (Board.boink) | a drop on `<input type="file">` |
 ## | DVUI | `Dvui.reorder` | `Dvui.on_picked` or `Dvui.on_files` on any box |
-## | macOS | none | `<drop-zone onfiles={...}>` |
+## | macOS | pointer events with `|capture` (the host sends them since 0.0.4) | `<drop-zone onfiles={...}>` |
 app [Model, main] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
 }
 
 # TRAP: the HTML drag events (`draggable="true"`, `ondragstart`, `ondragover|prevent`, `ondrop`

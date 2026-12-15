@@ -8,7 +8,7 @@
   "corpora": [
     {
       "name": "boink",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-blitz-3hVnu5EaYi7m4sWQsS6r9PJXudZPhSVJkT4RJCyKEitd.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
       "description": "The Boink desktop platform (Blitz): native Linux (x86_64, arm64) and Windows (x86_64) apps whose HTML/CSS views are boink-html View(Model) values built once, with one Model, Model -> Model handlers, .boink templates, Io tasks, windows, files, processes, timers, the clipboard and WebSockets.",
       "purpose": "native desktop apps with HTML/CSS views",
       "overview": "overview.md",
@@ -25,7 +25,10 @@
           "extension": ".boink",
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
-          "compiles": true
+          "compiles": true,
+          "modulesElsewhere": [
+            "routes"
+          ]
         },
         {
           "extension": ".scm",
@@ -147,7 +150,7 @@
           "files": [
             "templates/boink_handlers/app.roc"
           ],
-          "description": "How do I write event handlers in a Boink template: the |e| payload, key events and shortcuts, |prevent and |stop, writes, drop, select, ctx and init!?",
+          "description": "How do I write event handlers in a Boink template: the typed |e| payload (text, Bool, PointerEvent, KeyEvent), key events and shortcuts, |prevent and |stop, writes, drop, select, ctx and init!?",
           "keywords": [
             "handler",
             "handlers",
@@ -179,7 +182,10 @@
             "prevent",
             "stop",
             "preventDefault",
-            "stopPropagation"
+            "stopPropagation",
+            "PointerEvent",
+            "checkbox",
+            "VALUE EVENT"
           ]
         },
         {
@@ -188,7 +194,7 @@
           "files": [
             "templates/boink_tasks/app.roc"
           ],
-          "description": "How do I run async Io tasks from a Boink template: HTTP, debounce, latest, cancel, effects, WebSocket?",
+          "description": "How do I run async Io tasks from a Boink template: HTTP with core Http, debounce, latest, first, cancel, effects, WebSocket?",
           "keywords": [
             "task",
             "tasks",
@@ -214,7 +220,15 @@
             "Task.all",
             "spawn",
             "timeout",
-            "concurrency"
+            "concurrency",
+            "Http",
+            "Http.get",
+            "Http.post",
+            "send!",
+            "req.task",
+            "first!",
+            "double submit",
+            "Http.Error"
           ]
         },
         {
@@ -562,14 +576,15 @@
             "digest_file",
             "save_copy",
             "release_file",
-            "post_file",
             "file_button",
             "on_picked",
             "file-button",
             "TooLarge",
             "onchange",
             "choose file",
-            "file picker"
+            "file picker",
+            "file_body",
+            "Codec.bytes"
           ]
         },
         {
@@ -595,7 +610,11 @@
             "on_files",
             "on_picked",
             "on_files_dropped",
-            "file drop"
+            "file drop",
+            "capture",
+            "|capture",
+            "PointerEvent",
+            "Input.PointerEvent"
           ]
         },
         {
@@ -608,7 +627,7 @@
             "templates/boink_plugins/Site.boink",
             "templates/boink_plugins/app.roc"
           ],
-          "description": "How do I use and write a Boink build plugin: Build.roc, BoinkPlugin.use, Exe plugins and boink plugin pin, the Plugin/Config/Input/Output API with runs and anchors, and the markdown plugin for .md pages?",
+          "description": "How do I use and write a Boink build plugin: Build.roc's build value (plugins and the web output: Web.site, Web.single, base), BoinkPlugin.use, Exe plugins and boink plugin pin, the Plugin/Config/Input/Output API with runs and anchors, and the markdown plugin for .md pages?",
           "keywords": [
             "plugin",
             "plugins",
@@ -635,7 +654,11 @@
             "--no-plugins",
             "--verify-plugins",
             "roc-boink-plugin",
-            "roc-boink-plugin-api"
+            "roc-boink-plugin-api",
+            "Build",
+            "Web.site",
+            "Web.single",
+            "base"
           ]
         },
         {
@@ -669,31 +692,155 @@
             "Ui.css",
             "@render"
           ]
+        },
+        {
+          "name": "boink_pointer",
+          "file": "templates/boink_pointer/Pointer.boink",
+          "files": [
+            "templates/boink_pointer/app.roc"
+          ],
+          "description": "How do I handle pointer input in Boink: hover, right-click or long-press menus, pen and ink samples, wheel and pinch zoom, Shift-click, pointer lock?",
+          "keywords": [
+            "pointer",
+            "PointerEvent",
+            "WheelEvent",
+            "Input.Pointers",
+            "onpointerdown",
+            "onpointermove",
+            "onhover",
+            "oncontextmenu",
+            "long press",
+            "onwheel",
+            "zoom",
+            "pinch",
+            "pan",
+            "samples",
+            "ink",
+            "pen",
+            "pressure",
+            "touch",
+            "mods",
+            "shift click",
+            "range select",
+            "onauxclick",
+            "pointer lock",
+            "onlock",
+            "unlock_pointer",
+            "release_pointer",
+            "onmousedown",
+            "mouseenter",
+            "VALUE EVENT",
+            "UNKNOWN EVENT"
+          ]
+        },
+        {
+          "name": "boink_forms",
+          "file": "templates/boink_forms/Booking.boink",
+          "files": [
+            "templates/boink_forms/app.roc"
+          ],
+          "description": "How do I build a validated form in Boink with Form, the valid package, typed binds, an async check, keyed rows and a submit that maps a 422?",
+          "keywords": [
+            "form",
+            "Form",
+            "submit",
+            "validation",
+            "valid",
+            "schema",
+            "Checked",
+            "Text",
+            "Num",
+            "Value",
+            "Schema",
+            "refine",
+            "max_items",
+            "issues",
+            "touch",
+            "draft",
+            "check_later",
+            "async check",
+            "422",
+            "Bind.Entry",
+            "typed bind",
+            "select",
+            "number input",
+            "date",
+            "aria-invalid",
+            "novalidate",
+            "BIND TYPE",
+            "FORM PATH",
+            "BUTTON TYPE",
+            "RESET"
+          ]
+        },
+        {
+          "name": "boink_storage",
+          "file": "templates/boink_storage/Settings.boink",
+          "files": [
+            "templates/boink_storage/app.roc"
+          ],
+          "description": "How do I keep typed values in local or session storage, migrate a stored format, and encode values as MessagePack, JSON or a form?",
+          "keywords": [
+            "storage",
+            "Stored",
+            "Stored.local",
+            "Stored.session",
+            "load!",
+            "store!",
+            "forget!",
+            "stored_keys!",
+            "clear_stored!",
+            "durable_storage!",
+            "persist",
+            "boink:persist",
+            "View.persist",
+            "Codec",
+            "Codec.json",
+            "Codec.msgpack",
+            "Codec.text",
+            "Codec.bytes",
+            "Codec.form",
+            "or_older",
+            "migration",
+            "MsgPack",
+            "FormUrl",
+            "localStorage",
+            "settings",
+            "storage_get!",
+            "Quota",
+            "boink-storage.json"
+          ]
         }
       ],
       "docs": "docs"
     },
     {
       "name": "boink-core",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-core-DXNZoNqGkGS2gBwu7WDHnqHtTLdQsRQ4udRBSgFGeYAe.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
       "description": "The boink core package: the View IR, Ctx, Io tasks, Lens and Lift, Remote, Motion, Template and TestHost, shared by every Boink platform.",
       "purpose": "Boink's view IR, effects and tasks"
     },
     {
       "name": "boink-html",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-CGN9UvTpf88u9xZ4CcePzuspN4m7xbYxPWH28jphRc9q.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
       "description": "The boink-html package: Html (el, holes, handlers, each, show, focus, await, task, effect, load, subscriptions) and the Anim animation engine, over the core View.",
       "purpose": "HTML views for Boink apps"
     },
     {
       "name": "boink-widgets",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-html-widgets-2qvu5dpC7wohZTxzQQaBih87KcSuP5YBGopTpo1jpxTc.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-widgets-95WGpK3ZXLLrNAMt9icdiC4hnprGoW8prsUzW7BH2otq.tar.zst",
       "description": "The boink-html-widgets package (apps import it as ui): the Ui module with controls over boink-html, such as select, dialog, menu, toasts, table, tree view, colour picker and slider, with keyboard access and ARIA roles, the same on the web and on Blitz.",
       "purpose": "ready-made controls for Boink apps"
     },
     {
+      "name": "boink-valid",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-valid-78qqMXj4fs31wTMzdGBdK3VZXC7w5ugxJMFYhjMFspaZ.tar.zst",
+      "description": "The boink-valid package (apps import it as valid): validation rules that check a form's draft and give a typed output or every issue with its path and a hint per field (Checked, Text, Num, Value, Schema, Date, Time). It depends on nothing, so a Roc server shares a schema with the client; core's Form reads it.",
+      "purpose": "form validation for Boink apps"
+    },
+    {
       "name": "boink-web",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-web-E1cASZM4eu8ux99xDmnhkBM6tuMn8szn8M4EnDwLUjFu.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-web-A5QqRbdRUpsgAToPbNgZLj9KcEFUX4qXotgghrmScewg.tar.zst",
       "description": "The Boink web platform (roc-boink-web): the same Boink app contract in the browser, compiled to wasm32 and mounted by runtime.js.",
       "purpose": "web apps in the browser, in wasm",
       "checks": [
@@ -705,7 +852,10 @@
           "extension": ".boink",
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
-          "compiles": true
+          "compiles": true,
+          "modulesElsewhere": [
+            "routes"
+          ]
         }
       ],
       "topics": [
@@ -715,18 +865,13 @@
           "files": [
             "templates/boink_web_other/app.roc"
           ],
-          "description": "Web-only Boink features: routing and the URL (<boink:url>, push_url!, replace_url!, navigate!), JS ports (<boink:port>, port_send!, app.onPort, app.sendPort), local and session storage and Io.restrict, and pointers to SSR, hydration and the SPA recipes?",
+          "description": "Web Boink features: routing and the URL (core Router on the port boink.nav, links, push!, replace!, go!, load!), JS ports (<boink:port>, port_send!, app.onPort, app.sendPort), typed storage (Stored, Codec, <boink:persist>, load!, store!) and Io.restrict, and pointers to SSR, hydration and the SPA recipes?",
           "keywords": [
             "web",
             "url",
-            "routing",
             "router",
-            "route",
             "navigate",
-            "push_url",
-            "replace_url",
             "current_url",
-            "boink:url",
             "back button",
             "history",
             "deep link",
@@ -741,21 +886,134 @@
             "storage",
             "localStorage",
             "sessionStorage",
-            "storage_get",
-            "storage_set",
-            "session_set",
             "Io.restrict",
             "ssr",
             "hydration",
             "spa",
-            "mount"
+            "mount",
+            "Router",
+            "Router.push",
+            "boink.nav",
+            "Stored",
+            "Codec",
+            "boink:persist",
+            "persist",
+            "load!",
+            "store!"
+          ]
+        },
+        {
+          "name": "boink_routes",
+          "file": "templates/boink_routes/app.roc",
+          "files": [
+            "templates/boink_routes/routes/(auth)/Layout.boink",
+            "templates/boink_routes/routes/(auth)/login/Page.boink",
+            "templates/boink_routes/routes/Layout.boink",
+            "templates/boink_routes/routes/Page.boink",
+            "templates/boink_routes/routes/[...path]/Page.boink",
+            "templates/boink_routes/routes/[[lang]]/docs/Page.boink",
+            "templates/boink_routes/routes/about/Page.boink",
+            "templates/boink_routes/routes/posts/Layout.boink",
+            "templates/boink_routes/routes/posts/Page.boink",
+            "templates/boink_routes/routes/posts/[id=U64]/Page.boink",
+            "templates/boink_routes/routes/posts/new/Page.boink"
+          ],
+          "description": "How do I route a Boink app with files: routes/ with Page.boink and Layout.boink, URL parameters ([id=U64], [[lang]], [...rest], (group)), layout state, guards and redirects, <boink:leave>, <boink:title>, typed search params and Route.href?",
+          "keywords": [
+            "routes",
+            "routing",
+            "route",
+            "file router",
+            "file-based routing",
+            "Page.boink",
+            "Layout.boink",
+            "layout",
+            "nested layout",
+            "page",
+            "params",
+            "parameter",
+            "[id]",
+            "[slug]",
+            "optional segment",
+            "catch-all",
+            "not found",
+            "404",
+            "group",
+            "guard",
+            "redirect",
+            "auth",
+            "Route.href",
+            "Routes",
+            "Router.search",
+            "query params",
+            "search params",
+            "boink:leave",
+            "unsaved changes",
+            "boink:title",
+            "document title",
+            "ROUTE CLASH",
+            "ROUTE FALLBACK",
+            "--routes"
+          ]
+        },
+        {
+          "name": "boink_web_build",
+          "file": "templates/boink_routes/Build.roc",
+          "files": [
+            "templates/boink_routes/app.roc"
+          ],
+          "description": "What does boink build write for a Boink web app, and how do I serve it: Build.roc's web (Web.site, Web.single for one HTML file, base, urls(Hash)), the dist/ site, www/ and the shell, and the rewrites for dynamic routes on Netlify, Cloudflare, Vercel, nginx, Apache, GitHub Pages, S3?",
+          "keywords": [
+            "build",
+            "boink build",
+            "deploy",
+            "deployment",
+            "hosting",
+            "static host",
+            "dist",
+            "site",
+            "Web.site",
+            "Web.single",
+            "single file",
+            "one html file",
+            "base",
+            "base path",
+            "subpath",
+            "urls",
+            "Hash",
+            "hash routing",
+            "_redirects",
+            "_headers",
+            "netlify",
+            "cloudflare",
+            "vercel",
+            "nginx",
+            "caddy",
+            "apache",
+            "htaccess",
+            "github pages",
+            "s3",
+            "firebase",
+            "azure",
+            "rewrite",
+            "history fallback",
+            "spa fallback",
+            "www",
+            "index.html",
+            "shell",
+            "WEB SHELL",
+            "WEB CLASH",
+            "WEB BASE",
+            "WEB PATH",
+            "boink dev",
+            "Build.roc"
           ]
         }
       ]
     },
     {
       "name": "boink-macos",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-macos-z6yAn1x6uCmzdpX4au73x5VDJBXpfQAv8sXS1JPy2Lh.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-macos-HvigY7nKoLFy1KqT3wqpbsKjEHNrgu23bqA3XX9PXF7x.tar.zst",
       "description": "The Boink macOS platform (roc-boink-macos): native AppKit apps on Apple silicon from .boink templates over the Mac vocabulary (roc-boink-appkit), with Core Animation transitions from MacAnim.",
       "purpose": "native AppKit apps on macOS",
       "checks": [
@@ -766,7 +1024,10 @@
           "extension": ".boink",
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
-          "compiles": true
+          "compiles": true,
+          "modulesElsewhere": [
+            "routes"
+          ]
         }
       ],
       "topics": [
@@ -837,12 +1098,12 @@
     },
     {
       "name": "boink-appkit",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-appkit-MA7RPTXodSRQz62rmRohZBsE9dBvC5twmfe9tD9dUbR.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-appkit-DYmwUzvHK44cUEcpXhxRzEjyK5TRXbn9BTq2q5Hxif29.tar.zst",
       "description": "The roc-boink-appkit package (apps import it as macos): Mac, the AppKit vocabulary of the macOS platform (stacks, lists, controls), and MacAnim, its Core Animation engine."
     },
     {
       "name": "boink-dvui",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-dvui-platform-Bo5gxZrJXqK6s9MLD1Xoy7ckNj2FxA2QnrLdkuiTkjup.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-platform-EMAiDqXohJQNHFk6uLd4JSFuTf3E4TjheZ1g611KdgeZ.tar.zst",
       "description": "The Boink DVUI platform (roc-boink-dvui-platform, frozen upstream: bug fixes only, Blitz replaces it): native Linux desktop apps drawn with DVUI on SDL, from .boink templates over a closed widget vocabulary (roc-boink-dvui), with a headless build for command-line tools.",
       "purpose": "GPU desktop widgets (frozen)",
       "checks": [
@@ -853,7 +1114,10 @@
           "extension": ".boink",
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
-          "compiles": true
+          "compiles": true,
+          "modulesElsewhere": [
+            "routes"
+          ]
         }
       ],
       "topics": [
@@ -891,12 +1155,12 @@
     },
     {
       "name": "boink-dvui-widgets",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-dvui-EQiY9T7kkAv3MniA2GSQLaAKRXYxQxFS4G7eHMGH6JiE.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-2HRLs9ghDhDPpj2zQ1VAgEC5YzcCUnPFp7VuDk2Fbrz4.tar.zst",
       "description": "The roc-boink-dvui package (apps import it as dvui): Dvui, the widget vocabulary of the DVUI platform (windows, layout, inputs, selects, tabs, menus, tables, file buttons), with Prop, Style, Theme, Color, Icon, Asset and the Tween animation engine."
     },
     {
       "name": "boink-plugin-api",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.3/roc-boink-plugin-api-DZcL82xAnBTSzi751MnumvvqFnKaRvB3rUFXUo5i1tB3.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst",
       "description": "The roc-boink-plugin-api package (Build.roc and plugin packages import it as plugin): BoinkPlugin, the API of a Roc boink plugin (Plugin, Config, Env, Input, Output, Run, Anchor, Diag, Use, use)."
     }
   ]

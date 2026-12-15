@@ -1,0 +1,169 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+import core.Stored
+import core.Codec
+
+Theme : [Light, Dark]
+
+# Version 2 of the settings. A field added later is `Try(_, [Missing])`: old bytes still read.
+Prefs : { theme : Theme, size : U8, recent : List(Str), zoom : Try(U8, [Missing]) }
+
+# Version 1, which an older release stored as JSON under the same key.
+PrefsV1 : { dark : Bool }
+
+Model : { prefs : Prefs, font : Str, idle_ms : U64, draft : Str, note : Str, opened : U64, keys : List(Str), problem : Str }
+
+default_prefs : Prefs
+default_prefs = { theme: Light, size: 14, recent: [], zoom: Err(Missing) }
+
+upgrade : PrefsV1 -> Prefs
+upgrade = |old| { ..default_prefs, theme: if old.dark Dark else Light }
+
+# A key is made once: name, area and codec. The call sites name only the key.
+# `or_older`: read MessagePack; when that fails, read the old JSON and upgrade it. The next
+# store writes MessagePack. Codec.json and Codec.msgpack are functions (`({})`);
+# `Codec.text` is a value: `Codec.text({})` is "This value is not a function".
+prefs_key : Stored(Prefs)
+prefs_key = Stored.local("prefs", Codec.msgpack({}).or_older(Codec.json({}), upgrade))
+
+# A plain string: `Codec.text` keeps the text as it is (no quotes, no base64).
+font_key : Stored(Str)
+font_key = Stored.local("font", Codec.text)
+
+note_key : Stored(Str)
+note_key = Stored.local("note", Codec.text)
+
+# `map(from, to)`: the model holds milliseconds, the store holds seconds.
+idle_key : Stored(U64)
+idle_key = Stored.local("idle", Codec.msgpack({}).map(|s| s * 1000, |ms| ms // 1000))
+
+# The session area lasts until the app quits (process memory on Blitz and DVUI; the tab's
+# `sessionStorage` on the web, per the 0.0.4 changelog).
+opened_key : Stored(U64)
+opened_key = Stored.session("opened", Codec.msgpack({}))
+
+# The reply of `ctx.load!`: a function of the result that returns a change of the model.
+# `Missing` keeps the default. `r ?? m.prefs` would also hide `Invalid` and `Failed`.
+loaded : Try(Prefs, Stored.ReadErr) -> (Model -> Model)
+loaded = |r| |m|
+  match r {
+    Ok(p) => { ..m, prefs: p }
+    Err(Missing) => m
+    Err(Invalid(why)) => { ..m, problem: Stored.describe(Invalid(why)) }
+    Err(Failed(why)) => { ..m, problem: Stored.describe(Failed(why)) }
+  }
+
+# The reply of `ctx.store!`. `Stored.ReadErr` and `WriteErr` are closed unions, not a
+# `Stored.Problem`: `Err(e) => Stored.describe(e)` here fails with "This argument has the
+# type: Stored.WriteErr But the function needs the first argument to be: Stored.Problem".
+# Name each tag (an inline reply with no annotation, `|r| |m| ...`, takes `describe(e)`).
+saved : Try({}, Stored.WriteErr) -> (Model -> Model)
+saved = |r| |m|
+  match r {
+    Ok({}) => { ..m, problem: "" }
+    Err(Quota) => { ..m, problem: Stored.describe(Quota) }
+    Err(Unencodable(why)) => { ..m, problem: Stored.describe(Unencodable(why)) }
+    Err(Failed(why)) => { ..m, problem: Stored.describe(Failed(why)) }
+  }
+
+# In a task the same calls are `io.load!`, `io.store!` (direct style). Their error union has
+# `Canceled` too, so it is not a `Stored.Problem`: `Err(e) => Stored.describe(e)` fails with
+# "This argument has the type: [Canceled, Failed(Str), Quota, Unencodable(Str)] But the
+# function needs the first argument to be: Stored.Problem". Match the tags.
+# `io.store!(opened_key, n + 1)?` in this `Try({}, [Canceled])` task fails too: "This
+# expression produces the tag Failed but the annotated tag union does not list it".
+count_open! : Io(Model) => Try({}, [Canceled])
+count_open! = |io| {
+  n =
+    match io.load!(opened_key) {
+      Ok(v) => v
+      Err(Canceled) => return Err(Canceled)
+      Err(_) => 0
+    }
+  line =
+    match io.store!(opened_key, n + 1) {
+      Ok({}) => ""
+      Err(Canceled) => return Err(Canceled)
+      Err(Quota) => Stored.describe(Quota)
+      Err(Unencodable(why)) => Stored.describe(Unencodable(why))
+      Err(Failed(why)) => Stored.describe(Failed(why))
+    }
+  io.write!(|m| { ..m, opened: n + 1, problem: line })
+  Ok({})
+}
+
+# Remove the app's local keys (only this app's: other apps on the origin keep theirs), then
+# list what is left. `stored_keys!` and `clear_stored!` take an area, not a key: a `Stored`
+# there is "stored_keys! needs the first argument to be: Stored.Area".
+reset! : Io(Model) => Try({}, [Canceled, Failed(Str)])
+reset! = |io| {
+  io.clear_stored!(Local)?
+  left = io.stored_keys!(Local)?
+  io.write!(|m| { ..m, prefs: default_prefs, keys: left })
+  Ok({})
+}
+
+# The old JSON form reads through `or_older` and is upgraded. When neither form reads, the
+# error is the new codec's, not the older one's.
+expect {
+  old = Codec.json({}).encode({ dark: Bool.True }) ?? []
+  upgraded = prefs_key.codec.decode(old) == Ok({ ..default_prefs, theme: Dark })
+  upgraded and prefs_key.codec.decode([0xC1]) == Err(Invalid("msgpack: invalid at byte 0"))
+}
+
+# The bytes of version 2 lack `zoom` until a store writes it; they still read.
+expect {
+  old = Codec.msgpack({}).encode({ theme: Dark, size: 12.U8, recent: ["a"] }) ?? []
+  prefs_key.codec.decode(old) == Ok({ theme: Dark, size: 12, recent: ["a"], zoom: Err(Missing) })
+}
+
+# `map` stores 90 s as the MessagePack of 90, and reads it back as 90000 ms.
+expect idle_key.codec.encode(90000) == Ok([90]) and idle_key.codec.decode([90]) == Ok(90000)
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, ctx| {
+  ctx.load!(prefs_key, loaded)
+  ctx.load!(note_key, |r| |m| { ..m, note: r ?? "" })
+  ctx.load!(idle_key, |r| |m| { ..m, idle_ms: r ?? m.idle_ms })
+  ctx.run!(count_open!)
+  { prefs: default_prefs, font: "serif", idle_ms: 60000, draft: "", note: "", opened: 0, keys: [], problem: "" }
+}
+</script>
+
+<main>
+  <!-- `font` follows its key while this node is mounted: at mount a stored value replaces
+       the model's (a missing key writes nothing), each change is stored, and a read or
+       write error goes to `onproblem`. In 0.0.4 `bind:value` here takes a `Str` (or a
+       `Bind.Entry(t)`) field only: `bind:value={prefs}` is BIND TYPE ("`bind:value` of a
+       `Prefs` field on a text-entry input"). Keep a record with `ctx.load!` and `store!`,
+       or in a hand-written view with `View.persist(prefs_key, lens, |p, m| ...)`.
+       Missing `onproblem`, `value=` for `bind:value`, `|p, ctx|` in `onproblem`, a
+       `stored` that reads the model, or the element in an `{#each}`: each is PERSIST. -->
+  <boink:persist stored={font_key} bind:value={font} onproblem={|p| problem = Stored.describe(p)} />
+  <select bind:value={font}>
+    <option value="serif">Serif</option>
+    <option value="sans-serif">Sans</option>
+  </select>
+  <!-- A record: change it, then store it (a read after a write in one handler sees the new
+       value). Every storage call has a reply: a write with no reply
+       (`ctx.store!(prefs_key, prefs)`) is "The store! method on Ctx has an incompatible type". -->
+  <button onclick={|_, ctx| prefs.theme = if prefs.theme == Dark Light else Dark; ctx.store!(prefs_key, prefs, saved)}>Theme</button>
+  <button onclick={|_, ctx| idle_ms = idle_ms + 30000; ctx.store!(idle_key, idle_ms, saved)}>Idle +30 s</button>
+  <textarea bind:value={draft}></textarea>
+  <!-- `ctx.storage_set!`, `storage_get!`, `storage_remove!`, `storage_keys!` and the
+       `session_*` calls are gone (0.0.4): "This storage_remove! method is being called on a
+       value whose type doesn't have that method". Use `store!`, `load!`, `forget!`,
+       `stored_keys!(Local)` and a `Stored.session` key. -->
+  <button onclick={|_, ctx| note = draft; ctx.store!(note_key, draft, saved)}>Save note</button>
+  <button onclick={|_, ctx| note = ""; ctx.forget!(note_key, |_| |m| m)}>Forget note</button>
+  <button onclick={|_, ctx| ctx.stored_keys!(Local, |r| |m| { ..m, keys: r ?? [] })}>Keys</button>
+  <!-- The web asks `navigator.storage.persist()`; Blitz, DVUI and macOS answer `Ok(Bool.True)`. -->
+  <button onclick={|_, ctx| ctx.durable_storage!(|r| |m| { ..m, problem: if r == Ok(Bool.True) "" else "storage may be evicted" })}>Keep storage</button>
+  <button onclick={|_, ctx| ctx.run!(reset!)}>Reset</button>
+  <p class={if prefs.theme == Dark "dark" else "light"} style="font-family: {font}">{note}</p>
+  <p>opened {opened} times; idle after {idle_ms // 1000} s; keys: {Str.join_with(keys, ", ")}</p>
+  <p>{problem}</p>
+</main>

@@ -1,0 +1,51 @@
+<script lang="roc">
+# The root layout (routes/Layout.boink): it wraps every page. Its `Model` is the state that
+# pages see as `root` (`root.user`), kept for the whole run. A layout must render
+# `{@render children()}`; without it the error is LAYOUT.
+# Every layout and page also sees `route` (the `Route` tag of the URL), `nav` (the
+# `Router.Nav`) and, below a parameter, `params`. A `Model` field with one of these names is
+# NAME CLASH.
+Model : { user : Str }
+
+held_text : Router.Nav -> Str
+held_text = |nav|
+  match nav.held {
+    Held(Push(_, u)) => "leave for ${u}?"
+    Held(Replace(_, u)) => "leave for ${u}?"
+    Held(Pop(_, u)) => "go back to ${u}?"
+    None => ""
+  }
+</script>
+
+<script module lang="roc">
+# `init` (not `init!`) is pure. The root layout's gets the text of the flags after the URL
+# and the history index (here the user who is signed in at the start).
+init : Str -> Model
+init = |rest| { user: rest }
+</script>
+
+<div id="shell">
+  <!-- The tab or window title; the last mounted one shows. A page's title wins over this one. -->
+  <boink:title>Routes</boink:title>
+  <nav>
+    <!-- `Route.href(Tag)` builds the URL from the generated `Route` type, so a typo or a
+         parameter of the wrong type is a roc error. A plain `<a href>` is an in-app push. -->
+    <a href={Route.href(Index)} class:active={route == Index}>Home</a>
+    <a href={Route.href(Posts)}>Posts</a>
+    <a href={Route.href(PostsId({ id: 3 }))}>Post 3</a>
+    <a href={Route.href(LangDocs({ lang: Ok("fr") }))}>Docs in French</a>
+    <a href={Route.href(Login)}>Log in</a>
+    <!-- Not taken by the router: another origin, `target`, `rel="external"`, a modifier key. -->
+    <a href="https://example.com/">Another site</a>
+    {#if Router.can_back(nav)}<button onclick={|_, ctx| Router.go!(ctx, -1)}>Back</button>{/if}
+    <button id="logout" onclick={|_| user = ""}>Log out</button>
+  </nav>
+  <!-- A navigation that a page's `<boink:leave>` holds waits in `nav.held` until one of these. -->
+  {#if nav.held != None}
+    <p id="held">{held_text(nav)}
+      <button onclick={|_, ctx| Router.proceed!(ctx, nav)}>Discard</button>
+      <button onclick={|_, ctx| Router.stay!(ctx, nav)}>Stay</button>
+    </p>
+  {/if}
+  <main>{@render children()}</main>
+</div>
