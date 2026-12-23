@@ -6,7 +6,7 @@
 //   - its `compiler` is a fork of Roc rather than a nightly, and CI cannot
 //     build a fork;
 //   - a language of its corpora `compiles` to Roc modules (a `.boink`
-//     template to the `.roc` beside it). The modules are build output and
+//     template to a `.roc` under `.boink/`). The modules are build output and
 //     are not in git, and CI never runs a plugin's tool to write them.
 // The author validates the plugin locally with `plugin validate --attest`,
 // which writes BUILD-PROOF. CI then runs `plugin validate --offline --proof`,
@@ -121,7 +121,11 @@ function split(dir: string): { content: string[]; output: string[] } {
   const content: string[] = [];
   const output: string[] = [];
   const rest: string[] = [];
-  for (const rel of packedFiles(dir)) (isCompiledOutput(path.join(dir, rel), languages) ? output : rest).push(rel);
+  for (const rel of packedFiles(dir)) {
+    if (!isCompiledOutput(rel, languages, dir)) rest.push(rel);
+    // A stage also holds caches and binaries, which no compiler check read.
+    else if (rel.endsWith(".roc") || rel.endsWith(".roc.map")) output.push(rel);
+  }
   const ignored = gitIgnored(dir, rest);
   for (const rel of rest) if (!ignored.has(rel)) content.push(rel);
   return { content, output };

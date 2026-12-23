@@ -198,7 +198,8 @@ The gate compiles each file with an `app` header in `examples` and `checks`, in
 subdirectories too, and no other file. A module is checked through the app that
 imports it, never alone. So a checked program that needs a module beside it,
 such as a module generated from a template, goes under a `checks` directory as
-`<dir>/<name>/app.roc` with the module next to it. A file with no app header at
+`<dir>/<name>/app.roc` with the module next to it, or in the `stage` of its
+language (`reference/manifest.md`). A file with no app header at
 the top of either directory fails the gate.
 
 The exposes list sets the tiers. The `exposes [...]` list in the release's own
@@ -347,7 +348,7 @@ three, which start other processes.
 | `overview` | The page is over 4000 tokens |
 | `snippets` | A fenced Roc block on the overview page is in no app under `checks` |
 | `ci` | Never. Shown when CI cannot validate the plugin (a fork compiler, or a language that `compiles`), and says why, so CI checks `BUILD-PROOF` instead |
-| `compiled` | A file in a language that `compiles` has no module beside it. Run the platform's tool first. Not run with `--offline` |
+| `compiled` | A file in a language that `compiles` has no module, beside it or in the `stage` of its app. Run the platform's tool first. Not run with `--offline` |
 | `index current` | `index.json` differs from what its releases parse to today, or a release cannot be fetched |
 | `budget` | The plugin alone does not fit the 180-token growth allowance of some tool, so that tool names part of the plugin only through `list_roc_index`. The check prints the growth of each tool |
 | `roc check` | A `.roc` file in `examples` or `checks` does not type-check |

@@ -46,7 +46,9 @@ fi
 # gatedPrograms picks them: every file with an `app` header, in subdirectories
 # too. A module is compiled through the app that imports it, never alone, so
 # `templates/<name>/{app.roc, Name.roc}` compiles `app.roc`. A file with no app
-# header at the top of a directory prints as a `!stray|<file>` line.
+# header at the top of a directory prints as a `!stray|<file>` line. Where a tool
+# staged a copy of the app with its generated modules (`stage` of a language),
+# that copy is compiled, under the name of its source.
 manifest() {
   ( cd "$ROOT" && node --input-type=module -e '
 const S = await (await import("./scripts/tree.mjs")).load("scopes");
@@ -56,12 +58,14 @@ const p = S.fromManifest(dir, JSON.parse(fs.readFileSync(dir + "/plugin.json", "
 const path = await import("node:path");
 const said = new Set();
 const say = (row) => said.has(row) || (said.add(row), console.log(row));
+// Two corpora can share a directory, and only one may declare the language.
+const languages = [...p.defs, ...p.docs].flatMap((d) => d.languages ?? []);
 const programs = (d) => [d.examples, ...(d.checks ?? [])].filter(Boolean).flatMap((sub) => {
   const { programs, strays } = S.gatedPrograms(sub);
   for (const f of strays) say(["!stray", f].join("|"));
   // A program in a subdirectory is labelled by its path, because many are app.roc.
-  for (const f of programs) if (path.dirname(f) !== path.resolve(sub)) say(["!label", f, path.relative(sub, f).replace(/\.roc$/, "")].join("|"));
-  return programs;
+  for (const f of programs) if (path.dirname(f) !== path.resolve(sub)) say(["!label", S.stagedProgram(f, languages), path.relative(sub, f).replace(/\.roc$/, "")].join("|"));
+  return programs.map((f) => S.stagedProgram(f, languages));
 }).join(" ");
 // Each def comes from the loaded scope. An empty scaffold field means nothing to wrap.
 for (const d of p.defs) console.log([d.name, d.scaffold ?? "", d.sample ?? "", programs(d)].join("|"));

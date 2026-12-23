@@ -470,11 +470,11 @@ its extension, the fence that serves it, and one line of description. A topic
 then serves such a file, with more files in `files`, each under its path in its
 own fence. An `examples/<name>/` directory with an `app.roc` serves its files
 the same way. An overview block in a declared fence must be in a file with that
-extension under `checks`. A language marked `compiles` writes a `.roc` module
-of the same stem beside each file, except under a directory that its
-`modulesElsewhere` names: the tool writes those modules elsewhere, by other
-names (Boink's `routes/about/Page.boink` becomes `RoutesAboutPage.roc` beside
-the app, and boink refuses a `.roc` file inside `routes/`). That module is checked and never served, so
+extension under `checks`. A language marked `compiles` becomes Roc modules: a `.roc`
+of the same stem beside each file, or, with `stage`, a complete copy of the
+app and its modules in that directory beside the app (Boink stages `app.roc` as
+`.boink/app/app.roc`). With `stage`, the gate compiles the staged copy in place
+of the app. A generated module is checked and never served, so
 a reader sees the template and the app, not the compiler's output. It is not in
 git either. CI does not run the tool, so such a plugin is validated on its
 author's machine, and CI checks the `BUILD-PROOF` that `validate --attest`
@@ -568,7 +568,7 @@ depth. The gate compiles each program and no other file. A module is checked
 through the app that imports it, because a module checked alone can fail on
 names that only its app supplies, as a module generated from a template does.
 So a module goes in a subdirectory beside its app, as in
-`templates/<name>/{app.roc, <Name>.roc}`. At the top of the directory, a file
+`templates/<name>/{app.roc, <Name>.roc}`, or in the `stage` of its language. At the top of the directory, a file
 with no app header is imported by nothing the gate compiles, so the gate and
 `validate` fail it.
 

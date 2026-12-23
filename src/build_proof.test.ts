@@ -11,6 +11,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { attest, contentDigest, forkNote, isFork, proofCheck, proofReasons } from "./build_proof.ts";
+import { gatedPrograms, stagedProgram } from "./scopes.ts";
 import { compiledCheck, staticChecks } from "./plugin_cli.ts";
 // @ts-expect-error a script, with no types
 import { isFork as gateIsFork, proofReasons as gateProofReasons } from "../scripts/nightlies.mjs";
@@ -177,30 +178,44 @@ test("validate names the proof, and the compiled row wants each module before th
   assert.equal(staticChecks(plugin("fork-row")).find((c) => c.name === "ci")?.status, "ok");
 
   assert.equal(compiledCheck(dir)?.status, "fail");
-  assert.match(compiledCheck(dir)!.detail!, /no module beside checks\/greet\/Greet\.tpl/);
+  assert.match(compiledCheck(dir)!.detail!, /no module for checks\/greet\/Greet\.tpl/);
   fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
-  assert.deepEqual(compiledCheck(dir), { name: "compiled", status: "ok", detail: "1 .tpl files, each with its module" });
+  assert.deepEqual(compiledCheck(dir), { name: "compiled", status: "ok", detail: "1 .tpl files, each compiled" });
   assert.equal(compiledCheck(plugin("no-language")), null);
 
   // Two corpora that declare one language name it once.
   const m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
   m.corpora.push({ ...m.corpora[0] });
   fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
-  assert.equal(compiledCheck(dir)?.detail, "1 .tpl files, each with its module");
+  assert.equal(compiledCheck(dir)?.detail, "1 .tpl files, each compiled");
 });
 
-test("a file under a modulesElsewhere directory needs no module beside it", () => {
-  const dir = templated("elsewhere");
-  fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
+test("with stage, the gates read the staged app, and nothing generated is beside the sources", () => {
+  const dir = templated("stage");
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
+  for (const c of m.corpora) for (const l of c.languages ?? []) l.stage = ".boink";
+  fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
+  const languages = m.corpora[0].languages;
+  const app = path.join(dir, "checks/greet/app.roc");
+  // A file deeper than the app is compiled into the stage of that app.
   fs.mkdirSync(path.join(dir, "checks/greet/routes/about"), { recursive: true });
   fs.writeFileSync(path.join(dir, "checks/greet/routes/about/Page.tpl"), "<p>About</p>\n");
-  // Without the field the route file wants a Page.roc beside it, which the tool refuses.
-  assert.match(compiledCheck(dir)!.detail!, /no module beside checks\/greet\/routes\/about\/Page\.tpl/);
-  const m = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
-  for (const c of m.corpora) for (const l of c.languages ?? []) l.modulesElsewhere = ["routes"];
-  fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(m));
-  assert.deepEqual(compiledCheck(dir), { name: "compiled", status: "ok", detail: "1 .tpl files, each with its module; 1 with modules elsewhere" });
-  // Only a directory name counts: a file named like one still needs its module.
-  fs.writeFileSync(path.join(dir, "checks/greet/routes.tpl"), "<p>x</p>\n");
+  assert.equal(stagedProgram(app, languages), app);
+  assert.match(compiledCheck(dir)!.detail!, /no module for checks\/greet\/Greet\.tpl, checks\/greet\/routes\/about\/Page\.tpl/);
+  // A module beside the template does not count: the gate would not read it.
+  fs.writeFileSync(path.join(dir, "checks/greet/Greet.roc"), "module []\n");
   assert.equal(compiledCheck(dir)?.status, "fail");
+  fs.rmSync(path.join(dir, "checks/greet/Greet.roc"));
+
+  const clean = contentDigest(dir);
+  const stage = path.join(dir, "checks/greet/.boink/app");
+  fs.mkdirSync(stage, { recursive: true });
+  for (const f of ["app.roc", "Greet.roc", "Greet.roc.map", "cache.bin"]) fs.writeFileSync(path.join(stage, f), "app [main!] {}\n");
+  assert.equal(stagedProgram(app, languages), path.join(stage, "app.roc"));
+  assert.deepEqual(gatedPrograms(path.join(dir, "checks")).programs, [app]);
+  assert.deepEqual(compiledCheck(dir), { name: "compiled", status: "ok", detail: "2 .tpl files, each compiled" });
+  // The stage is not content, also with no git to ignore it, and only its modules are output.
+  assert.equal(contentDigest(dir), clean);
+  assert.equal(attest(dir, [{ name: "roc check", status: "ok" }]).status, "ok");
+  assert.match(fs.readFileSync(path.join(dir, "BUILD-PROOF"), "utf-8"), /^output .* \(3 files\)$/m);
 });

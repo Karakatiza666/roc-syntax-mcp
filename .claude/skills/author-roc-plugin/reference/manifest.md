@@ -111,7 +111,7 @@ of the platform compiles to a Roc module:
 
 ```json
 "languages": [
-  { "extension": ".boink", "fence": "boink", "description": "Boink template: HTML markup with {expr} holes and <script lang=\"roc\"> blocks", "compiles": true }
+  { "extension": ".boink", "fence": "boink", "description": "Boink template: HTML markup with {expr} holes and <script lang=\"roc\"> blocks", "compiles": true, "stage": ".boink" }
 ]
 ```
 
@@ -120,8 +120,8 @@ of the platform compiles to a Roc module:
 | `extension` | A dot and lowercase words, as `.boink`. Not `.roc` or `.md`. Unique in the corpus |
 | `fence` | Matches `[a-z0-9-]+`, and is not `roc` |
 | `description` | One line that tells a reader what such a file is |
-| `compiles` | Optional. `true` when a file in this language compiles to the `.roc` module of the same stem beside it (`Board.boink` to `Board.roc`) |
-| `modulesElsewhere` | Optional, with `compiles`. Directory names whose files the tool compiles into modules elsewhere, by other names: `["routes"]` for Boink, which writes `routes/about/Page.boink` as `RoutesAboutPage.roc` beside the app. `validate` wants no module beside those files |
+| `compiles` | Optional. `true` when a file in this language compiles to a Roc module: the `.roc` of the same stem beside it (`Board.boink` to `Board.roc`), or one under `stage` |
+| `stage` | Optional, with `compiles`. The directory beside an app where the tool writes a complete copy of the app with its modules, as `<stage>/<app>/<app>.roc`: `".boink"` for Boink. It starts with a dot. The gate compiles that copy in place of the app, and nothing generated is beside the sources |
 
 This field is data only. A manifest never names a tool to run, so the host
 runs nothing for these files. The generated `.roc` module and the app that
@@ -137,17 +137,18 @@ things:
    extension under `checks`, as a run of whole lines up to indentation.
 
 With `compiles`, the generated `<stem>.roc` (and a file the tool writes under
-its name, as `<stem>.roc.map`) is build output. The gate still checks it
+its name, as `<stem>.roc.map`), or everything under `stage`, is build output. The gate still checks it
 through the app that imports it, but no reader is served it: an example
 directory leaves it out, and the loader refuses it as a topic file. Serve the
 template, which is what an app author writes.
 
-Build output is not in git: commit the `.gitignore` the tool writes, or list
-the modules in one. CI never runs the tool, so it cannot compile such a plugin,
+Build output is not in git: ignore the `stage`, or list the modules
+in a `.gitignore`. CI never runs the tool, so it cannot compile such a plugin,
 and the plugin is validated as a fork plugin is. Write the modules, run
 `plugin validate <dir> --attest`, and commit `BUILD-PROOF`, which CI checks
 with `validate --offline --proof`. The `compiled` row of `validate` fails
-while a template has no module beside it. The proof's digest leaves out the
+while a template has no module: none beside it, or, with
+`stage`, no staged app at or above its directory. The proof's digest leaves out the
 modules and every other file that git ignores (a tool's staging directory),
 so a checkout with none of them has the same digest.
 

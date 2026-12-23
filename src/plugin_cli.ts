@@ -930,9 +930,10 @@ function gate(name: string, argv: readonly string[]): Check {
 }
 
 /**
- * Whether each file of a compiled language has its module beside it. The host
- * never runs the language's tool, so the author must, before the gates run.
- * Null when no language of the plugin compiles.
+ * Whether each file of a compiled language was compiled: its module is beside
+ * it, or, with `stage`, an app at or above its directory has a staged copy. The
+ * host never runs the language's tool, so the author must, before the gates
+ * run. Null when no language of the plugin compiles.
  */
 export function compiledCheck(dir: string): Check | null {
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf-8"));
@@ -943,22 +944,24 @@ export function compiledCheck(dir: string): Check | null {
     .filter((f) => !f.split("/").some((part) => part.startsWith(".") || part === "node_modules"))
     .filter((f) => languages.some((l) => f.endsWith(l.extension)))
     .sort();
-  // A file under a `modulesElsewhere` directory has its module elsewhere, by
-  // another name; the gate checks it through its app as for any other.
-  const elsewhere = (f: string) => {
-    const l = languages.find((x) => f.endsWith(x.extension))!;
-    return f.split("/").slice(0, -1).some((part) => (l.modulesElsewhere ?? []).includes(part));
+  // The directory itself is included, for an app at the root of the plugin.
+  const staged = (file: string): boolean => {
+    for (let at = path.posix.dirname(file); ; at = path.posix.dirname(at)) {
+      const abs = path.join(dir, at);
+      const apps = fs.readdirSync(abs).filter((f) => f.endsWith(".roc")).map((f) => path.join(abs, f));
+      if (apps.some((app) => S.stagedProgram(app, languages) !== app)) return true;
+      if (at === ".") return false;
+    }
   };
   const missing = sources.filter((f) => {
     const l = languages.find((x) => f.endsWith(x.extension))!;
-    return !elsewhere(f) && !fs.existsSync(path.join(dir, f.slice(0, -l.extension.length) + ".roc"));
+    return l.stage ? !staged(f) : !fs.existsSync(path.join(dir, f.slice(0, -l.extension.length) + ".roc"));
   });
   if (missing.length > 0) {
-    return bad("compiled", `no module beside ${missing.join(", ")}: compile them with the platform's tool first (the plugin's UPSTREAM says how)`);
+    return bad("compiled", `no module for ${missing.join(", ")}: compile them with the platform's tool first (the plugin's UPSTREAM says how)`);
   }
-  const away = sources.filter(elsewhere).length;
   const exts = [...new Set(languages.map((l) => l.extension))].join(", ");
-  return ok("compiled", `${sources.length - away} ${exts} files, each with its module` + (away > 0 ? `; ${away} with modules elsewhere` : ""));
+  return ok("compiled", `${sources.length} ${exts} files, each compiled`);
 }
 
 export async function validate(

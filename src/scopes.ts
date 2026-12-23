@@ -155,18 +155,19 @@ export interface SourceLanguage {
   /** One line that tells a reader what such a file is. */
   description: string;
   /**
-   * A file in this language compiles to the `.roc` module of the same stem
-   * beside it (`Board.boink` to `Board.roc`). That module is build output: the
-   * gate checks it through its app, and no reader is served it.
+   * A file in this language compiles to a Roc module: the `.roc` of the same
+   * stem beside it (`Board.boink` to `Board.roc`), or one under `stage`. That
+   * module is build output: the gate checks it through its app, and no reader
+   * is served it.
    */
   compiles?: boolean;
   /**
-   * Directory names whose files the tool compiles into modules somewhere else,
-   * under other names (Boink's `routes`: `routes/about/Page.boink` becomes
-   * `RoutesAboutPage.roc` beside the app). `validate` then wants no module
-   * beside those files. Only with `compiles`.
+   * The directory beside an app where the tool writes a complete copy of the
+   * app with its modules: Boink's `.boink`, where `app.roc` is staged as
+   * `.boink/app/app.roc`. The gate then checks that copy, and nothing generated
+   * is beside the sources. Only with `compiles`.
    */
-  modulesElsewhere?: readonly string[];
+  stage?: string;
 }
 
 /** One file of a topic or an example with more than one file, served under its path. */
@@ -901,7 +902,7 @@ function parseLanguages(raw: unknown, what: string): SourceLanguage[] {
   const seen = new Set<string>();
   return raw.map((l) => {
     if (typeof l !== "object" || l === null) throw new Error(`${what}: a languages entry is not an object`);
-    const { extension, fence, description, compiles, modulesElsewhere } = l as Record<string, unknown>;
+    const { extension, fence, description, compiles, stage } = l as Record<string, unknown>;
     if (typeof extension !== "string" || !EXTENSION.test(extension)) {
       throw new Error(`${what}: language extension must be a dot and lowercase words, as .boink: ${String(extension)}`);
     }
@@ -920,14 +921,12 @@ function parseLanguages(raw: unknown, what: string): SourceLanguage[] {
     if (compiles !== undefined && typeof compiles !== "boolean") {
       throw new Error(`${what}: language ${extension}: compiles must be true or false`);
     }
-    if (
-      modulesElsewhere !== undefined &&
-      (compiles !== true || !Array.isArray(modulesElsewhere) || !modulesElsewhere.every((d) => typeof d === "string" && /^[^/\\.][^/\\]*$/.test(d)))
-    ) {
-      throw new Error(`${what}: language ${extension}: modulesElsewhere must be a list of directory names, with compiles`);
+    // The dot keeps the staged copy out of `gatedPrograms`, which would list it as a second program.
+    if (stage !== undefined && (compiles !== true || typeof stage !== "string" || !/^\.[\w-]+$/.test(stage))) {
+      throw new Error(`${what}: language ${extension}: stage must be a directory name that starts with a dot, with compiles`);
     }
     if (!compiles) return { extension, fence, description };
-    return modulesElsewhere ? { extension, fence, description, compiles, modulesElsewhere: modulesElsewhere as string[] } : { extension, fence, description, compiles };
+    return stage ? { extension, fence, description, compiles, stage: stage as string } : { extension, fence, description, compiles };
   });
 }
 
@@ -941,14 +940,31 @@ export function fenceFor(file: string, languages: readonly SourceLanguage[] | un
 }
 
 /**
- * True for the build output of a declared language with `compiles`: the
- * `<stem>.roc` beside a `<stem><extension>`, and a file the tool writes beside
- * that module under its name, as `<stem>.roc.map`.
+ * The copy of `program` that a tool staged with its modules, the file to
+ * compile in its place; `program` itself when no declared language staged one.
  */
-export function isCompiledOutput(file: string, languages: readonly SourceLanguage[] | undefined): boolean {
+export function stagedProgram(program: string, languages: readonly SourceLanguage[] | undefined): string {
+  const { dir, name, base } = path.parse(program);
+  for (const l of languages ?? []) {
+    if (!l.compiles || !l.stage) continue;
+    const staged = path.join(dir, l.stage, name, base);
+    if (fs.existsSync(staged)) return staged;
+  }
+  return program;
+}
+
+/**
+ * True for the build output of a declared language with `compiles`: a file
+ * under its `stage`, the `<stem>.roc` beside a `<stem><extension>`, and a file
+ * the tool writes beside that module under its name, as `<stem>.roc.map`.
+ * `file` is relative to `root`, so a directory above the plugin has no effect.
+ */
+export function isCompiledOutput(file: string, languages: readonly SourceLanguage[] | undefined, root = ""): boolean {
+  const parts = file.split(/[/\\]/);
+  if ((languages ?? []).some((l) => l.compiles && l.stage && parts.includes(l.stage))) return true;
   const m = file.match(/^(.*)\.roc(\.[^/\\]+)?$/);
   if (!m) return false;
-  return (languages ?? []).some((l) => l.compiles && fs.existsSync(m[1] + l.extension));
+  return (languages ?? []).some((l) => l.compiles && fs.existsSync(path.join(root, m[1] + l.extension)));
 }
 
 /** A fence that no backtick run in `text` closes early. */
