@@ -9,7 +9,7 @@ import core.Input
 # `onwheel` gets an `Input.WheelEvent` (`dx`, `dy`, `zoom`, `mods`); `onhover` and `onlock`
 # get a Bool. A 0.0.3 test of the text, `onclick={|e| ... e == ""}`, is a type mismatch: "This
 # string literal is being used where a non-string type is needed".
-# A drag with `onpointerdown|capture` is in boink_drag_drop (Board.boink); not repeated here.
+# A drag with `onpointerdown|capture` is in Board.boink.
 Row : { name : Str, on : Bool }
 
 Menu : { open : Bool, x : F64, y : F64, touch : Bool }

@@ -100,6 +100,32 @@ A template listens to the events of a custom element (a web component, such as S
 
 Blitz runs no JavaScript, so a custom element there has no script that sends its events. DVUI and macOS have no custom elements.
 
+### Tailwind classes
+
+Tailwind finds a class by scanning the text of the source files. It does not run the template. The class names must be whole words in the text of the `.boink` files, and the scan must include those files:
+
+```css
+@import "tailwindcss";
+@source "../routes/**/*.boink";
+```
+
+The path is relative to the CSS file. List each folder that holds `.boink` files.
+
+| Form | Tailwind finds it | Why |
+|---|---|---|
+| `class="p-4 text-sm"` | yes | Whole class names in the text |
+| `class={"p-4 ${if open "bg-sky-500" else "bg-sky-100"}"}` | yes | Each class name is whole, and the value is one expression |
+| `class="p-4 {if open "bg-sky-500" else "bg-sky-100"}"` | yes | Whole names. With a `class:` directive on the same element it is the error CLASS: write the form above |
+| `class:bg-sky-500={open}` | no | The scanner reads `class:bg-sky-500` as one word, not as `bg-sky-500` |
+| `class={"bg-${color}-500"}` | no | The class name is built at run time, so no whole name is in the text |
+| `class:md:hover:bg-sky-500/10={open}` | n/a | The error ATTRIBUTE NAME: an attribute name has no `/` |
+
+Rules:
+
+- Write complete class names, also in a `{if ...}`: `"bg-sky-500"`, not `"bg-" ++ color`.
+- For a condition, use the one expression form `class={"p-4 ${if cond "x" else "y"}"}`. It can sit next to `class:name={cond}` directives for classes that Tailwind does not need to find (your own CSS).
+- A class with a `/`, a variant (`md:hover:`) or an arbitrary value (`w-[10px]`) goes in the expression form, as it cannot be a directive name.
+
 ### Traps and restarts
 
 A trap (a Roc `crash`, an overflow, a stack overflow) outside a task ends the app's wasm instance: in an update, a handler, the view, a subscription, a timer, a reply or the first mount. The runtime then starts a fresh instance of the same module on the same page:
@@ -196,10 +222,10 @@ dist/
 A hand-written page of your own (no `boink build`) mounts with `mount({ wasm, root, flags, check: false, addons })`. `check: true` only with a build without `release` (the check build). `restarts` (default 3) and `onFatal` (default `console.error`): see [Traps and restarts](#traps-and-restarts). `addons` names the add-ons that the page can load, by the name that the runtime asks for:
 
 ```js
-addons: { router: () => import('./router.js'), pointer: () => import('./pointer.js'), stream: () => import('./stream.js') }
+addons: { router: () => import('./router.js'), pointer: () => import('./pointer.js'), stream: () => import('./stream.js'), locks: () => import('./locks.js') }
 ```
 
-A page that gives no add-on that the app needs gets the error `boink: the page gave no add-on "router" (mount option addons)`. `roc-boink-router.js`, `roc-boink-pointer.js` and `roc-boink-stream.js` are the add-ons of a release, beside `roc-boink-runtime.js` ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)).
+A page that gives no add-on that the app needs gets the error `boink: the page gave no add-on "router" (mount option addons)`. `roc-boink-router.js`, `roc-boink-pointer.js`, `roc-boink-stream.js` and `roc-boink-locks.js` are the add-ons of a release, beside `roc-boink-runtime.js` ([DEVELOPING.md](DEVELOPING.md#release-bundles-and-using-them)).
 
 | Add-on | The app needs it when it uses |
 |---|---|
@@ -419,10 +445,19 @@ Request data reaches the page only through `Html.render` and the flags element.
 | The shell (`<title>`, anything outside `Html.render`) | The shell's own: escape it yourself |
 | The flags element | `script_json` above. It is before `#app`: `getElementById` gives the first element with an id, so an element of the view with `id="boink-flags"` does not take its place |
 | `id` and `name` from request data | An element's `id` or `name` can take the place of one that page scripts look up, or of a property of its form. Put a prefix before it (`user-` and the value) |
+| The value form `{@render e}` (GUIDE, "A view built from data") | The same rules as every view here. Its handlers are left out. Tag and attribute names from data come from a list of the app's own |
 
 ### CSP
 
 The example sends `Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'` with every page. `'wasm-unsafe-eval'` lets the browser compile `app.wasm`. The page has no inline script: the boot is the file `_boink/boot.js` that `boink build` writes (the test hook is a file too, in the check flavor only), and the flags element is a JSON data block, which the browser does not run. `Shell.csp` has the policy; a CSP header should match the meta tag that the shell has (a meta tag cannot carry `frame-ancestors` or `sandbox`).
+
+A routed app has one inline style attribute: its router root is `<div style="display: contents">`, so that the root layout's element is a child of `#app` for the app's CSS. A policy with no `style-src`, or with `style-src 'unsafe-inline'`, needs nothing. A policy with a strict `style-src` (or `default-src 'self'`) blocks an inline style attribute: add the hash of its value to the directive of the table:
+
+| Directive | Value |
+|---|---|
+| `style-src-attr` | `'unsafe-hashes' 'sha256-tcbDxjMo+xKqM21aCGYbs/QAJqB7yUXC06oPWDapBgc='` |
+
+The hash is the SHA-256 of the text `display: contents` (the value of the attribute, with no quotes), in base64. A test of boink (`zig/boink`, `zig build test`) compares this hash with the attribute that the route scan writes, so a change of the attribute fails the test until this line has the new hash.
 
 ### `{#await}` in a hydrated page
 
@@ -691,9 +726,102 @@ boink emits the call as `TodoMvc.left(model)` (the module name of `TodoMvc.boink
 | A plain `.roc` module | `{Todos.left(todos)}`: pass the field | `todos` |
 | A plain `.roc` module | `{Todos.left(model)}` | everything: boink does not read other modules, so the hole runs on every change |
 
-A function is called in the hole: `{left(model)}`. `{left}` alone is the error FUNCTION HOLE. In an editor, the hover of the function's name shows what it reads (`m` reads `todos.done`). `{#each shown(model) as t}` is an EACH SOURCE error: filter the list, `{#each todos.keep_if(|t| visible(model, t)) as t (t.id)}`.
+A function is called in the hole: `{left(model)}`. `{left}` alone is the error FUNCTION HOLE. In an editor, the hover of the function's name shows what it reads (`m` reads `todos.done`). `{#each shown(model) as t (t.id)}` iterates the list the function makes: its items are read-only (`EACH WRITE` on a write), so to keep the items writable filter the list, `{#each todos.keep_if(|t| visible(model, t)) as t (t.id)}`.
 
 `{@const}` is not for a value of the whole template. It names a value inside a block (`{#if}`, `{#each}`, `{#await}` part, `{#key}`, `{#snippet}`, `{:case}` body, the content of a component use), for the rest of that block. At the root, or in an element outside a block, `{@const}` is the error CONST PLACE, which points to a script function.
+
+## A sorted view of a Dict
+
+An `{#each}` over a `Dict` shows the pairs in the order of the `Dict`: the order of the inserts, until a `remove` moves the last pair into the freed place. To show another order, write a function of the `<script>` that makes a sorted `List` of the pairs, and give its result to the `{#each}`.
+
+```
+<script lang="roc">
+User : { name : Str, age : U64 }
+
+Model : { users : Dict(U64, User), picked : U64 }
+
+oldest_first : Dict(U64, User) -> List((U64, User))
+oldest_first = |users| List.from_iter(users.iter()).sort_by_reversed(|(_, u)| u.age)
+
+expect oldest_first(Dict.empty().insert(1, { name: "ann", age: 25 }).insert(2, { name: "bo", age: 31 })).map(|(k, _)| k) == [2, 1]
+</script>
+
+<main>
+	<button onclick={|_| users = users.insert(3, { name: "cy", age: 40 })}>Add</button>
+	<ol>
+		{#each oldest_first(users) as (id, u), i (id)}
+			<li class:picked={picked == id} onclick={|_| picked = id}>
+				{i + 1}. {u.name} ({u.age})
+				<button onclick={|_| users = users.remove(id)}>Remove</button>
+			</li>
+		{:else}
+			<li>No users</li>
+		{/each}
+	</ol>
+</main>
+```
+
+| Step | What to do |
+|---|---|
+| Write the function | A top-level definition of the `<script>` with a type annotation. It takes the field (`users`), so the `{#each}` reads only that field. `List.from_iter(users.iter())` makes the list of `(key, value)` pairs; `sort_by` and `sort_by_reversed` take a function from a pair to the value to sort by. Equal values keep their order |
+| Test it | An `expect` beside it: `roc test` runs it on a plain value |
+| Show it | `{#each oldest_first(users) as (id, u), i (id)}`. The pattern `(id, u)` names the key and the value. The key is `(id)`. `i` is the position in the sorted list |
+| Write the container | The items are read-only. A write to `u` or to `id` is the error `EACH WRITE`, which gives the fix: `users = users.insert(id, { ..u, age: 41 })`, `users = users.remove(id)`. A handler may write other fields (`picked = id`) |
+| Check it | `boink explain` shows `keys {#each oldest_first(users) ...} reads users (iterated: the items are read-only)` |
+
+On the web, Blitz, macOS and Android, the function runs once for each refresh that reaches `users`, and every item reads its value from that list. A write of another field (`picked`) does not run it. The sort costs O(n log n) for each write of `users`: for a list of thousands of items, keep the list sorted in the model (a `List` field) and write the edits of the list.
+
+## Number a filtered list
+
+`{#each todos.keep_if(f) as t (t.id)}` shows the kept items and keeps them writable, but the index `i` is not allowed there: its place in the environment is the index in `todos`, not in the shown list (the error `EACH` says so). To show the number of each kept item (1, 2, 3, with no gap), iterate the filtered list: `.iter()` makes it a source with an index.
+
+```
+<script lang="roc">
+Todo : { id : U64, title : Str, done : Bool }
+
+Model : { todos : List(Todo) }
+</script>
+
+<ol>
+	{#each todos.keep_if(|t| !t.done).iter() as t, i (t.id)}
+		<li>{i + 1}. {t.title}</li>
+	{/each}
+</ol>
+```
+
+| Step | What to do |
+|---|---|
+| Write the source | `todos.keep_if(|t| !t.done).iter()`: the filtered list, then `.iter()`. `i` is the position in the filtered list, as `.iter().with_index()` gives it |
+| Know the limit | The items are read-only (`t.done = ...` is `EACH WRITE`). To change an item from the list, write the list: `todos = todos.map(|x| if x.id == t.id { ..x, done: Bool.True } else x)` |
+| Keep the items writable | Drop the index: `{#each todos.keep_if(|t| !t.done) as t (t.id)}` takes `t.done = ...`, `bind:` and `drop(t)`, and shows no number |
+
+## Update some rows of a long list
+
+A handler that writes a list as a whole (`rows = f(rows)`, `model = update(model)`) refreshes every item of the `{#each}` that shows it, and reads the keys of the whole list. To change some rows of a long list, write a map or a filter, so the host refreshes only the changed rows.
+
+```
+<script lang="roc">
+Row : { id : U64, label : Str, done : Bool }
+
+Model : { rows : List(Row), picked : U64 }
+</script>
+
+<button onclick={|_| rows = rows.map(|r| if r.id == picked { ..r, label: "${r.label} !" } else r)}>Mark</button>
+<button onclick={|_| rows = rows.map_with_index(|r, i| if i % 10 == 0 { ..r, done: Bool.True } else r)}>Every 10th</button>
+<button onclick={|_| rows = rows.keep_if(|r| !r.done)}>Remove done</button>
+{#each rows as r (r.id)}
+	<p class:done={r.done}>{r.label}</p>
+{/each}
+```
+
+| Step | What to do |
+|---|---|
+| Write the statement | `rows = rows.map(f)`, `rows = rows.map_with_index(f)`, `rows = rows.keep_if(p)` or `rows = rows.drop_if(p)` in a handler at the root of the template. `rows` is a model field that an `{#each}` shows, and `f` and `p` do not read `rows` |
+| Return the item itself for the rows that stay | `if cond { ..r, label: ... } else r`. The host compares the old and the new item field by field (the fields that the template reads), so a row that `f` returns unchanged costs a compare and no hole call |
+| Do not change the key | A change of the field in `(r.id)` makes the host read the keys of the whole list again (correct, not cheap) |
+| Check it | `boink explain` shows `map rows  reports the changed items (patch), compares rows.id rows.label rows.done`. At a full write of the list it shows a note: `write rows = rows.map(...) to refresh only the changed items`. A map that boink cannot compare (an item with an opaque type) is a plain write, and `explain` gives the reason |
+
+"Update every 10th row" of 1,000 rows (js-framework-benchmark, `examples/jsbench_tpl`) calls 100 holes with the statement, and 3,002 holes and 1,000 keys with `model = update_10th(model)`.
 
 ## Stored settings
 
@@ -734,7 +862,48 @@ A change of the stored type:
 | A rename, a new tag payload, a new meaning | `Codec.msgpack({}).or_older(old_codec, upgrade)`: when the new codec cannot read the bytes, the older one does and `upgrade` maps its value. The next store writes the new form |
 | Bytes that decode as nothing | `load!` gives `Err(Invalid(reason))`; `persist` reports `Invalid` and keeps the model's value. The bytes stay until the next store |
 
-A value has no version byte: a version is a new key name or an `or_older` chain. The prefix of the keys is per app (the mount option `storagePrefix`; `boink build` fixes it to `<base>:`), and one store per app on a desktop host, so two apps on one origin do not meet. Blitz and DVUI keep the values in one file; macOS keeps them in the app's defaults. A `Stored` with `Codec.msgpack` works on every host.
+A value has no version byte: a version is a new key name or an `or_older` chain. The prefix of the keys is per app (the mount option `storagePrefix`; `boink build` fixes it to `<base>:`), and one store per app on a desktop host, so two apps on one origin do not meet. Blitz and DVUI keep the values in one file; macOS keeps them in the app's defaults; Android keeps them in the file `storage.bin` under the app's files directory. On Android the `session` area is lost when Android ends a background process, and there is no storage sync between processes. A `Stored` with `Codec.msgpack` works on every host.
+
+### Exclusive sections: a counter and a rename across tabs and processes
+
+`io.exclusive!(name, body!)` runs `body!` while no other task, tab or process of the app holds the lock `name` (Web Locks on the web, a lock file under the data directory on a desktop host, the name inside the process on Android). It waits for the lock, runs `body!` with the same `Io`, and releases the lock when `body!` returns, with any result. A task canceled while it waits ends `Err(Canceled)`; a task that ends or is canceled while it holds gives the lock up. Taking the lock a task holds already is `Err(Failed("exclusive: already held by this task"))`: it would wait for itself. The body ends in `Try(a, [Canceled, Failed(Str), ..e])`: `?` on a call of the task, or `Ok`.
+
+A counter that two tabs add to (a read and a write that no other tab comes between):
+
+```roc
+add_one! : Io(Model), Stored(U64) => Try({}, [Canceled, Failed(Str)])
+add_one! = |io, count|
+	io.exclusive!(
+		"count",
+		|held| {
+			n = held.load!(count) ?? 0
+			_ = held.store!(count, n + 1)
+			Ok({})
+		},
+	)
+```
+
+A key that gets a new name moves its value under the lock, so a second tab that renames at the same time finds the old key gone and does nothing twice:
+
+```roc
+rename! : Io(Model), Stored(Settings), Stored(Settings) => Try({}, [Canceled, Failed(Str)])
+rename! = |io, old, new|
+	io.exclusive!(
+		"rename-settings",
+		|held| {
+			match held.load!(old) {
+				Ok(v) => {
+					_ = held.store!(new, v)
+					_ = held.forget!(old)
+					Ok({})
+				}
+				Err(_) => Ok({})
+			}
+		},
+	)
+```
+
+On the web the lock needs JSPI (every `io.*` call does), and a hand-written page passes the add-on `locks: () => import('./locks.js')` in the mount option `addons` (`boink build` does it). Without it `exclusive!` is `Err(Failed(...))`. A lock has no time bound: cancel the task for one.
 
 ## Forms
 
@@ -860,6 +1029,28 @@ The pointer events (the [GUIDE](GUIDE.md#events) has the guarantees) are `pointe
 
 The order is the same on every host. In one action (a click, a key, a choice) the `input` handlers of an element run before its `change` handlers, then the `click` handlers on its path. A `\|prevent` on a click handler cancels the toggle. A click that the browser forwards from a `label` to its control reaches the handlers once. A handler whose element an earlier handler of the same action removed does not run.
 
+## Deep links
+
+A desktop app can open `notes://posts/3` links from other programs. Build it with the scheme:
+
+```sh
+bin/boink-build app.roc --url-scheme=notes      # or: boink build --url-scheme=notes app.roc
+```
+
+Next to the executable that makes one file, which registers the scheme with the system:
+
+| App | File | What to do with it |
+|---|---|---|
+| Blitz on Linux | `app.desktop` (`MimeType=x-scheme-handler/notes;`, `Exec=/path/app --route=%u`) | the installer copies it to `~/.local/share/applications/` (or `/usr/share/applications/`) and runs `update-desktop-database`; edit `Exec` when the program is installed somewhere else |
+| Blitz on Windows (`--target=x64mingw`) | `app-url-scheme.ps1` | run it next to `app.exe` from the installer: it writes `HKCU\Software\Classes\notes` for the current user (no administrator rights); `-Remove` takes it away |
+| macOS | `URL_SCHEME=notes scripts/macos.sh bundle APP` adds `CFBundleURLTypes` to the bundle's `Info.plist`; `boink build --url-scheme` writes `app-url-types.plist`, the same entry, for your own bundle step | AppKit hands the link to `application(_:open:)`, at the launch and while the app runs |
+
+Boink registers nothing by itself: the files are made at build time, and the installer decides. Web apps have URLs of their own and DVUI has no bundle step, so both refuse `--url-scheme`.
+
+The link is the route, with the authority as the first segment: `notes://posts/3?tab=2#top` is `/posts/3?tab=2#top`. It goes through `Route.parse` like any URL, so an unknown one is the not-found page and a guarded one is redirected. A deep link is untrusted input (any web page can open one), so a link with a user or a port in the authority, a space, a control character, a backslash or invalid UTF-8, or one over 2 KB, is dropped with a log line and never reaches `Router.load!`.
+
+The first launch starts at the route (`--route=notes://posts/3` is the same as `--route=/posts/3`). While the app runs, a link goes to the running instance: on Linux and Windows the second process hands its URL to the first, over a socket in `$XDG_RUNTIME_DIR` (a named pipe on Windows) named after the executable and a hash of its path (two apps never share one), and exits 0; the first raises its window and the app hears a `push` on `boink.nav`, as for a link inside the app. macOS keeps one instance itself.
+
 ## Hosting
 
 For the servers of recipes 2 and 3.
@@ -899,18 +1090,38 @@ node platforms/web/www/serve.mjs 8788 speed       # http://localhost:8788/api/
 
 A request that has options that only one host knows still runs on the others: the directives (`boink-*` header lines) are never sent to a server, and a host that has no use for one drops it.
 
-| Request option | Web | Blitz | macOS | DVUI |
-|---|---|---|---|---|
-| A request, a response by `want`, `timeout_ms`, `max_bytes`, `retry`, a cancel (`ctx.cancel!`, `latest!`) | yes (`fetch`) | yes | yes | yes |
-| `.redirect(Follow \| Error \| Manual)` | `fetch`'s own `redirect`; `Manual` is an opaque response (`Response.status` 0, answer status 4) | follows at most 20 redirects, http(s) only, with fetch's rules (303 and a POST's 301 or 302 become a GET, `authorization` is dropped when the origin changes); `Error` is `Network("redirect")`; `Manual` gives the 3xx with its `location` | the same as Blitz | none: redirects as before |
-| `Response.url` (the final URL, after the redirects) | yes | yes | yes | none |
-| `.credentials(Include)` | `fetch`'s `credentials: "include"` (needs CORS): the browser keeps and sends the cookies | no cookie jar: `Include` keeps and sends no cookie | the same | the same |
-| `.web({...})` (fetch's own options: `cache`, `mode`, `referrer`, `keepalive`, ...) | spread into fetch's options before the request's own, so they never replace the method, the headers or the abort signal | ignored, with one line on standard error per run | the same | the same |
-| `.file_body(id)` (a picked file as the body, read from disk by the host) | yes | `Network("files: not on blitz")` (Blitz has no picked files) | yes (an upload from the file) | a hard error: the request fails with `FileBodyNotOnDvui` |
-| Relative URL (`/api/users`) | resolved against the page | a full URL is needed: an app has no page | the same | the same |
-| `Http.open!`, `Transfer.next!`, `collect!` (progress), `body_stream` | yes, with the add-on `stream.js` | yes | `Network("HTTP transfers (Http.open!): not on macOS yet")` | `Network("HTTP transfers (Http.open!): not on DVUI yet")` |
+| Request option | Web | Blitz | macOS | DVUI | Android |
+|---|---|---|---|---|---|
+| A request, a response by `want`, `timeout_ms`, `max_bytes`, `retry`, a cancel (`ctx.cancel!`, `latest!`) | yes (`fetch`) | yes | yes | yes | yes |
+| `.redirect(Follow \| Error \| Manual)` | `fetch`'s own `redirect`; `Manual` is an opaque response (`Response.status` 0, answer status 4) | follows at most 20 redirects, http(s) only, with fetch's rules (303 and a POST's 301 or 302 become a GET, `authorization` is dropped when the origin changes); `Error` is `Network("redirect")`; `Manual` gives the 3xx with its `location` | the same as Blitz | follows at most 20 redirects, with the same rules; no modes | the same as Blitz (a 301, 302, 303, 307 or 308 with a `location`) |
+| `Response.url` (the final URL, after the redirects) | yes | yes | yes | none | yes |
+| `.credentials(Include)` | `fetch`'s `credentials: "include"` (needs CORS): the browser keeps and sends the cookies | the run's own cookie jar (`hostio/jar.rs`): `Include` keeps the `Set-Cookie` and sends it back by the RFC 6265 rules (`Domain` only for the host's own domain, not single-label, not an IP, not a public suffix from the Public Suffix List; `Path`, `Secure`, `Expires`, `Max-Age`) | a cookie storage of the app's own on a second session, in memory | the same rules in `hostlib/jar.zig` | the same jar as DVUI (`hostlib/jar.zig`), in memory for the run |
+| `.web({...})` (fetch's own options: `cache`, `mode`, `referrer`, `keepalive`, ...) | spread into fetch's options before the request's own, so they never replace the method, the headers or the abort signal | ignored, with one line on standard error per run | the same | the same | ignored, with one line in the log per run |
+| `.file_body(id)` (a picked file as the body, read from disk by the host) | yes | `Network("files: not on blitz")` (Blitz has no picked files) | yes (an upload from the file) | a hard error: the request fails with `FileBodyNotOnDvui` | `Network("files: not on android")` |
+| Relative URL (`/api/users`) | resolved against the page | a full URL is needed: an app has no page | the same | the same | a full URL is needed: an app has no page |
+| `Http.open!`, `Transfer.next!`, `collect!` (progress), `body_stream` | yes, with the add-on `stream.js` | yes | `Network("HTTP transfers (Http.open!): not on macOS yet")` | `Network("HTTP transfers (Http.open!): not on DVUI yet")` | `Network("HTTP transfers (Http.open!): not on Android yet")` |
 
-Cookies: a host never gives the app a cookie to read or write (a session cookie is `HttpOnly`, so a script cannot read it on the web either). The server sets and clears them: a logout is a `Set-Cookie` that ends the cookie. Only the web host keeps cookies. An app that needs a login on the desktop sends a token in a header (`.header("authorization", ...)`), or checks `Remote` state for `401` and shows a note, as `examples/api` does (its cookie section turns itself off when a login gives no cookie back).
+On Android, `Http` uses `HttpURLConnection`:
+
+| Rule | Android |
+|---|---|
+| Methods | GET, HEAD, POST, PUT, DELETE, OPTIONS, TRACE and PATCH. Any other method, for example `Http.Other("PROPFIND")`, gives `Network("method PROPFIND: not on android")` |
+| Cleartext | A release APK allows HTTPS only. A debug APK also allows `http://127.0.0.1` and `http://localhost` (for a test with `adb reverse`). Another `http://` URL gives a `Network` error with the platform's text |
+| Permission | The APK has `android.permission.INTERNET` |
+| Body without a type | A POST with a body and no `content-type` gets one from the platform. Set the header in the request |
+| Headers | The response headers do not have the `x-android-*` fields that the platform adds |
+
+Cookies: a host never gives the app a cookie to read or write (a session cookie is `HttpOnly`, so a script cannot read it on the web either). The server sets and clears them: a logout is a `Set-Cookie` that ends the cookie. On a desktop host and on Android only a request that says `.credentials(Include)` sends and keeps cookies, in memory for the run: a restart is a new session, so an app that must stay logged in across runs sends a token in a header (`.header("authorization", ...)`) it keeps in `Stored`.
+
+### Query cache triggers
+
+`View.query` works on every host: it uses only core tasks (`Ctx.root`, `first!`, `io.now!`). A trigger that loads again is a subscription of the app that calls `recheck` or `invalidate` ([GUIDE](GUIDE.md#query-cache)):
+
+| Trigger | Web | Blitz | macOS | DVUI |
+|---|---|---|---|---|
+| A timer: `every(ms, ...)` with `invalidate` | yes | yes | yes | yes |
+| The window gains focus, with `recheck` | `Html.on_window("focus", ...)` | no window focus event | no window focus event | `Dvui.on_window_focus(\|gained, m\| ...)` |
+| The network comes back, with `recheck` | `Html.on_window("online", ...)` | no network event | no network event | no network event |
 
 ### Streams and uploads on the web: `stream.js`
 

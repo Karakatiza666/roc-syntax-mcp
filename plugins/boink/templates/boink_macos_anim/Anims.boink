@@ -5,7 +5,7 @@ import macos.Mac
 # The animation engine of this target is `macos.MacAnim`: `in:fade={{ duration: 200 }}` lowers
 # to `MacAnim.intro(MacAnim.fade({ duration: 200 }))`, a static attribute the host plays. It is
 # not html's `Anim`: the same template on Blitz or the web takes other options (below, `fly`).
-Model : { open : Bool, detail : Bool, items : List(U64), rows : List(U64), next : U64, win : Mac.ListWindow }
+Model : { open : Bool, detail : Bool, items : List(U64), rows : List(U64), next : U64 }
 
 # A kind of your own: a script function of an options record that gives a `MacAnim`, used as
 # `in:spin`. Each frame is a time (0 to 1) and a `MacAnim.Frame`: `opacity`, `dx`, `dy`
@@ -31,7 +31,6 @@ init! = |_args, _ctx| {
   items: [1, 2, 3],
   rows: (0.U64..<1000).iter().map(|i| i).collect(),
   next: 1000,
-  win: Mac.list_window(20),
 }
 </script>
 
@@ -86,11 +85,10 @@ init! = |_args, _ctx| {
   <!-- A `<list>` is an NSTableView: each `{#each}` item's `<row>` is a table row, and the
        table animates rows itself. `in:fade` on a row is the error ROW KIND (use `row_fade`);
        `in:row_fade` off a row is PLACE. `out:row_gap` is REFUSED KIND: a gap is an insert
-       only. In a windowed list (`window={win}`) a row that a model write inserts or removes
-       plays its intro or outro; a row that a scroll, or the window edge, mounts or unmounts
-       does not. `animate:flip` on a row is ROW KIND: the table animates its moves. -->
+       only. In a `lazy` list a row that a model write inserts or removes plays its intro or
+       outro; a row that a scroll, or the edge of the range, mounts or unmounts does not. `animate:flip` on a row is ROW KIND: the table animates its moves. -->
   <list opening-height={320} width={Fill} height={Fill}>
-    {#each rows as n (n) window={win}}
+    {#each rows as n (n) lazy={{ initial: 20 }}}
       <row in:row_slide|always={{ dir: Down }} out:row_fade>
         <text>Row {n}</text>
       </row>

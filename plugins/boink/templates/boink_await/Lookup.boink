@@ -58,8 +58,11 @@ init! = |_args, _ctx| { query: "", retry: 0, saved: "", busy: Bool.False, tick: 
   <input bind:value={query} />
   <!-- The default key is the model fields the task reads (query, retry): a write
        to one cancels the running task, shows the pending part and starts again.
-       `key={retry}` would replace it, and typing would no longer restart. -->
-  {#await |io| lookup!(query, retry, io)}
+       `key={retry}` would replace it, and typing would no longer restart.
+       `delay={ms}` avoids a flash of the pending part: for `ms` after a start the await shows
+       what it showed before (nothing at its mount), and an answer in that time shows at once.
+       Else the pending part shows, for at least `ms`. A server render shows it at once. -->
+  {#await |io| lookup!(query, retry, io) delay={150}}
     <p>Looking up {query}</p>
   {:then hit}
     <!-- `hit` is a constant of this part. A task started here is owned by the

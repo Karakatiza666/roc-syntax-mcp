@@ -1,0 +1,5 @@
+# What boink writes beside an app: the staged app with its generated modules, a web build,
+# and the executable of `boink build`.
+.boink/
+dist/
+app

@@ -217,8 +217,8 @@ init! = |_args, _ctx| { booking: Form.new(blank), next: 1 }
          The async check: `oninput` beside `bind:value` runs after the bind's write.
          `latest!` cancels the older check; `wait` in `later` is the debounce. With
          `ctx.latest!` (no `ctx.at(booking)`) it fails: "latest! needs the second argument to
-         be: Io(Model) => ...". The path must be one of `spec.later`: a typo ("handel")
-         compiles, gives no FORM PATH, and the check does nothing (Form.roc `check_later!`). -->
+         be: Io(Model) => ...". The path must have a `bind:` in this template: a typo
+         ("handel") is FORM PATH ("Did you mean `handle`?"). -->
     <input id="handle" bind:value={booking.draft.handle} oninput={|_, ctx| ctx.at(booking).latest!("handle", |io, w| Form.check_later!(w, io, spec, "handle"))} />
     <small id="checking">{if booking.checking.contains("handle") "checking..." else ""}</small>
     <small id="handle-msg">{message(booking, "handle")}</small>

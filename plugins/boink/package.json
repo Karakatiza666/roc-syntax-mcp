@@ -1,7 +1,7 @@
 {
   "name": "@roc-syntax/boink",
-  "version": "0.0.3",
-  "description": "The Boink UI framework for Roc: the desktop (Blitz, HTML/CSS), web, macOS (AppKit) and DVUI platforms, .boink templates, build plugins, and the core, html, ui widgets, appkit, dvui and plugin-api packages.",
+  "version": "0.0.4",
+  "description": "The Boink UI framework for Roc: the desktop (Blitz, HTML/CSS), web, Android, macOS (AppKit) and DVUI platforms, .boink templates, build plugins, and the core, html, ui widgets, valid, markdown, mobile, appkit, dvui and plugin-api packages.",
   "author": "Heorhii Bulakh",
   "license": "UPL-1.0",
   "files": [
@@ -28,7 +28,8 @@
     "boink-html",
     "desktop",
     "blitz",
-    "wasm"
+    "wasm",
+    "android"
   ],
   "publishConfig": {
     "access": "public"

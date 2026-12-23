@@ -1,6 +1,6 @@
 ## The widgets of the DVUI platform in a .boink template: layout, buttons, text entry,
 ## checkboxes and toggles, sliders, selects, radio groups, tabs, scrolling lists and a file
-## chooser. Widgets.boink is the template; boink compiles it into the vendored Widgets.roc.
+## chooser. Widgets.boink is the template; boink compiles it into the module Widgets (in .boink/app/).
 ## DVUI is frozen upstream: bug fixes only, and Blitz replaces it. New desktop apps use Blitz.
 ##
 ## | Element | Binds | Note |
@@ -24,9 +24,9 @@
 ## `expect count checkbox 1`, `expect attr window title "Widgets (0 left)"` and
 ## `expect model "files: [\"notes.txt\"]"`. The render law is checked after each event.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-platform-EMAiDqXohJQNHFk6uLd4JSFuTf3E4TjheZ1g611KdgeZ.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-  dvui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-2HRLs9ghDhDPpj2zQ1VAgEC5YzcCUnPFp7VuDk2Fbrz4.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-dvui-platform-DR6hNKGi23u8gpLx5qqVVqQD5L2GP49CdH3tAai5WriP.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+  dvui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-dvui-GPoeTVFmZuyFWW2H4x1mzrPGb4mzC8WM28XgLou9n8Cb.tar.zst",
 }
 
 import core.App

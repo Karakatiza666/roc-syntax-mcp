@@ -1,6 +1,6 @@
 ## Animations on the macOS platform (AppKit): `in:`, `out:`, `transition:` and `animate:flip`
 ## in a .boink template, played by Core Animation from `macos.MacAnim` specs with no Roc call
-## at run time. Anims.boink is the template; boink compiles it into the vendored Anims.roc.
+## at run time. Anims.boink is the template; boink compiles it into the module Anims (in .boink/app/).
 ##
 ## | Kind | Where | Options |
 ## |---|---|---|
@@ -18,9 +18,9 @@
 ## `draw` and `fold` are the boink error REFUSED KIND here: a layer animates only opacity and
 ## transform.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-macos-HvigY7nKoLFy1KqT3wqpbsKjEHNrgu23bqA3XX9PXF7x.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-  macos: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-appkit-DYmwUzvHK44cUEcpXhxRzEjyK5TRXbn9BTq2q5Hxif29.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-macos-FqJ1RYoGidqXMqqxwrHZjaUuUTLrFdzxRyXSLwWSXzZW.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+  macos: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-appkit-CeJoRKejpHJJjmr8HuTRjjSBLArqQJRXwHguxLqzycNg.tar.zst",
 }
 
 # The macOS platform draws from `ops` only, so `main` must name it. An app without `ops`
@@ -44,5 +44,5 @@ init! = |args, ctx| Anims.init!(args, ctx)
 view : View(Model)
 view = Anims.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Anims.ops

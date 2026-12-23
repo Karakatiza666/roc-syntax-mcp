@@ -106,9 +106,10 @@ text! = |io, name| Http.get("${api}/${name}").send!(io, Http.as_text)
 
 # The other options of a request. `.retry(n)` tries again after a timeout, a network error or
 # 408, 429, 500, 502, 503, 504 (with `Retry-After`), only for GET, HEAD, PUT, DELETE, OPTIONS
-# or a request with an `idempotency-key` header. `.credentials(Include)` sends cookies on the
-# web; the native hosts keep no cookies. `.redirect(Manual)` gives the 3xx response itself
-# (on the web an opaque one, status 0). Per the 0.0.4 changelog.
+# or a request with an `idempotency-key` header. `.credentials(Include)` keeps and
+# sends cookies: the browser's on the web, a jar in memory for the run on a native host (its
+# default, `SameOrigin`, sends and keeps none there). `.redirect(Manual)` gives the 3xx response
+# itself (on the web an opaque one, status 0). Per upstream's guide.
 careful! : Io(s) => Try(Str, Http.Error)
 careful! = |io|
   Http.get("${api}/me")
@@ -134,7 +135,7 @@ pinged = |res| |m| {
 # A streamed response (NDJSON, server-sent events): `req.open!(io)` gives an `Http.Transfer`, and
 # `t.next!({})` waits for each event: `Head` once, a `Chunk` for each piece, then `End`. The
 # transfer belongs to the scope that opened it: when the task ends or is canceled, the request
-# is aborted. Per the 0.0.4 changelog, macOS and DVUI do not run transfers yet. Upload and
+# is aborted. macOS, DVUI and Android answer a network error ("not on macOS yet"). Upload and
 # download progress with `t.collect!` is in boink_upload.
 stream! : Io(Model) => Try({}, Http.Error)
 stream! = |io| {

@@ -1,6 +1,6 @@
 ## Modal dialogs in a .boink template: a `<dialog>` opened with `ctx.show_modal!(selector)` and
 ## closed with `ctx.close_modal!(selector)`, Escape or a `<form method="dialog">`, on Blitz and
-## the web alike. Modal.boink is the template; boink compiles it into the vendored Modal.roc.
+## the web alike. Modal.boink is the template; boink compiles it into the module Modal (in .boink/app/).
 ##
 ## | While the dialog is open | Detail |
 ## |---|---|
@@ -12,9 +12,9 @@
 ## The `ui` package has a dialog component with its own markup and animation: topic
 ## `boink_widgets`.
 app [Model, main] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
 }
 
 # Seen on Blitz with `boink build` and `./app --boink-ui steps.txt --boink-check`:
@@ -41,5 +41,5 @@ init! = |args, ctx| Modal.init!(args, ctx)
 view : View(Model)
 view = Modal.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Modal.ops

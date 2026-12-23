@@ -1,16 +1,15 @@
-## Typed storage (core `Stored`) and the codecs (core `Codec`, `MsgPack`, `FormUrl`), Boink 0.0.4.
+## Typed storage (core `Stored`) and the codecs (core `Codec`, `MsgPack`, `FormUrl`).
 ## Settings.boink is the template. The `expect`s here and in its script prove the codec
-## behavior: run them with `boink test app.roc`. When it stops with "Segmentation fault
-## (SIGSEGV) in the Roc compiler ... monotype" after an edit, the compile cache is stale:
-## `boink test --no-cache app.roc` passes.
+## behavior: run them with `boink test app.roc`.
 ##
 ## | Need | In a template | In a handler (`ctx`, a reply) | In a task (`io`, direct style) |
 ## |---|---|---|---|
 ## | A key | `Stored.local(name, codec)` (kept across starts), `Stored.session(name, codec)` (until quit) | | |
-## | Keep a `Str` field in step | `<boink:persist stored={k} bind:value={f} onproblem={\|p\| ...} />` | | |
+## | Keep a field of the codec's type in step | `<boink:persist stored={k} bind:value={f} onproblem={\|p\| ...} />` | | |
 ## | Read | | `ctx.load!(k, \|r\| \|m\| ...)`, `r : Try(a, Stored.ReadErr)` | `io.load!(k)` |
 ## | Write | | `ctx.store!(k, v, \|r\| \|m\| ...)` | `io.store!(k, v)` |
 ## | Remove, list, clear an area | | `forget!(k, ..)`, `stored_keys!(Local, ..)`, `clear_stored!(Local, ..)` | the same names on `io` |
+## | Read, change and write with no other process between | | | `io.exclusive!(name, \|io\| ...)` |
 ## | Ask not to evict | | `durable_storage!(\|r\| ...)` | `io.durable_storage!()` |
 ##
 ## The 0.0.4 changelog removes the string calls: `storage_get!` is `load!` of a
@@ -19,20 +18,21 @@
 ##
 ## | Codec | Bytes | Use |
 ## |---|---|---|
-## | `Codec.msgpack({})` | MessagePack, no version byte (base64 text in a text store) | records; exact for every number |
+## | `Codec.msgpack({})` | MessagePack, no version byte (base64 text in a text store) | records with no optional field (TRAP below); exact for every number |
 ## | `Codec.json({})` | JSON text; a tag with no payload is `"Dark"` | a value another tool reads; `NaN` is `Unencodable("NaN")` |
 ## | `Codec.text` (a value, no `({})`) | the UTF-8 text as it is | a `Str` |
 ## | `Codec.bytes(media_type)` | the bytes | a blob |
 ## | `Codec.form({})` | `a=1&b=x` | a flat record: HTTP form bodies, a query |
 ##
-## Where a host keeps the data (per the 0.0.4 changelog, ST4 to ST6): the web uses `localStorage`
+## Where a host keeps the data (per upstream's changelog): the web uses `localStorage`
 ## and `sessionStorage` (msgpack bytes as base64 text); Blitz and DVUI share one file,
 ## `boink-storage.json` (msgpack bytes as base64 text), and a local write replies after the
-## file's atomic write; macOS uses the `boink.storage` dictionary of UserDefaults (no `Quota`).
+## file's atomic write; macOS uses the `boinkStorage` dictionary of UserDefaults (no `Quota`; a store of 0.0.4 is not
+## read); Android uses a file of the app for local keys, and process memory for session keys.
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 import core.App
@@ -55,7 +55,7 @@ view : View(Model)
 view = Settings.view
 
 # The op list that boink generates; `main` names it, so the platform runs it.
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Settings.ops
 
 # ---- codecs, run by `boink test app.roc` ----
@@ -72,7 +72,7 @@ expect MsgPack.encode(Dark) == [0x91, 0xA4, 0x44, 0x61, 0x72, 0x6B]
 
 expect {
 	p : Settings.Prefs
-	p = { theme: Dark, size: 16, recent: ["a.txt"], zoom: Ok(120) }
+	p = { theme: Dark, size: 16, recent: ["a.txt"] }
 	c = Codec.msgpack({})
 	c.decode(c.encode(p) ?? []) == Ok(p)
 }
@@ -104,6 +104,19 @@ expect {
 	got = MsgPack.parse(MsgPack.encode({ a: 1.U8 }))
 	got == Ok({ a: 1, b: Err(Missing) })
 }
+
+# TRAP: reading an absent field works, writing one does not (0.0.7). The map header counts all
+# the declared fields and the absent one is left out (0x82 for one entry), so the bytes do not
+# read back: here `b`, and a `b ?: U8` too. JSON has no count and is right. When this `expect` fails,
+# Boink has the fix.
+Later : { a : U8, b : Try(U8, [Missing]) }
+
+absent : Later
+absent = { a: 1, b: Err(Missing) }
+
+expect MsgPack.encode(absent) == [0x82, 0xA1, 0x61, 0x01]
+
+expect Codec.json({}).decode(Codec.json({}).encode(absent) ?? []) == Ok(absent)
 
 # A number that does not fit the type is refused at its byte; so are trailing bytes.
 expect {

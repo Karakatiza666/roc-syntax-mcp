@@ -1,0 +1,39 @@
+<script lang="roc">
+import core.Ctx
+import Tree
+import Doc
+
+Model : { tree : Tree, text : Str, n : U64 }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  tree: Dir("src", [Leaf("main.roc"), Dir("ui", [Leaf("Button.boink")])]),
+  text: "# Notes\n\n- one\n- **two**",
+  n: 0,
+}
+</script>
+
+<!-- A snippet that renders itself. Each parameter needs a type (SNIPPET TYPE prints the one to
+     write). The cycle has no state: a handler, `bind:`, `select=`, `{#await}` or a component in
+     it is RENDER. An argument of the wrong type is a roc error at the `{@render}`. -->
+{#snippet node(t : Tree)}
+  {#match t}
+    {:case Leaf(name)}<li>{name}</li>
+    {:case Dir(name, kids)}<li>{name}<ul>{#each kids as k}{@render node(k)}{/each}</ul></li>
+  {/match}
+{/snippet}
+
+<main>
+  <ul>{@render node(tree)}</ul>
+  <!-- A Roc view of template values, `View({})`. It stands where an element can stand: here, in an
+       `{#each}` item, a `{:case}` or a component. The first use adds about 21 KB to a web app.
+       A handler in the view is left out (the check build prints "refused"), and so is a
+       `<script>`; nesting past 512 elements is cut. A `View(Model)` here is RENDER TYPE. -->
+  <ul>{@render Tree.view(tree)}</ul>
+  <textarea bind:value={text}></textarea>
+  {@render Doc.view(text)}
+  <button onclick={|_| tree = Dir("src", [tree, Leaf("new.roc")])}>Wrap</button>
+  <button onclick={|_| n = n + 1}>{n}</button>
+</main>

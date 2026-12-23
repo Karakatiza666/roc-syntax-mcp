@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "maintainer": "roc-syntax-mcp, from the Karakatiza666/roc-boink releases",
-  "compiler": "nightly-2026-11-30-67e986d",
+  "compiler": "nightly-2026-12-16-0107675",
   "rocFlags": [
     "--specialize=yes"
   ],
   "corpora": [
     {
       "name": "boink",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
       "description": "The Boink desktop platform (Blitz): native Linux (x86_64, arm64) and Windows (x86_64) apps whose HTML/CSS views are boink-html View(Model) values built once, with one Model, Model -> Model handlers, .boink templates, Io tasks, windows, files, processes, timers, the clipboard and WebSockets.",
       "purpose": "native desktop apps with HTML/CSS views",
       "overview": "overview.md",
@@ -26,9 +26,7 @@
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
           "compiles": true,
-          "modulesElsewhere": [
-            "routes"
-          ]
+          "stage": ".boink"
         },
         {
           "extension": ".scm",
@@ -49,7 +47,8 @@
           "extension": ".steps",
           "fence": "text",
           "description": "A .steps file: the input of the example plugin of templates/boink_plugins, which the plugin turns into a Boink component",
-          "compiles": true
+          "compiles": true,
+          "stage": ".boink"
         }
       ],
       "topics": [
@@ -141,7 +140,10 @@
             "fallback",
             "reuse",
             "child component",
-            "nested template"
+            "nested template",
+            "typed snippet",
+            "SNIPPET TYPE",
+            "PROPS"
           ]
         },
         {
@@ -251,7 +253,9 @@
             "spinner",
             "retry",
             "result",
-            "AWAIT EACH"
+            "AWAIT EACH",
+            "delay",
+            "flash"
           ]
         },
         {
@@ -291,7 +295,10 @@
             "hot reload",
             "live reload",
             "watch",
-            "dev mode"
+            "dev mode",
+            "--url-scheme",
+            "url scheme",
+            "deep link"
           ]
         },
         {
@@ -368,9 +375,12 @@
           "name": "boink_testhost",
           "file": "templates/boink_testhost/Groceries.boink",
           "files": [
-            "templates/boink_testhost/app.roc"
+            "templates/boink_testhost/app.roc",
+            "templates/boink_specs/Shopping.boink",
+            "templates/boink_specs/specs/list.scm",
+            "templates/boink_specs/app.roc"
           ],
-          "description": "How do I unit test a Boink template app, take screenshots, and check which holes ran?",
+          "description": "How do I test a Boink template app: unit tests with TestHost, screenshots, which holes ran, and .scm specs?",
           "keywords": [
             "test",
             "unit test",
@@ -388,18 +398,7 @@
             "expect calls",
             "render law",
             "ci",
-            "take a screenshot"
-          ]
-        },
-        {
-          "name": "boink_specs",
-          "file": "templates/boink_specs/Shopping.boink",
-          "files": [
-            "templates/boink_specs/specs/list.scm",
-            "templates/boink_specs/app.roc"
-          ],
-          "description": "How do I write a .scm spec for a Boink template app, and where does it run?",
-          "keywords": [
+            "take a screenshot",
             "spec",
             "specs",
             "scm",
@@ -434,7 +433,7 @@
         {
           "name": "boink_l3",
           "file": "topics/boink_l3.roc",
-          "description": "How do I write a Boink view directly with Html functions (no .boink template): holes, events, each, show, focus, lenses, shared state, each_window, await, tasks, subscriptions, computed and Anim?",
+          "description": "How do I write a Boink view directly with Html functions (no .boink template): holes, events, each, show, focus, lenses, shared state, each_lazy, query, await, tasks, subscriptions, computed and Anim?",
           "keywords": [
             "l3",
             "no template",
@@ -453,9 +452,8 @@
             "each_with",
             "focus_shared",
             "shared state",
-            "each_window",
-            "list_window",
-            "virtual list",
+            "each_lazy",
+            "View.query",
             "every",
             "on_frame",
             "subscription",
@@ -588,36 +586,6 @@
           ]
         },
         {
-          "name": "boink_drag_drop",
-          "file": "templates/boink_drag_drop/Board.boink",
-          "files": [
-            "templates/boink_drag_drop/app.roc"
-          ],
-          "description": "How do I drag things in a Boink app: reorder elements with the pointer, and take files dropped from the OS on each frontend (web, Blitz, DVUI, macOS)?",
-          "keywords": [
-            "drag",
-            "drop",
-            "drag and drop",
-            "reorder",
-            "pointerdown",
-            "pointermove",
-            "pointerup",
-            "ondrop",
-            "dragover",
-            "draggable",
-            "drop-zone",
-            "Dvui.reorder",
-            "on_files",
-            "on_picked",
-            "on_files_dropped",
-            "file drop",
-            "capture",
-            "|capture",
-            "PointerEvent",
-            "Input.PointerEvent"
-          ]
-        },
-        {
           "name": "boink_plugins",
           "file": "templates/boink_plugins/Build.roc",
           "files": [
@@ -697,9 +665,11 @@
           "name": "boink_pointer",
           "file": "templates/boink_pointer/Pointer.boink",
           "files": [
-            "templates/boink_pointer/app.roc"
+            "templates/boink_pointer/app.roc",
+            "templates/boink_drag_drop/Board.boink",
+            "templates/boink_drag_drop/app.roc"
           ],
-          "description": "How do I handle pointer input in Boink: hover, right-click or long-press menus, pen and ink samples, wheel and pinch zoom, Shift-click, pointer lock?",
+          "description": "How do I handle pointer input in Boink: hover, right-click or long-press menus, pen and ink samples, wheel and pinch zoom, Shift-click, pointer lock, dragging to reorder, and files dropped from the OS?",
           "keywords": [
             "pointer",
             "PointerEvent",
@@ -730,7 +700,26 @@
             "onmousedown",
             "mouseenter",
             "VALUE EVENT",
-            "UNKNOWN EVENT"
+            "UNKNOWN EVENT",
+            "drag",
+            "drop",
+            "drag and drop",
+            "reorder",
+            "pointerdown",
+            "pointermove",
+            "pointerup",
+            "ondrop",
+            "dragover",
+            "draggable",
+            "drop-zone",
+            "Dvui.reorder",
+            "on_files",
+            "on_picked",
+            "on_files_dropped",
+            "file drop",
+            "capture",
+            "|capture",
+            "Input.PointerEvent"
           ]
         },
         {
@@ -808,7 +797,116 @@
             "settings",
             "storage_get!",
             "Quota",
-            "boink-storage.json"
+            "boink-storage.json",
+            "io.exclusive!",
+            "lock",
+            "cross-tab"
+          ]
+        },
+        {
+          "name": "boink_lists",
+          "file": "templates/boink_lists/Contacts.boink",
+          "files": [
+            "templates/boink_lists/app.roc"
+          ],
+          "description": "How do I show a long list with {#each ... lazy}, scroll it from code, show a Dict, Set or range, and update or filter rows without refreshing the whole list?",
+          "keywords": [
+            "lazy",
+            "long list",
+            "virtual list",
+            "virtualized",
+            "windowed",
+            "windowing",
+            "window=",
+            "WINDOW GONE",
+            "onrange",
+            "Lazy.Shown",
+            "scroll_to!",
+            "scroll to row",
+            "infinite scroll",
+            "overscan",
+            "stripe",
+            "10000 rows",
+            "iter",
+            "Dict each",
+            "Set",
+            "range",
+            "EACH WRITE",
+            "EACH PATTERN",
+            "LAZY PLACE",
+            "edit statement",
+            "map",
+            "keep_if",
+            "drop_if",
+            "patch",
+            "update rows",
+            "each_lazy"
+          ]
+        },
+        {
+          "name": "boink_query",
+          "file": "templates/boink_query/Users.boink",
+          "files": [
+            "templates/boink_query/app.roc"
+          ],
+          "description": "How do I cache loaded values by key in Boink with Query and <boink:query>: max age, refetch, invalidate, recheck on focus, optimistic update?",
+          "keywords": [
+            "query",
+            "Query",
+            "boink:query",
+            "View.query",
+            "cache",
+            "query cache",
+            "refetch",
+            "revalidate",
+            "stale",
+            "stale-while-revalidate",
+            "max_age",
+            "invalidate",
+            "invalidate_prefix",
+            "recheck",
+            "optimistic update",
+            "dedupe",
+            "prefetch",
+            "react query",
+            "swr",
+            "Html.load",
+            "Remote",
+            "QUERY"
+          ]
+        },
+        {
+          "name": "boink_tree",
+          "file": "templates/boink_tree/Files.boink",
+          "files": [
+            "templates/boink_tree/Tree.roc",
+            "templates/boink_tree/Doc.roc",
+            "templates/boink_tree/app.roc"
+          ],
+          "description": "How do I show a tree of any depth or Markdown text in a Boink template: recursive snippets, {@render e} of a View({}), and Md.parse?",
+          "keywords": [
+            "tree",
+            "recursive",
+            "recursion",
+            "recursive snippet",
+            "nested data",
+            "file tree",
+            "comments thread",
+            "render value",
+            "{@render}",
+            "View({})",
+            "View.stateless",
+            "markdown",
+            "Md",
+            "Md.parse",
+            "md",
+            "commonmark",
+            "rich text",
+            "render markdown",
+            "is_eq",
+            "RENDER TYPE",
+            "VIEW KEY",
+            "SNIPPET TYPE"
           ]
         }
       ],
@@ -816,31 +914,37 @@
     },
     {
       "name": "boink-core",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-      "description": "The boink core package: the View IR, Ctx, Io tasks, Lens and Lift, Remote, Motion, Template and TestHost, shared by every Boink platform.",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+      "description": "The boink core package: the View IR, Ctx, Io tasks, Lens and Lift, Remote, Query, Lazy, Stored, Router, Form, Motion, Template and TestHost, shared by every Boink platform.",
       "purpose": "Boink's view IR, effects and tasks"
     },
     {
       "name": "boink-html",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-      "description": "The boink-html package: Html (el, holes, handlers, each, show, focus, await, task, effect, load, subscriptions) and the Anim animation engine, over the core View.",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+      "description": "The boink-html package: Html (el, holes, handlers, each, show, focus, await, task, effect, subscriptions) and the Anim animation engine, over the core View.",
       "purpose": "HTML views for Boink apps"
     },
     {
       "name": "boink-widgets",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-widgets-95WGpK3ZXLLrNAMt9icdiC4hnprGoW8prsUzW7BH2otq.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-widgets-Gyefm2CA5SBLcXzDzyZmufpb1NUJyaCHuG9tTrecU1EV.tar.zst",
       "description": "The boink-html-widgets package (apps import it as ui): the Ui module with controls over boink-html, such as select, dialog, menu, toasts, table, tree view, colour picker and slider, with keyboard access and ARIA roles, the same on the web and on Blitz.",
       "purpose": "ready-made controls for Boink apps"
     },
     {
       "name": "boink-valid",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-valid-78qqMXj4fs31wTMzdGBdK3VZXC7w5ugxJMFYhjMFspaZ.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-valid-4QU2xCpCtJpRC5AvajmC8Gpj1586J6DArF15ek1tZJG9.tar.zst",
       "description": "The boink-valid package (apps import it as valid): validation rules that check a form's draft and give a typed output or every issue with its path and a hint per field (Checked, Text, Num, Value, Schema, Date, Time). It depends on nothing, so a Roc server shares a schema with the client; core's Form reads it.",
       "purpose": "form validation for Boink apps"
     },
     {
+      "name": "boink-markdown",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-markdown-791iNqybrSg7j7CS2HrzKN1b6QMTAx8p6VgAvcNiqFpZ.tar.zst",
+      "description": "The boink-markdown package (apps import it as md): Md.parse reads CommonMark 0.31.2 and GFM tables into a plain tree of blocks and inlines, for a view that a recursive Roc function builds. It depends on nothing, so it works in an app, a server and a tool.",
+      "purpose": "Markdown as Roc values for Boink apps"
+    },
+    {
       "name": "boink-web",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-web-A5QqRbdRUpsgAToPbNgZLj9KcEFUX4qXotgghrmScewg.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-web-2eeGfu6Ti6pj8XHMrrxamuzth99SRvtvniwAmZPQZ2b1.tar.zst",
       "description": "The Boink web platform (roc-boink-web): the same Boink app contract in the browser, compiled to wasm32 and mounted by runtime.js.",
       "purpose": "web apps in the browser, in wasm",
       "checks": [
@@ -853,9 +957,7 @@
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
           "compiles": true,
-          "modulesElsewhere": [
-            "routes"
-          ]
+          "stage": ".boink"
         }
       ],
       "topics": [
@@ -1006,14 +1108,15 @@
             "WEB BASE",
             "WEB PATH",
             "boink dev",
-            "Build.roc"
+            "Build.roc",
+            "favicon"
           ]
         }
       ]
     },
     {
       "name": "boink-macos",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-macos-HvigY7nKoLFy1KqT3wqpbsKjEHNrgu23bqA3XX9PXF7x.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-macos-FqJ1RYoGidqXMqqxwrHZjaUuUTLrFdzxRyXSLwWSXzZW.tar.zst",
       "description": "The Boink macOS platform (roc-boink-macos): native AppKit apps on Apple silicon from .boink templates over the Mac vocabulary (roc-boink-appkit), with Core Animation transitions from MacAnim.",
       "purpose": "native AppKit apps on macOS",
       "checks": [
@@ -1025,48 +1128,19 @@
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
           "compiles": true,
-          "modulesElsewhere": [
-            "routes"
-          ]
+          "stage": ".boink"
         }
       ],
       "topics": [
         {
-          "name": "boink_macos_anim",
-          "file": "templates/boink_macos_anim/Anims.boink",
-          "files": [
-            "templates/boink_macos_anim/app.roc"
-          ],
-          "description": "How do I animate a Boink macOS (AppKit) template: fade, fly with a spring, FLIP, swap, disclose, table row animations and MacAnim keyframes?",
-          "keywords": [
-            "macos",
-            "mac",
-            "appkit",
-            "animation",
-            "animate",
-            "transition",
-            "MacAnim",
-            "spring",
-            "swap",
-            "disclose",
-            "row_fade",
-            "row_slide",
-            "row_gap",
-            "table rows",
-            "keyframes",
-            "Core Animation",
-            "reduce motion",
-            "flip",
-            "fly"
-          ]
-        },
-        {
           "name": "boink_macos",
           "file": "templates/boink_macos/Desk.boink",
           "files": [
-            "templates/boink_macos/app.roc"
+            "templates/boink_macos/app.roc",
+            "templates/boink_macos_anim/Anims.boink",
+            "templates/boink_macos_anim/app.roc"
           ],
-          "description": "How do I write a Boink macOS (AppKit) app: the header and main with ops, the Mac elements and typed attributes, bind: on controls, lists and rows, shortcuts, timers, appearance, HTTP and worker threads?",
+          "description": "How do I write a macOS (AppKit) Boink app: the Mac vocabulary, controls, a lazy table, shortcuts, worker threads, and its animations (in:, out:, springs, swap, disclose, row_fade)?",
           "keywords": [
             "macos",
             "mac",
@@ -1091,19 +1165,98 @@
             "worker thread",
             "io.request",
             "boink new",
-            "Apple silicon"
+            "Apple silicon",
+            "animation",
+            "animate",
+            "transition",
+            "MacAnim",
+            "spring",
+            "swap",
+            "disclose",
+            "row_fade",
+            "row_slide",
+            "row_gap",
+            "table rows",
+            "keyframes",
+            "Core Animation",
+            "reduce motion",
+            "flip",
+            "fly"
           ]
         }
       ]
     },
     {
       "name": "boink-appkit",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-appkit-DYmwUzvHK44cUEcpXhxRzEjyK5TRXbn9BTq2q5Hxif29.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-appkit-CeJoRKejpHJJjmr8HuTRjjSBLArqQJRXwHguxLqzycNg.tar.zst",
       "description": "The roc-boink-appkit package (apps import it as macos): Mac, the AppKit vocabulary of the macOS platform (stacks, lists, controls), and MacAnim, its Core Animation engine."
     },
     {
+      "name": "boink-android",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-android-HMPZvohY7JziSFuBvsa3RW59RxYddNMDuhrZYDmF3fqt.tar.zst",
+      "description": "The Boink Android platform (roc-boink-android): native Jetpack Compose apps from the same .boink templates and app contract, with the boink-mobile vocabulary. The bundle has the APK kit (android/apk.sh).",
+      "purpose": "native Android apps",
+      "checks": [
+        "templates"
+      ],
+      "languages": [
+        {
+          "extension": ".boink",
+          "fence": "boink",
+          "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
+          "compiles": true,
+          "stage": ".boink"
+        }
+      ],
+      "topics": [
+        {
+          "name": "boink_android",
+          "file": "templates/boink_android/Inbox.boink",
+          "files": [
+            "templates/boink_android/app.roc"
+          ],
+          "description": "How do I write, build and package a Boink Android app: the mobile elements, a lazy list, progress, storage, animation (in:, out:, play:, pose, springs) and the APK?",
+          "keywords": [
+            "android",
+            "mobile",
+            "phone",
+            "apk",
+            "compose",
+            "jetpack compose",
+            "ndk",
+            "apk.sh",
+            "column",
+            "row",
+            "list",
+            "text-field",
+            "picker",
+            "progress",
+            "spinner",
+            "MobileAnim",
+            "Mobile",
+            "pose",
+            "play:",
+            "stagger",
+            "per_os",
+            "spring",
+            "back button",
+            "splash screen",
+            "app icon",
+            "ios",
+            "REFUSED KIND"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "boink-mobile",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-mobile-FUSzowvSBAf3v3z9z2b8QGcZqL77F1gDsLfuRLT2zcY1.tar.zst",
+      "description": "The boink-mobile package (apps import it as mobile): Mobile, the typed elements and attributes of the Android and iOS targets, and MobileAnim, their animation kinds, springs, poses and loops.",
+      "purpose": "native phone views for Boink apps"
+    },
+    {
       "name": "boink-dvui",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-platform-EMAiDqXohJQNHFk6uLd4JSFuTf3E4TjheZ1g611KdgeZ.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-dvui-platform-DR6hNKGi23u8gpLx5qqVVqQD5L2GP49CdH3tAai5WriP.tar.zst",
       "description": "The Boink DVUI platform (roc-boink-dvui-platform, frozen upstream: bug fixes only, Blitz replaces it): native Linux desktop apps drawn with DVUI on SDL, from .boink templates over a closed widget vocabulary (roc-boink-dvui), with a headless build for command-line tools.",
       "purpose": "GPU desktop widgets (frozen)",
       "checks": [
@@ -1115,9 +1268,7 @@
           "fence": "boink",
           "description": "Boink template: HTML markup with {expr} holes, handler bodies and <script lang=\"roc\"> blocks, compiled by boink into a Roc module",
           "compiles": true,
-          "modulesElsewhere": [
-            "routes"
-          ]
+          "stage": ".boink"
         }
       ],
       "topics": [
@@ -1155,12 +1306,12 @@
     },
     {
       "name": "boink-dvui-widgets",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-dvui-2HRLs9ghDhDPpj2zQ1VAgEC5YzcCUnPFp7VuDk2Fbrz4.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-dvui-GPoeTVFmZuyFWW2H4x1mzrPGb4mzC8WM28XgLou9n8Cb.tar.zst",
       "description": "The roc-boink-dvui package (apps import it as dvui): Dvui, the widget vocabulary of the DVUI platform (windows, layout, inputs, selects, tabs, menus, tables, file buttons), with Prop, Style, Theme, Color, Icon, Asset and the Tween animation engine."
     },
     {
       "name": "boink-plugin-api",
-      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst",
+      "release": "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-plugin-api-2dzQuHNumUX257EpVyZkcW3MVm6MdsaAgibFHMiQCSQJ.tar.zst",
       "description": "The roc-boink-plugin-api package (Build.roc and plugin packages import it as plugin): BoinkPlugin, the API of a Roc boink plugin (Plugin, Config, Env, Input, Output, Run, Anchor, Diag, Use, use)."
     }
   ]

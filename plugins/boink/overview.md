@@ -4,12 +4,12 @@ Boink is the Shpadoinkle UI model in Roc. The app has one `Model`, and every han
 `Model -> Model`. There is no `Msg` type and no `update` function. You write the UI as `.boink`
 templates: HTML with `{expr}` holes and `<script lang="roc">` blocks. The `boink` compiler turns
 each template into a Roc module, together with the read and write sets of each hole and handler.
-The release has three layers: `core` (View, `Ctx`, `Io` tasks, `Http`, `Router`, `Stored`,
-`Form`, TestHost), `html` (the vocabulary and `Anim`) and a platform. This scope is the Blitz platform, for native desktop apps.
+The layers are `core` (View, `Ctx`, `Io`, `Http`, `Router`, `Stored`, `Form`, TestHost), `html` and a
+platform. This scope is the Blitz platform, for native desktop apps.
 
 Each `boink_*` topic is a checked template app, and its traps are written at the line where
-they occur. Start with `get_roc_syntax topic="boink_templates"`. `search_symbols Html.on_click`
-finds one function. `list_roc_index kind="examples"` lists complete apps, TodoMVC among them.
+they occur. Start with `get_roc_syntax topic="boink_templates"`. `list_roc_index
+kind="examples"` lists complete apps.
 
 ## Platforms
 
@@ -19,13 +19,13 @@ finds one function. `list_roc_index kind="examples"` lists complete apps, TodoMV
 | web (wasm32 and `runtime.js`) | `roc-boink-web-<hash>` | scope `boink-web`, same templates and app contract |
 | dvui (GPU desktop) | `roc-boink-dvui-platform-<hash>` | scope `boink-dvui`; frozen, replaced by blitz |
 | macos (AppKit) | `roc-boink-macos-<hash>` | scope `boink-macos`; requires `ops` |
+| android (Jetpack Compose) | `roc-boink-android-<hash>` | scope `boink-android`, elements of package `mobile` |
 
-Each platform is one URL for every build. `boink dev` hot-reloads on all of them.
+Each platform is one URL for every build. `boink dev` hot-reloads on all but Android.
 
-A template is portable: only the header and the `pf.*` modules differ. A target of your own:
+An HTML template runs on web and blitz: only the header and the `pf.*` modules differ. A target of your own:
 `topic="boink_frontend"`. MCP resources: the host contract
-`roc-syntax://platform/boink/doc/platforms`, and deployment, forms, pointer input and HTTP per
-platform `roc-syntax://platform/boink/doc/recipes`.
+`roc-syntax://platform/boink/doc/platforms`, and recipes `roc-syntax://platform/boink/doc/recipes`.
 
 ## The contract
 
@@ -34,9 +34,9 @@ shape:
 
 ```roc
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 import core.App
@@ -55,7 +55,7 @@ init! = |args, ctx| Counter.init!(args, ctx)
 view : View(Model)
 view = Counter.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Counter.ops
 ```
 
@@ -96,12 +96,11 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
   `Input.PointerEvent` (`x`, `y`, `local`, `button`, `mods`) for `onclick` and `onpointer*`.
   - A key handler gets `Html.KeyEvent` (`key`, `code`, `mods`, `repeat`). `e == "Enter"` is
     KEY EVENT. A misspelt `e.key` value (`"enter"`) is KEY VALUE, and an `e.code` one KEY CODE.
-  - `onmousedown`, `onmouseenter`, `ontouchstart` are UNKNOWN EVENT: use `onpointerdown`,
-    `onhover`. `onclick` on a checkbox, radio or `<select>` is VALUE EVENT: use `onchange`.
+  - `onmousedown`, `onmouseenter` are UNKNOWN EVENT: use `onpointerdown`, `onhover`. `onclick` on a checkbox, radio or `<select>` is VALUE EVENT: use `onchange`.
   - A handler with no parameter, or an unbound `ctx`, is HANDLER PARAMETER. The `Ctx` is
     the second parameter: `{|_, ctx| ctx.run!(t!)}`.
   - The name `model`, and every name that starts with `boink_`, belong to the
-    generated code. A field or a component prop with such a name is NAME CLASH.
+    generated code (NAME CLASH).
   - A script function in a hole must be called: `{left}` is FUNCTION HOLE, write
     `{left(model)}`. Boink follows the function, so the hole reads only what `left` reads.
   - The markup has one root element (ONE ROOT).
@@ -112,13 +111,12 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
     (`stopPropagation`), and they chain: `onclick|prevent|stop={...}`.
   - `{#match x}{:case Circle(r)}...{:case _}...{/match}` branches on a tag. `{:else}` there is
     MATCH ELSE.
-  - `bind:group={field}` binds a group of radios or checkboxes.
   - Blitz refuses a `<boink:port>` other than `boink.nav` (SUBSCRIPTION), and `<select
     multiple>` or `size` over 1 (REFUSED ATTRIBUTE).
 
 ## Starting a project
 
-- **New app.** `boink new my-app --platform=blitz` writes `app.roc` and `Counter.boink` with
+- **New app.** `boink new my-app --platform=blitz` (`--routes` for a routed one) writes `app.roc` and `Counter.boink` with
   the release's URLs. Install `boink` with `tln tool install Karakatiza666/roc-boink/boink@<version>`,
   or unpack the release's `boink-VERSION-TARGET.tar.gz`.
 - **Check, build, run.** On the pinned nightly, plain `roc check`, `roc test` and `roc run`
@@ -129,13 +127,12 @@ init! = |_args, _ctx| { count: 0, draft: "", todos: [] }
 - **The built app.** `./app [args]` opens the window. The arguments reach `init!` as one
   string, which `pf.Args` reads.
 - **Headless runs.** `--boink-ui steps.txt` drives the view with no display (bundled fonts, a
-  virtual clock): tests, screenshots, CI. `--boink-run` runs the tasks with no view.
+  virtual clock): tests, screenshots, CI.
 - **Assets.** Nothing is read from disk at run time.
   - Put `import "tw.css" as tw : Str` in a plain `.roc` module, not in a template's
-    `<script>`. There it passes `roc check`, but `boink build` cannot find the file.
+    `<script>`  (`boink build` cannot find the file).
   - Render the stylesheet as `{@render stylesheet}`, with
-    `stylesheet = Html.el("style", [], [Html.text(Files.tw)])`. A `<style>{tw}</style>`
-    renders the literal text `{tw}`.
+    `stylesheet = Html.el("style", [], [Html.text(Files.tw)])`.
   - Images and fonts go in through `Desktop.add_assets!`, and the markup uses them as
     `asset:NAME`. Remote `<img>` and `url()` are refused.
 - **Tailwind.** The v4 standalone CLI, with `@source "./App.boink"` for each template.
@@ -147,12 +144,12 @@ A handler's write set decides which holes run again (`topic="boink_reactivity"`)
   `{summary(model)}` reads what `summary` reads. `Str.inspect(model)`, or a function that uses
   its argument whole, reads everything.
 - `model = f(model)` writes everything.
-- A write to an `{#each}` item reruns only that item's holes.
-- Measure it with `--boink-ui` (`expect calls N`, `labels`).
+- A write to an `{#each}` item reruns only that item's holes. `xs = xs.map(f)`, `keep_if` and
+  `drop_if` refresh only the changed rows of an `{#each}` over `xs` itself.
 
 ## Components
 
-See `topic="boink_components"`, `boink_shared_state` and `boink_widgets` (the `ui` package). A component is a `.boink` file whose script is
+See `topic="boink_components"`, `boink_shared_state`, `boink_widgets` (package `ui`). A component is a `.boink` file whose script is
 `<script lang="roc" component>`, with `Binds : {...}` (fields of its parent that it reads and
 writes) and `Props : {...}` (read-only values). It has no `Model`, and its handlers are pure:
 an effect or `ctx` there is COMPONENT. A use passes each bind as
@@ -163,9 +160,20 @@ The content of a use fills the slot `children`, and `{#snippet title()}...{/snip
 the use fills `title`. `{@render children()}` is required (a use with no content is SLOT);
 `{#render title()}{:else}fallback{/render}` is optional.
 
+`{@render e}` mounts a `View({})` that a Roc function builds from template values, and a snippet
+with typed parameters can render itself: trees, Markdown (`topic="boink_tree"`).
+
+## Lists and loaded data
+
+- **Long lists.** `{#each xs as x (x.id) lazy}` in a box with a height and `overflow-y: auto`
+  mounts only the rows in view (`topic="boink_lists"`).
+- **Any iterable.** `{#each dict as (k, v) (k)}`, a `Set`, a range: read-only items (EACH WRITE).
+- **Cache.** `<boink:query key={k} bind:value={users} max_age={60_000} load={load!} />` keeps a
+  `Query(a, e)` field loaded by key (`topic="boink_query"`).
+
 ## Handlers and tasks
 
-See `topic="boink_handlers"`, `boink_tasks`, `boink_await`, `boink_modal`, `boink_upload`, `boink_drag_drop` and `boink_plugins` (Build.roc).
+See `topic="boink_handlers"`, `boink_tasks`, `boink_await`, `boink_modal`, `boink_upload` and `boink_plugins`.
 
 - **Handler bodies.** A body is statements separated by `;`: assignments to fields or to an
   item (`todo.done = !todo.done`), and calls to `<script>` functions. `drop(todo)` removes
@@ -180,22 +188,21 @@ See `topic="boink_handlers"`, `boink_tasks`, `boink_await`, `boink_modal`, `boin
   - Write the model only through `io.write!` or the writer.
   - End the task with `Ok({})`.
 - **Canceled.** Every wait (`send!`, `sleep!`, `when!`) can return
-  `Err(Canceled)`. Return it at once. A loop that swallows it with `Err(_) => {}` keeps
-  running after the cancel, and the host's watchdog abandons it.
+  `Err(Canceled)`. Return it at once: a loop
+  that swallows it with `Err(_) => {}` keeps running.
 - **The error union is closed.** List every tag, or use `Http.Error` (`[Canceled,
   HttpErr(Http.Problem)]`). A task that cannot fail still names `Canceled`.
-- **Ownership.** The task is cancelled when its `{#if}` branch hides or its item is removed.
+- **Ownership.** A task ends when its `{#if}` branch hides or its item is removed.
 - **Effects.** `<boink:effect key={user} on={|_, ctx| ctx.run!(...)} />` restarts its task
   when `key` changes.
 - **`{#await}`.** `{#await |io| t!(q, io)}…{:then v}…{:catch e}…{/await}` gets `Io({})`, so it
   cannot write the model. An explicit `key=` replaces the default key, which is the fields
-  the task reads. Each part has one root.
+  the task reads. `delay={150}` avoids a flash of the pending part. Each part has one root.
 - **HTTP.** `core.Http` builds a request as a value. A task sends it with
   `Http.get(url).send!(io, Http.as_text)`. A handler starts it with
   `ctx.run!(Http.get(url).task(Http.as_text, reply))`, where `reply` maps the result to a model
-  change. `ctx.get!`, `io.get_text!` and `io.request!` are gone. `ctx.first!(key, t)` keeps the
-  running task, so a double click sends once.
-- **Concurrency.** `pf.Task.spawn!`, then `fut.await!()`; no `Task.await!`.
+  change. `ctx.first!(key, t)` keeps the
+  running task.
 
 ## Routes, builds, storage, forms, pointer
 
@@ -208,13 +215,13 @@ See `topic="boink_handlers"`, `boink_tasks`, `boink_await`, `boink_modal`, `boin
   `Web.single("app.html")`, `.base("/docs")`, `.urls(Hash)`). `boink build` writes the site
   with the rewrite rules for each static host (`topic="boink_web_build"`).
 - **Storage.** `Stored.local("theme", Codec.text)`, then `ctx.load!`/`store!` (each takes a
-  reply), `io.load!`, or `<boink:persist stored={key} bind:value={theme} />`, which binds only
-  a `Str` field (BIND TYPE). Codecs and MsgPack: `topic="boink_storage"`.
+  reply), `io.load!`, or `<boink:persist stored={key} bind:value={theme} onproblem={...} />`.
+  A record with an absent `Try(_, [Missing])` field does not read back from `Codec.msgpack`. Codecs and MsgPack: `topic="boink_storage"`.
 - **Forms.** `Form(Draft, Checked.Code(e))`, with a nominal `Draft := {...}.{ check, is_eq }`
   and a `valid` schema (corpus `boink-valid`). `Form.submit!` runs under `ctx.at(form)`; every
   form `<button>` needs `type` (`topic="boink_forms"`).
 - **Pointer.** `|capture` and `|lock` go only on `onpointerdown`; `e.samples` is filled only in
-  an `onpointermove` that reads it (`topic="boink_pointer"`).
+  an `onpointermove` that reads it. Also drag and drop: `topic="boink_pointer"`.
 
 ## Desktop
 
@@ -227,23 +234,19 @@ See `topic="boink_desktop_app"` (also `boink dev`), `boink_styling` and `boink_d
   { ..Html.no_mods, primary: Bool.True }` (`primary` is Cmd on Apple, Ctrl elsewhere; there is
   no `ctrl`). `<boink:window event="keydown">` gives only the key name, so `ctrl+s` arrives as
   `"s"`. A window-wide modifier shortcut needs `Html.keyboard` through `{@render}`.
-- **Effects.** Handlers cannot call `pf.File` and the other effect modules directly
-  (`Ctx(Model)` is not `Io`). Call them inside a `ctx.run!` task.
-- **Focus.** `ctx.focus!("#id")` moves the keyboard focus; `Window.focus!` raises the window.
+- **Effects.** Call `pf.File` and the other effect modules inside a `ctx.run!` task.
 - **Animations.** `animate:flip` and `in:fade` animate items; intros do not play on the first
   mount.
 
 ## Testing
 
-See `topic="boink_testhost"`, `boink_specs` and `boink_playwright`.
+See `topic="boink_testhost"` and `boink_playwright`.
 
 - **TestHost.** `core.TestHost` drives the generated `view` inside `expect`. `fire_on`
   crashes on a `Ctx` handler (edit statements too) and on a selector that matches nothing.
-- **Screenshots.** `--boink-ui` steps `screenshot out.png`, `expect pixels FILE`.
-- **Specs.** `.scm` runners need a Boink checkout.
+- **Screenshots, hole counts.** `--boink-ui` steps `screenshot out.png`, `expect calls N`.
 
 ## L3
 
-The `Html` functions build the same `View` directly, with no template (`topic="boink_l3"`).
-In L3 every hole reads everything and every handler writes its whole scope, unless you narrow
-them with `Html.scope` and `.writes`.
+The `Html` functions build the same `View` with no template (`topic="boink_l3"`). There every hole
+reads everything, unless you narrow it with `Html.scope` and `.writes`.

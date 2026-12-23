@@ -86,9 +86,10 @@ volume_slider = Ui.slider("volume", "Volume", volume_lens, { min: 0, max: 100, s
 
 file_tree = Ui.tree("tree|tree", "files", "Files", tree_lens, |_| files)
 
-# `labels` here is the path of the table state alone; the row key gives a Str.
+# The row key gives a Str. The body is a lazy list: only the rows in view are mounted, so give
+# `.ui-table-body` a height in your own CSS. Sorting writes the list in its new order.
 people_table : View(Model)
-people_table = Ui.table("table", "people", table_lens, people_lens, |p| p.id.to_str(), columns)
+people_table = Ui.table("people", table_lens, people_lens, |p| p.id.to_str(), columns)
 
 # The opener of a dialog is `Ui.open_dialog` in a Roc view: it opens the dialog, moves the
 # focus to its first field and records `back`, the selector that gets the focus back.
@@ -120,7 +121,7 @@ init! = |_args, _ctx| {
   menu: Ui.menu_state,
   volume: Ui.slider_state(40),
   tree: Ui.tree_state,
-  table: Ui.table_state(28, 168),
+  table: Ui.table_state,
   people: [{ id: 1, name: "Dora", age: 41 }, { id: 2, name: "Ada", age: 36 }, { id: 3, name: "Chen", age: 29 }],
   dialog: Ui.dialog_state,
   toasts: Ui.toasts_state,

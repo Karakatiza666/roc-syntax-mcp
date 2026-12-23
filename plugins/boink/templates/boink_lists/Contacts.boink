@@ -1,0 +1,82 @@
+<script lang="roc">
+import core.Ctx
+import core.Lazy
+
+Contact : { id : U64, name : Str, note : Str }
+
+Job : { id : U64, label : Str, done : Bool }
+
+# `Lazy.Shown` is `{ start, end, len, pinned }`: the places in view, `end` exclusive, and the
+# place of the row that holds the focus.
+Model : { contacts : List(Contact), jobs : List(Job), query : Str, sel : U64, shown : Lazy.Shown, tags : Dict(Str, U64), picked : Str }
+
+contact : U64 -> Contact
+contact = |i| { id: i + 1, name: "Contact ${(i + 1).to_str()}", note: "" }
+
+matches : Str, Contact -> Bool
+matches = |query, c| c.name.contains(query)
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| {
+  contacts: (0.U64..<10_000).iter().map(contact).collect(),
+  jobs: (0.U64..<100).iter().map(|i| { id: i, label: "job ${i.to_str()}", done: Bool.False }).collect(),
+  query: "",
+  sel: 1,
+  shown: { start: 0, end: 0, len: 0, pinned: Err(None) },
+  tags: Dict.empty().insert("work", 2).insert("home", 5),
+  picked: "",
+}
+</script>
+
+<main>
+  <input id="search" bind:value={query} />
+  <p>{shown.start + 1} to {shown.end} of {shown.len}</p>
+  <!-- `scroll_to!` finds the first lazy list at or inside the selector. `Key` takes the text of
+       the row's key; a key that is not shown does nothing. It does not move the focus. -->
+  <button onclick={|_, ctx| ctx.scroll_to!("#list", Key(sel.to_str()), Center)}>Show the selected</button>
+  <button onclick={|_, ctx| ctx.scroll_to!("#list", Index(0), Start)}>Top</button>
+  <!-- The scroll box is the nearest ancestor with `overflow-y` of auto or scroll, else the
+       page: give it a height. `lazy={{ initial: 100, overscan: 8, stripe: 6 }}` sets the options, whole
+       numbers: rows before the layout is known (50), rows past each edge (4), and the period
+       that `:nth-child` stripes keep (2). Another name is LAZY OPTION. `onrange` with no `lazy`
+       is EACH. -->
+  <div id="list" style="height: 240px; overflow-y: auto">
+    {#each contacts.keep_if(|c| matches(query, c)) as c (c.id) lazy={{ initial: 20 }} onrange={|r| shown = r}}
+      <div class="row" class:selected={c.id == sel} onclick={|_| sel = c.id}>
+        <span>{c.name}</span>
+        <!-- The item of a List field stays writable, also under `keep_if`. -->
+        <input bind:value={c.note} />
+      </div>
+    {:else}
+      <p>No contacts</p>
+    {/each}
+  </div>
+  <!-- An edit statement tells the host what changed. The map compares the fields that the rows
+       read and refreshes only the rows and holes that differ (here 10 hole calls for 100 rows);
+       `jobs = finish(jobs)` or `model = f(model)` refreshes every row. `boink explain` prints
+       "reports the changed items (`patch`)" for a statement that reports.
+       TRAP: it reports only when the `{#each}` shows the list itself. Over `jobs.keep_if(...)`, in
+       an item's handler, or with a function that reads `jobs`, the same statement is a full
+       write, with no message but the missing line in `boink explain`. -->
+  <button id="finish" onclick={|_| jobs = jobs.map(|j| if j.id % 10 == 0 { ..j, done: Bool.True } else j)}>Finish every tenth</button>
+  <button id="clear" onclick={|_| jobs = jobs.drop_if(|j| j.done)}>Remove the finished</button>
+  <ol>
+    {#each jobs as job (job.id)}
+      <li>{job.label} {if job.done "done" else "open"}</li>
+    {/each}
+  </ol>
+  <!-- Any value with `iter`. The pattern is a name, a tuple or a record `{ id, name, .. }`; one
+       that can fail (a tag, a literal) is EACH PATTERN. The items are read-only: write the
+       container (`tags = tags.insert(...)`), because `n = n + 1` on an item is EACH WRITE. -->
+  <ul>
+    {#each tags as (tag, n), i (tag)}
+      <li class:odd={i % 2 == 1}>
+        <button onclick={|_| picked = tag}>{tag} {n}</button>
+        <button onclick={|_| tags = tags.insert(tag, n + 1)}>+</button>
+      </li>
+    {/each}
+  </ul>
+  <p>{picked} {#each 0.U64..<3 as s (s)}<i>{s}</i>{/each}</p>
+</main>

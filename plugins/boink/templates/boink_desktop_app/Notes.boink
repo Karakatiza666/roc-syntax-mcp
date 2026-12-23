@@ -1,6 +1,6 @@
 <script lang="roc">
 # A complete Boink desktop app from a template: the app contract, windows, a keyboard
-# shortcut and the command line. app.roc (next to this file) imports the generated Notes.roc.
+# shortcut and the command line. app.roc (next to this file) imports the generated module Notes.
 #
 # Build and run (no checkout, no Rust or Zig: the desktop bundle carries a prebuilt host):
 #     boink check --roc=roc app.roc   # generates Notes.roc, checks; errors at the .boink line
@@ -28,6 +28,11 @@
 # platform: a web app is served on :8788 (`--port=N`), and a Blitz, DVUI or macOS app runs
 # as a desktop app that restarts. `--max-seconds=N` and `--max-builds=N` stop it, for
 # scripts.
+#
+# Deep links: `boink build --url-scheme=notes app.roc` also writes `app.desktop` (Windows:
+# `app-url-scheme.ps1`), which your installer registers; boink registers nothing. The link
+# `notes://posts/3?x=1` is then the route `/posts/3?x=1` of a routed app (topic boink_routes), at
+# the start or, in an app that runs, as a `push`. Any web page can open one: it is untrusted.
 #
 # `boink build` and `roc build` make the same executable. Its `main` names `ops`, so the
 # platform runs the template's read and write sets: a Save click calls 1 hole, where an app

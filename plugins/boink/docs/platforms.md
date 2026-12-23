@@ -22,11 +22,11 @@ against `View.render` and `TestHost`.
 
 A schema is not read at run time. boink embeds every `boink.zon` when boink itself is built
 (`zig/boink/src/schema.zig`, decision O3 of `docs/BOINK_SCHEMA.md`), and the released boink
-has the targets html, dvui, macos and blitz only. A new template target is therefore a boink
+has the targets html, dvui, macos, blitz, android and ios only. A new template target is therefore a boink
 build with your schema added to the list of `addModules` in `zig/boink/build.zig` and to
 `targets` in `schema.zig`. Without `--target`, boink picks the schema from the app's platform
 line: a path in a `.platforms` directory, or a URL of Boink's own release, by the bundle's
-name (`roc-boink-web-HASH.tar.zst` is html; `-blitz-`, `-macos-`, `-dvui-platform-`). Any
+name (`roc-boink-web-HASH.tar.zst` is html; `-blitz-`, `-macos-`, `-android-`, `-dvui-platform-`). Any
 other URL gets html, so pass `--target` for a platform of your own.
 
 ## 1. The Roc side
@@ -39,12 +39,12 @@ platform ""
 		[Model : model] for main : App(model)
 	}
 	exposes [Args, Clipboard, Desktop, File, Process, Task, Timer, WebSocket, Window]
-	packages { core: "../../packages/core/main.roc", ws: "...", roc: "nightly-2026-11-30-67e986d" }
+	packages { core: "../../packages/core/main.roc", ws: "...", roc: "nightly-2026-12-16-0107675" }
 	provides { "roc_init": init_for_host!, "roc_view": view_for_host, "roc_render": render_for_host, ... }
 	hosted { "roc_call": Host.call!, "roc_write": Host.write!, "roc_settle": Host.settle!, ... }
 ```
 
-This is the Blitz header (`platforms/blitz/main.roc:11-55`), abridged. `App(model)`
+This is the Blitz header (`platforms/blitz/main.roc:11-57`), abridged. `App(model)`
 (`packages/core/App.roc`) is `{ init!, view, ops ?:, keep ?:, dev ?: }`, and an app gives it
 as `main = App.{ init!, view, ops }`. The rules:
 
@@ -62,7 +62,7 @@ as `main = App.{ init!, view, ops }`. The rules:
 - **Optional fields, one `main.roc`.** The platform reads each optional field with
   `main.?field`, which gives `Ok(x)` or `Err(MissingField)`, and the compiler drops the code of
   a field the app does not give:
-  - `ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)`. A `.boink` app
+  - `ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)`. A `.boink` app
     gives it, with read and write sets, and `view_for_host` uses it instead of lowering
     `view` (`match main.?ops { Ok(ops) => ..., Err(MissingField) => Template.lower_await_checked(main.view, ...) }`).
   - `keep : Ctx.Keep(Model)`, the model kept across a dev rebuild.
@@ -85,7 +85,7 @@ as `main = App.{ init!, view, ops }`. The rules:
 ## 2. The engine and the host type `H`
 
 `pub fn Engine(comptime H: type) type` (`hostlib/engine/engine.zig:77`). The interface is the
-header comment at `engine.zig:14-68`. `H` provides the following:
+header comment at `engine.zig:14-68, and the optional `lazy` hook of a lazy `{#each}``. `H` provides the following:
 
 | Group | Declarations |
 |---|---|
@@ -102,12 +102,12 @@ There is one engine per process. Each host instantiates it once:
 
 | Host | Instantiation | Location |
 |---|---|---|
-| Web | `Engine(Web)` | `platforms/web/host/host.zig:325` |
-| Blitz | `Engine(Native)` | `platforms/blitz/engine/engine.zig:361` |
-| DVUI | `Engine(Desk)` | `platforms/dvui/host/engine/engine.zig:97` |
-| macOS | `Engine(H)` | `platforms/macos/engine/adapter.zig:306` |
+| Web | `Engine(Web)` | `platforms/web/host/host.zig:355` |
+| Blitz | `Engine(Native)` | `platforms/blitz/engine/engine.zig:390` |
+| DVUI | `Engine(Desk)` | `platforms/dvui/host/engine/engine.zig:98` |
+| macOS | `Engine(H)` | `platforms/macos/engine/adapter.zig:343` |
 
-DVUI's `Desk` (`engine.zig:105-256`) is the smallest complete `H` to copy.
+DVUI's `Desk` (`engine.zig:106`) is the smallest complete `H` to copy.
 
 **What `sets` gives.** With `sets` on, the engine keeps a bit for each read path and a mask for
 each write set (`compile.zig` `pathSet`, `writeMask`). After a write, it skips every hole whose
@@ -122,9 +122,11 @@ numbers them:
 
 ```
 TEMPLATE=1 CLONE=2 TEXT=3 ATTR=4 PROP=5 BOOL=6 ON=7 MOVE=8 REMOVE=9
-SUB=10 UNSUB=11 INTRO=12 LEAVE=13 REVIVE=14 FLIP=15
+SUB=10 UNSUB=11 INTRO=12 LEAVE=13 REVIVE=14 FLIP=15 LAZY=16
 ```
 
+A block handle is a `Template.Block`, a `U64`: the slot index in the low 32 bits and a generation above.
+The web buffer carries it as two words, low then high; the native records have a 64-bit field.
 For example, `ON` carries the node, the event, the block handle and the handler index.
 `MOVE` carries first, last and before, and `REMOVE` carries first and last. The applier keeps
 a table from node index to native widget, and applies each op in that order.
@@ -202,6 +204,7 @@ the platform lowers with `Template.settled_await(_checked)`.
 | `blitz` (`roc-boink-blitz`) | Released. It supersedes dvui | Rust with Blitz (winit, Vello on wgpu) applies the ops. The engine is a Zig static library (`platforms/blitz/engine/`) | `html` (its own target `blitz`, which refuses what the host cannot do), with `ui` components | Fiber tasks, `Host.call!`. Prebuilt `libhost.a` for x64 and arm64 glibc and x64 mingw in the bundle. One prebuilt host links every app; dev mode is linked only into an app whose `main` has `dev` |
 | `dvui` (`roc-boink-dvui-platform`, package `roc-boink-dvui`) | Released, and frozen since 2026-11-21: bug fixes and the template-target work only | Zig on DVUI/SDL. `Desk` is its `H`. The bundle's root is the window platform; `headless/` is a headless one (`boink build --headless`) | `dvui` | Lowers `view` at run time (schema `.lowering = .view`) and reads no optional field of `main` |
 | `macos` (`roc-boink-macos`, listed in `manifest-macos.json`) | Released for Apple silicon, macOS 15 or later | A Zig adapter (C ABI `boink_engine_*`) plus a Swift host over AppKit views (`platforms/macos/host/`) | `macos` (`Mac`) | Requires `ops`, even for L3 apps: `ops = \|ctx_for, _\| Template.lower_checked(view, ctx_for)`. Timers, log, `Io` tasks and HTTP |
+| `android` (`roc-boink-android`) | Released (arm64-v8a, x86_64) | The engine as a static library behind JNI, and a Kotlin host on Compose (`platforms/android/host/`). The app is an archive of a glibc target that `android/apk.sh` links | `mobile` (`Mobile`, target `android`) | Requires `ops`. The wire is `packages/mobile/boink_mobile.h`, version 1 |
 | `spec` | A test platform, with no release | Zig (`platforms/spec/host/main.zig`) | any | Runs a web app headless with `roc build --replace-dep ./platforms/web/main.roc ./platforms/spec/main.roc`. It provides only `roc_spec_main` |
 
 ## 6. Checking a new platform

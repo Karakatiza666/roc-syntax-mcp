@@ -1,27 +1,28 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
 	gauge: "gauge/main.roc",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 # A Boink frontend is three parts, laid out as packages/html, macos and dvui are:
 #   gauge/Gauge.roc   the vocabulary: View.node builders, hole kinds, handlers, encoders
-#   gauge/boink.zon   the schema: the same names, so that .boink templates can target it
+#   gauge/boink.zon   the schema: the same names, so that .boink templates can target it. With no
+#                   `lazy` entry, as here, `{#each ... lazy}` is LAZY TARGET
 #   a platform        the applier of the ops: roc-syntax://platform/boink/doc/platforms
 # A vocabulary draws nothing. This app pins the desktop platform only so that it
 # type-checks: Blitz draws HTML, so `panel`, `dial` and `meter` are unknown elements there.
 # Run a vocabulary on its own platform.
 #
 # TRAP: boink never reads a boink.zon at run time. Every schema is compiled into boink, and
-# the released boink knows only html, dvui, macos and blitz: `boink emit --target=gauge`
-# prints "boink: no target `gauge`: the targets are `html`, `dvui`, `macos` and `blitz`".
+# the released boink knows only its own targets: `boink emit --target=gauge` prints "boink: no
+# target `gauge`: the targets are `html`, `dvui`, `macos`, `blitz`, `android` and `ios`".
 # To target a new schema, build your own boink from the Boink source with these changes:
 #   zig/boink/build.zig, in the list of addModules (the root build.zig calls it too):
 #     .{ "gauge_boink", "<dir>/boink.zon" },
 #   zig/boink/src/schema.zig:
 #     const gauge_file: Schema = @import("gauge_boink");
 #     pub const gauge: Schema = resolve(gauge_file);
-#     pub const targets = [_]*const Schema{ &html, &dvui, &macos, &blitz, &gauge };
+#     pub const targets = [_]*const Schema{ &html, &dvui, &macos, &blitz, &android, &ios, &gauge };
 #     // and `.{ .name = "gauge", .s = gauge_file }` in `files` if another schema includes it
 # The schema can be in any directory that build.zig names. Keeping it beside the package
 # is only a convention. An error in the schema is a compile error of boink, not of the app.
@@ -32,8 +33,8 @@ app [Model, main] {
 # -macos-, -dvui-platform-). A schema of your own can claim no URL, so for this header the
 # target is blitz, the desktop's HTML, and `boink check` and `boink emit` judge Panel.boink by
 # blitz's schema: "UNKNOWN EVENT `onpress`: the blitz target sends no event `press`". An error
-# that names another target is the sign. So Panel.roc here is
-#   boink emit --target=gauge Panel.boink > Panel.roc
+# that names another target is the sign. So this app is checked with
+#   boink check --target=gauge app.roc
 import core.App
 import core.View
 import core.Ctx
@@ -53,7 +54,7 @@ init! = |args, ctx| Panel.init!(args, ctx)
 view : View(Model)
 view = Panel.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Panel.ops
 
 # `init!` is effectful, so an `expect` cannot call it: keep the first model as a plain value.

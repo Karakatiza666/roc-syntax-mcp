@@ -4,21 +4,23 @@
 # (schemas are compiled into boink, so a new frontend needs its own build; that topic's
 # app.roc shows the three lines this script adds). scripts/gen-templates.sh uses it.
 #   plugins/boink/scripts/build-gauge-boink.sh [TAG]   (from the roc-syntax-mcp root;
-#                                                       TAG default 0.0.4)
-#   BOINK_SRC  the Boink checkout (default ../roc-shpadoinkle), read with git archive and
-#              for its tools/zig; nothing there changes
+#                                                       TAG default 0.0.7)
+#   BOINK_SRC  a Boink clone that has the tag (default .tmp/boink-src), read with git archive;
+#              nothing there changes
+#   ZIG        the zig of Boink's toolchain (default ../roc-shpadoinkle/tools/zig/zig)
 set -euo pipefail
 root=$(pwd)
-tag=${1:-0.0.4}
-R=$(cd "${BOINK_SRC:-$root/../roc-shpadoinkle}" && pwd)
+tag=${1:-0.0.7}
+R=$(cd "${BOINK_SRC:-$root/.tmp/boink-src}" && pwd)
+ZIG=${ZIG:-$root/../roc-shpadoinkle/tools/zig/zig}
 G=$root/.tmp/boink-gauge
 P=$root/plugins/boink/templates/boink_frontend/gauge/boink.zon
-rm -rf "$G/zig" "$G/hostlib" "$G/packages" "$G/templates"
+rm -rf "$G/zig" "$G/assets" "$G/hostlib" "$G/packages" "$G/templates"
 mkdir -p "$G"
 # boink imports the URL rules of the hosts (build.zig: the module `urls`), and embeds
-# templates/new, the apps of `boink new`.
+# templates/new, the apps of `boink new`, and the default icons of assets/icons.
 git -C "$R" archive "$tag" zig/boink hostlib/urls.zig packages/core/boink.zon packages/dvui/boink.zon \
-  packages/html/boink.zon packages/macos/boink.zon templates/new | tar -x -C "$G"
+  packages/html/boink.zon packages/macos/boink.zon packages/mobile/boink.zon assets/icons templates/new | tar -x -C "$G"
 mkdir -p "$G/packages/gauge"
 cp "$P" "$G/packages/gauge/boink.zon"
 python3 -I - "$G/zig/boink/build.zig" "$G/zig/boink/src/schema.zig" <<'PY'
@@ -52,5 +54,5 @@ t = t[:m.end()] + '/// The Gauge schema with core (a frontend outside this repos
 open(s, "w").write(t)
 PY
 cd "$G/zig/boink"
-TMPDIR=$root/.tmp/tmp systemd-run --user --scope --quiet -p MemoryMax=16G -p MemorySwapMax=0 timeout 600 "$R/tools/zig/zig" build -Dversion="$tag"
+TMPDIR=$root/.tmp/tmp systemd-run --user --scope --quiet -p MemoryMax=16G -p MemorySwapMax=0 timeout 600 "$ZIG" build -Dversion="$tag"
 ls -la zig-out/bin/boink

@@ -1,9 +1,9 @@
 ## A sign-up form: a Form whose draft binds to the inputs, a valid schema, an async name check, a 422 mapped onto its fields, keyed rows and a draft save
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
-	valid: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-valid-78qqMXj4fs31wTMzdGBdK3VZXC7w5ugxJMFYhjMFspaZ.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
+	valid: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-valid-4QU2xCpCtJpRC5AvajmC8Gpj1586J6DArF15ek1tZJG9.tar.zst",
 }
 
 import core.App
@@ -27,5 +27,5 @@ init! = |flags, ctx| Signup.init!(flags, ctx)
 view : View(Model)
 view = Signup.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Signup.ops

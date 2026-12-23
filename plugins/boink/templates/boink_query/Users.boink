@@ -1,0 +1,61 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+import core.Http
+import core.Query
+import core.Remote
+
+User : { name : Str }
+
+Model : { user_id : U64, users : Query(User, Http.Error) }
+
+# A key is a `Str`, made in one place. TRAP: a hole in a string of Roc code takes a `Str`:
+# `key={"users/${user_id}"}` with a U64 is a type error, though the markup's `{user_id}` is not.
+user_key : U64 -> Str
+user_key = |id| "users/${id.to_str()}"
+
+# The load gets the key. It is a task of the app's root under `query:<key>`: two nodes of one key
+# share it, and a key change does not cancel it (its value lands at the old key).
+load_user! : Str, Io(Model) => Try(User, Http.Error)
+load_user! = |key, io| Http.get("https://api.example.com/${key}").send!(io, Http.as_json({}))
+
+# `get` gives a `Remote`. During a refetch it stays `Ready(old)`; `users.loading(key)` says that a
+# load runs, and `users.last(key)` has the last good value, also after a failure.
+line : Remote(User, Http.Error) -> Str
+line = |r|
+  match r {
+    Idle | Loading => "loading"
+    Ready(u) => u.name
+    Failed(e) => Http.message(e)
+  }
+
+# After a mutation, put the new value with the time of its load.
+rename! : U64, Io(Model) => Try({}, [Canceled])
+rename! = |id, io| {
+  at = io.now!()
+  io.write!(|m| { ..m, users: m.users.set(user_key(id), { name: "New name" }, at) })
+  Ok({})
+}
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { user_id: 1, users: Query.empty(50) }
+</script>
+
+<main>
+  <!-- The key loads when it is not cached, its last load failed or it is older than `max_age`
+       (ms, default 0: each mount loads). The node checks at its mount, at a key change and after
+       `invalidate`, `recheck` or `remove`: a value that gets old on the screen stays. A failure
+       does not load again by itself. In an `{#each}`, a component's content or an `{#await}` part
+       it is the error QUERY. -->
+  <boink:query key={user_key(user_id)} bind:value={users} max_age={60_000} load={load_user!} />
+  <!-- A trigger is a subscription of the app and a cache call. `recheck` asks for the age again,
+       `invalidate` and `invalidate_prefix` load whatever the age. -->
+  <boink:window event="focus" on={|_| users = users.recheck()} />
+  <boink:every ms="30000" on={|_| users = users.invalidate_prefix("users/")} />
+  <button onclick={|_| user_id = user_id + 1}>Next</button>
+  <button onclick={|_| users = users.invalidate(user_key(user_id))}>Reload</button>
+  <button onclick={|_, ctx| ctx.run!(|io| rename!(user_id, io))}>Rename</button>
+  <p>{line(users.get(user_key(user_id)))} {if users.loading(user_key(user_id)) "..." else ""}</p>
+</main>

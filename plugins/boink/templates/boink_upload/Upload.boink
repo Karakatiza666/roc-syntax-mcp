@@ -77,7 +77,7 @@ upload! = |f, io| {
 # (`p.sent` of `p.send_total` going up, `p.received` of `p.receive_total` coming down), then reads
 # the response with `want`. `t.next!({})` gives the events one by one (`Sent`, `Head`, `Chunk`,
 # `End`) for a streamed response; `t.cancel!({})` aborts. `open!` does not retry.
-# Per the 0.0.4 changelog: web and Blitz run transfers; macOS and DVUI answer the network error
+# Web and Blitz run transfers; macOS, DVUI and Android answer the network error
 # "HTTP transfers (Http.open!): not on macOS yet" (or "... DVUI yet"), so keep `send!` there.
 upload_progress! : Ctx.FileInfo, Io({}), Writer(Str) => Try({}, [Canceled])
 upload_progress! = |f, io, w| {
@@ -121,7 +121,7 @@ init! = |_args, _ctx| { file: none, sha: "", sent: "", saved: "" }
 
 <div>
   <!-- `accept` filters the chooser. A drop of a file on the input also picks it (see
-       boink_drag_drop). Picking again gives a new handle; the old one stays until released. -->
+       boink_pointer). Picking again gives a new handle; the old one stays until released. -->
   <input id="file" type="file" accept=".txt,.md,text/plain" onchange={|e| file = first_of(e); sha = ""; sent = ""; saved = ""} />
   {#if file.id != 0}
     <div>

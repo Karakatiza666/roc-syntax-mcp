@@ -1,7 +1,9 @@
 <script lang="roc" component>
 # `component`: this template works on parts of a model it does not know. `Binds` are the
 # parts it reads and writes: the use binds each one to a path with `bind:name={path}`.
-# `Props` (optional) are read-only values. There is no `Model` and no `state=` (before 0.0.1).
+# `Props` (optional) are read-only values. A prop takes a value of its declared type: with
+# `level : U64`, `level={3}` is the U64 3. An optional field (`level ?: U64`) is the error
+# PROPS: give every prop a value at every use. There is no `Model` and no `state=` (before 0.0.1).
 Binds : { value : I64, step : I64 }
 
 Props : { label : Str, unit : Str }

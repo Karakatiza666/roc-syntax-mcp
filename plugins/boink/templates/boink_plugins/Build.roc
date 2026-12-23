@@ -14,8 +14,8 @@
 ## project and change the `plugin:` line of its main.roc to the roc-boink-plugin-api URL
 ## below; it then works with nothing else from a checkout.
 app [build] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-52uEzr56B5HVBeYoH7ZnirJPadPpqta1GnVm3G2q5wJC.tar.zst",
-	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-plugin-CbZskMf1GRkWTmoDAyLU8hNncVkT1Ugj5dfUwqpZZ42p.tar.zst",
+	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-plugin-api-2dzQuHNumUX257EpVyZkcW3MVm6MdsaAgibFHMiQCSQJ.tar.zst",
 	steps: "plugins/steps/main.roc",
 }
 

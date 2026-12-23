@@ -1,6 +1,6 @@
 ## Web-only Boink: the URL and routing, JS ports, and the shell around the wasm. Typed
 ## storage is here too, though every platform has it. Web.boink is the template;
-## boink compiles it into the vendored Web.roc.
+## boink compiles it into the module Web (in .boink/app/).
 ##
 ## | Need | In a template | In a handler (`ctx`) | In a task (`io`) |
 ## |---|---|---|---|
@@ -25,9 +25,9 @@
 ## index.html that mounts the wasm are recipes 2 and 3 of the page
 ## roc-syntax://platform/boink/doc/recipes.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-web-A5QqRbdRUpsgAToPbNgZLj9KcEFUX4qXotgghrmScewg.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-web-2eeGfu6Ti6pj8XHMrrxamuzth99SRvtvniwAmZPQZ2b1.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
 }
 
 # The JS side, in the page's module script (runtime.js is the release's roc-boink-runtime.js):
@@ -56,5 +56,5 @@ init! = |args, ctx| Web.init!(args, ctx)
 view : View(Model)
 view = Web.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Web.ops

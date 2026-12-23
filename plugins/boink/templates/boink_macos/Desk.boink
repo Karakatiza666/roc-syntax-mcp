@@ -11,7 +11,7 @@ import pf.Worker
 # a button: write `enabled={Bool.False}`). Html's `View`/`Html` functions do not apply here.
 Note : { id : U64, title : Str, done : Bool }
 
-Model : { notes : List(Note), draft : Str, next_id : U64, filter : Str, size : I64, kind : Str, ticks : U64, scheme : Str, status : Str, total : U64, win : Mac.ListWindow }
+Model : { notes : List(Note), draft : Str, next_id : U64, filter : Str, size : I64, kind : Str, ticks : U64, scheme : Str, status : Str, total : U64 }
 
 add : Model -> Model
 add = |m| {
@@ -57,7 +57,7 @@ count! = |n, io, w| {
 
 # HTTP is core's `Http`, as on the other platforms. With `Http.response` a 4xx or 5xx is an
 # `Ok`. macOS follows redirects and uploads a picked file (`.file_body`), but has no
-# `Http.open!` transfers yet (a network error) and keeps no cookies.
+# `Http.open!` transfers (a network error). `.credentials(Include)` keeps cookies for the run.
 ping! : Io({}), Writer(Str) => Try({}, [Canceled])
 ping! = |io, w| {
   line =
@@ -84,7 +84,6 @@ init! = |_args, _ctx| {
   scheme: "light",
   status: "",
   total: 0,
-  win: Mac.list_window(20),
 }
 </script>
 
@@ -125,9 +124,10 @@ init! = |_args, _ctx| {
   <segmented choices={["All", "Open", "Done"]} bind:value={filter} />
   <!-- A `list` is its own scroll area of `opening-height` points. Each `{#each}` item is one
        `<row>`. boink does not check that a `<row>` is in a `<list>`. Upstream: a `list` inside
-       a `scroll` has no height. -->
+       a `scroll` has no height. `lazy` mounts views only for the rows in sight, and goes on
+       the `{#each}` that is the only child of a `<list>` (elsewhere: LAZY PLACE). -->
   <list opening-height={240} width={Fill} height={Fill}>
-    {#each notes.keep_if(|n| shows(filter, n)) as note (note.id) window={win}}
+    {#each notes.keep_if(|n| shows(filter, n)) as note (note.id) lazy}
       <row spacing={8} align={Center}>
         <checkbox title={note.title} bind:checked={note.done} width={Fill} />
         <!-- `|stop` is accepted and changes nothing: a control sends its event to the

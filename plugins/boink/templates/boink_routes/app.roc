@@ -2,7 +2,7 @@
 ## URL segment, `Page.boink` is the page of that URL, and `Layout.boink` wraps the pages below it.
 ## boink writes `Route.roc` (the type `Route` with `href` and `parse`) and the router template
 ## `Routes` from the tree; app.roc only hands `Routes` to `main`. `boink new my-app --routes`
-## writes such an app.
+## writes such an app (`--platform=blitz` for a desktop one, which starts at `./app --route=/about`).
 ##
 ## | File | URL | `Route` tag | In the page |
 ## |---|---|---|---|
@@ -20,12 +20,16 @@
 ## a route file is named by its path: `RoutesPostsLayout`, `RoutesPostsIdPage`.
 ## A module of your own named `Route` or `Routes` beside app.roc is refused: "the app has
 ## `routes/`, which makes the modules `Route` and `Routes`: rename `Route.roc`".
+## On Android the system Back goes one entry back, and `<boink:leave>` holds it as any navigation.
+## In a page or a layout, a debounced write names its path: `ctx.at(q).debounce!("q", 300, |_| text)`
+## (`ctx.debounce!` there is PLACE). Data that must outlive a page goes in a layout's `Query`
+## with `<boink:query bind:value={root.users} ... />` (topic boink_query).
 ## Build.roc gives the web build (topic boink_web_build). Deploy, and what a static host answers
 ## for each URL: the page roc-syntax://platform/boink/doc/recipes, "Deploy a site".
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-web-A5QqRbdRUpsgAToPbNgZLj9KcEFUX4qXotgghrmScewg.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-web-2eeGfu6Ti6pj8XHMrrxamuzth99SRvtvniwAmZPQZ2b1.tar.zst",
 }
 
 import core.App
@@ -46,7 +50,7 @@ init! = |flags, ctx| Routes.init!(flags, ctx)
 view : View(Model)
 view = Routes.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Routes.ops
 
 # The flags of a routed app are lines: the URL, the history index, then the root layout's

@@ -3,9 +3,9 @@
 ## `View`, but only the template compiler derives read and write sets: in L3 every hole reads
 ## all and every handler writes all (its scope) unless you add `Html.scope` and `.writes`.
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 import core.App
@@ -16,10 +16,12 @@ import core.Attr
 import core.Await
 import core.Ctx
 import core.Io
+import core.Lazy
 import core.Http
 import core.Lens
 import core.Lift
 import core.Motion
+import core.Query
 import core.Remote
 import core.TestHost
 
@@ -37,9 +39,9 @@ Model : {
 	shared : { theme : Str },
 	profile : { note : Str },
 	rows : List(Str),
-	win : Html.ListWindow,
 	user : Str,
 	bio : Remote(Str, LoadErr),
+	bios : Query(Str, LoadErr),
 	bar : Motion,
 	ticks : U64,
 	dark : Bool,
@@ -57,9 +59,9 @@ init! = |_args, _ctx| {
 	shared: { theme: "light" },
 	profile: { note: "" },
 	rows: (0.U64..<10_000).iter().map(|i| "row ${i.to_str()}").collect(),
-	win: Html.list_window(24, 400),
 	user: "ann",
 	bio: Idle,
+	bios: Query.empty(20),
 	bar: Motion.tween({ duration: 300 }),
 	ticks: 0,
 	dark: Bool.False,
@@ -77,8 +79,8 @@ open_todos = todos.filtered(|_, t| !t.done, |t| t.id.to_str())
 rows : Lens(Model, List(Str))
 rows = Lens.new(|m| m.rows, |m, f| { ..m, rows: f(m.rows) })
 
-win : Lens(Model, Html.ListWindow)
-win = Lens.new(|m| m.win, |m, f| { ..m, win: f(m.win) })
+bios : Lens(Model, Query(Str, LoadErr))
+bios = Lens.new(|m| m.bios, |m, f| { ..m, bios: f(m.bios) })
 
 sel : Lens(Model, Str)
 sel = Lens.new(|m| m.sel, |m, f| { ..m, sel: f(m.sel) })
@@ -207,9 +209,10 @@ page_view : [Home, Rows] -> View(Model)
 page_view = |p|
 	match p {
 		Home => text("home")
-		# `each_window` mounts only the visible rows; give the box a height and overflow.
-		# The window is model state (`Html.ListWindow`), not a host detail.
-		Rows => Html.each_window([attr("style", "height: 400px; overflow-y: auto")], rows, |r| r, win, el("p", [], [text_of(|r| r)]))
+		# `each_lazy` mounts only the rows in view. The app gives the scroll box (a height and
+		# `overflow-y: auto`); the host measures the rows and keeps the range, so no model field
+		# holds it. `Lazy.{ on_range: |r, m| ... }` gets the rows in view (`Lazy.Shown`).
+		Rows => el("div", [attr("style", "height: 400px; overflow-y: auto")], [Html.each_lazy(rows, |r| r, Lazy.{}, el("p", [], [text_of(|r| r)]))])
 	}
 
 # ---- shared state: a part `{ local, shared }` (`Html.Shared`) under a pair scope.
@@ -246,10 +249,13 @@ tasks_part =
 			# Runs while mounted; canceled when its `show` hides or its item goes.
 			show(|m| m.ticks < 3, Html.task("tick", tick!)),
 			# Restarted when the key changes; the old one sees `Err(Canceled)`.
-			scope("user", Html.effect(|m| m.user, greet!)),
-			# Keeps a `Remote` up to date: Loading, then Ready or Failed. A stale load never writes.
-			# The `Remote` error union must contain `Canceled`: `Remote(Str, [Oops])` is rejected.
-			Html.load(|m| m.user, bio, |u, io| Http.get("https://example.com/u").path(u).send!(io, Http.as_text)),
+			# A value that follows a key is an effect that writes a `Remote`: the old load is
+			# canceled, so it never writes.
+			scope("user", Html.effect(|m| m.user, load_bio!)),
+			# `View.query` keeps loaded values by key in a `Query` of the model, so a key seen before
+			# shows at once. It loads when the key is missing, failed or older than the max age (ms).
+			View.query(|m| m.user, bios, 60_000, |u, io| fetch_bio!(u, io)),
+			text_of(|m| m.bios.last(m.user) ?? "..."),
 			# The await task gets `Io({})`: `io.read!(|m| m.user)` is "a record with no fields". Pass
 			# what it needs through the key (its first argument). The parts read all
 			# in L3: wrap the `then` part in a `scope` to narrow it (templates do it for you).
@@ -264,9 +270,17 @@ tasks_part =
 		],
 	)
 
-greet! : Str, Io(Model) => Try({}, [Canceled])
-greet! = |u, io| {
-	io.print!("user ${u}")
+fetch_bio! : Str, Io(_) => Try(Str, LoadErr)
+fetch_bio! = |u, io| Http.get("https://example.com/u").path(u).send!(io, Http.as_text)
+
+load_bio! : Str, Io(Model) => Try({}, [Canceled])
+load_bio! = |u, io| {
+	io.write!(|m| { ..m, bio: Loading })
+	match fetch_bio!(u, io) {
+		Ok(s) => io.write!(|m| { ..m, bio: Ready(s) })
+		Err(Canceled) => return Err(Canceled)
+		Err(e) => io.write!(|m| { ..m, bio: Failed(e) })
+	}
 	Ok({})
 }
 

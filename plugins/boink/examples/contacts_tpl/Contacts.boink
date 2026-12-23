@@ -1,13 +1,12 @@
 <script lang="roc">
 import core.Ctx
-import html.Html
 
-# A contact list (docs/TEMPLATES_DESIGN.md 5.13, step LW7): 10,000 contacts in a windowed
+# A contact list (docs/TEMPLATES_DESIGN.md 5.13, step LW7): 10,000 contacts in a lazy
 # list, a search field that filters the list, a selection and a detail pane that edits the
 # selected contact. The macOS twin is examples/macos/contacts_tpl.
 Contact : { id : U64, name : Str, email : Str, note : Str }
 
-Model : { contacts : List(Contact), query : Str, sel : U64, win : Html.ListWindow }
+Model : { contacts : List(Contact), query : Str, sel : U64 }
 
 firsts : List(Str)
 firsts = ["Ada", "Alan", "Barbara", "Claude", "Donald", "Edsger", "Frances", "Grace", "John", "Margaret"]
@@ -40,19 +39,19 @@ renamed = |cs, id, name| cs.map(|c| if c.id == id { ..c, name } else c)
 init! : Str, Ctx(Model) => Model
 init! = |flags, _ctx| {
   n = U64.from_str(flags) ?? 10000
-  { contacts: (0.U64..<n).iter().map(contact).collect(), query: "", sel: 0, win: Html.list_window(24, 240) }
+  { contacts: (0.U64..<n).iter().map(contact).collect(), query: "", sel: 0 }
 }
 </script>
 
 <!-- The list box mounts the rows in view and an overscan of 4 (rows of 24 px in a 240 px
      box). The search writes `query`: the filter of the list reads it, so the keys and
-     spacer holes run again; a scroll writes only `win`. A click selects a row (`sel`, an
+     header holes run again; a scroll writes no model field. A click selects a row (`sel`, an
      outer field that the rows read). Tests: tests/e2e/contacts_tpl_test.roc. -->
 <main>
   <input id="search" placeholder="Search" bind:value={query} />
   <p id="status">{contacts.keep_if(|c| matches(query, c)).len()} of {contacts.len()} contacts</p>
   <div id="list" style="height: 240px; overflow-y: auto">
-    {#each contacts.keep_if(|c| matches(query, c)) as c (c.id) window={win}}
+    {#each contacts.keep_if(|c| matches(query, c)) as c (c.id) lazy}
       <div id="c{c.id}" class="row" class:selected={c.id == sel} style="height: 24px; box-sizing: border-box" onclick={|_| sel = c.id}>
         <span class="name">{c.name}</span>
         <input class="note" bind:value={c.note} />

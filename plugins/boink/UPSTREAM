@@ -3,32 +3,38 @@
 # Update this file each time you repin the plugin, so that the next repin can
 # diff commit to commit.
 
-repo     https://github.com/Karakatiza666/roc-boink   (checkout: ../roc-shpadoinkle)
-tag      0.0.4 (2026-12-15; was 0.0.3, cb4af0ad)
-compiler nightly-2026-11-30-67e986d (the repo's .roc-version at the tag; the platform's
+repo     https://github.com/Karakatiza666/roc-boink   (clone: .tmp/boink-src)
+tag      0.0.7 (2026-12-21, d65d5d0d; was 0.0.4, 3f3450b1)
+compiler nightly-2026-12-16-0107675 (the repo's .roc-version at the tag; the platform's
          `roc:` package line names it)
 
 # The bundles (release name, plugin corpus). Each is a release asset; urls.txt of the
 # release lists them, and every header here pins these URLs.
-url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/
-roc-boink-core          boink-core     roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst
-roc-boink-html          boink-html     roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst
-roc-boink-html-widgets  boink-widgets  roc-boink-html-widgets-95WGpK3ZXLLrNAMt9icdiC4hnprGoW8prsUzW7BH2otq.tar.zst
-roc-boink-web           boink-web      roc-boink-web-A5QqRbdRUpsgAToPbNgZLj9KcEFUX4qXotgghrmScewg.tar.zst
-roc-boink-blitz         boink          roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst
-roc-boink-macos         boink-macos    roc-boink-macos-HvigY7nKoLFy1KqT3wqpbsKjEHNrgu23bqA3XX9PXF7x.tar.zst
+url-base       https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/
+roc-boink-core          boink-core     roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst
+roc-boink-html          boink-html     roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst
+roc-boink-html-widgets  boink-widgets  roc-boink-html-widgets-Gyefm2CA5SBLcXzDzyZmufpb1NUJyaCHuG9tTrecU1EV.tar.zst
+roc-boink-web           boink-web      roc-boink-web-2eeGfu6Ti6pj8XHMrrxamuzth99SRvtvniwAmZPQZ2b1.tar.zst
+roc-boink-blitz         boink          roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst
+roc-boink-macos         boink-macos    roc-boink-macos-FqJ1RYoGidqXMqqxwrHZjaUuUTLrFdzxRyXSLwWSXzZW.tar.zst
                                        (in manifest-macos.json, not urls.txt; links on Apple
                                        silicon only, but `roc check` and `boink check` run on
                                        Linux, so the gate checks templates/boink_macos_anim)
-roc-boink-appkit        boink-appkit   roc-boink-appkit-DYmwUzvHK44cUEcpXhxRzEjyK5TRXbn9BTq2q5Hxif29.tar.zst
-roc-boink-dvui-platform boink-dvui    roc-boink-dvui-platform-EMAiDqXohJQNHFk6uLd4JSFuTf3E4TjheZ1g611KdgeZ.tar.zst
+roc-boink-appkit        boink-appkit   roc-boink-appkit-CeJoRKejpHJJjmr8HuTRjjSBLArqQJRXwHguxLqzycNg.tar.zst
+roc-boink-dvui-platform boink-dvui    roc-boink-dvui-platform-DR6hNKGi23u8gpLx5qqVVqQD5L2GP49CdH3tAai5WriP.tar.zst
                                        (frozen upstream; checks templates/boink_dvui_widgets)
-roc-boink-dvui          boink-dvui-widgets  roc-boink-dvui-2HRLs9ghDhDPpj2zQ1VAgEC5YzcCUnPFp7VuDk2Fbrz4.tar.zst
+roc-boink-dvui          boink-dvui-widgets  roc-boink-dvui-GPoeTVFmZuyFWW2H4x1mzrPGb4mzC8WM28XgLou9n8Cb.tar.zst
                                        (the name boink-dvui is the platform's)
-roc-boink-valid         boink-valid    roc-boink-valid-78qqMXj4fs31wTMzdGBdK3VZXC7w5ugxJMFYhjMFspaZ.tar.zst
+roc-boink-valid         boink-valid    roc-boink-valid-4QU2xCpCtJpRC5AvajmC8Gpj1586J6DArF15ek1tZJG9.tar.zst
                                        (new in 0.0.4: validation for core's Form; it
                                        depends on nothing, so it has no platform)
-roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst
+roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-2dzQuHNumUX257EpVyZkcW3MVm6MdsaAgibFHMiQCSQJ.tar.zst
+roc-boink-markdown      boink-markdown  roc-boink-markdown-791iNqybrSg7j7CS2HrzKN1b6QMTAx8p6VgAvcNiqFpZ.tar.zst
+                                       (new in 0.0.7: Md.parse; it depends on nothing)
+roc-boink-android       boink-android  roc-boink-android-HMPZvohY7JziSFuBvsa3RW59RxYddNMDuhrZYDmF3fqt.tar.zst
+                                       (new in 0.0.5; `boink check` and an archive build run on
+                                       Linux, an APK needs the NDK, the SDK and a JDK)
+roc-boink-mobile        boink-mobile   roc-boink-mobile-FUSzowvSBAf3v3z9z2b8QGcZqL77F1gDsLfuRLT2zcY1.tar.zst
 # Not corpora here: roc-boink-plugin (the plugin platform, reached by URL from Build.roc in
 # templates/boink_plugins; its only target is x64musl) and roc-boink-tool (boink as a Roc app).
 #
@@ -52,11 +58,11 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-dcZNoMLWL2GYVWeXM
 # .scm spec and its app with no `spec` import; its comments say the runners need a checkout.
 
 # boink, for scripts/gen-templates.sh: the release archive, unpacked by hand:
-#   mkdir -p .tmp/boink-rel/0.0.4 && cd .tmp/boink-rel/0.0.4
-#   gh release download 0.0.4 --repo Karakatiza666/roc-boink -p 'boink-0.0.4-x86_64-linux.tar.gz'
-#   mkdir boink && tar -xzf boink-0.0.4-x86_64-linux.tar.gz -C boink    # boink/bin/boink
-# `boink --version` prints 0.0.4. The release notes give the archive's sha256
-# (5386792842a37aa3b6d91732299b0224f861c603750830bba097eaebec63d1d6, checked).
+#   mkdir -p .tmp/boink-rel/0.0.7 && cd .tmp/boink-rel/0.0.7
+#   gh release download 0.0.7 --repo Karakatiza666/roc-boink -p 'boink-0.0.7-x86_64-linux.tar.gz'
+#   mkdir boink && tar -xzf boink-0.0.7-x86_64-linux.tar.gz -C boink    # boink/bin/boink
+# `boink --version` prints 0.0.7. The release notes give the archive's sha256
+# (80dc400dcff8495ea28db4ab3508a7518ad76bfa60dd56c5fc53aa6cfe536f5b, checked).
 
 # examples/: the only L3 programs (with topics/boink_l3.roc), kept to show the Html
 # API without a template. Upstream examples/blitz/{counter,switch_keys}.roc,
@@ -90,28 +96,66 @@ roc-boink-plugin-api    boink-plugin-api  roc-boink-plugin-api-dcZNoMLWL2GYVWeXM
 # stress_tpl are benchmarks, calculator_tpl has no template, dvui_tpl is frozen,
 # plugin_tpl and docs_md need packages no release holds.
 
-# Build output. Every <Name>.roc beside a <Name>.boink (templates/, examples/, verify/,
-# verify-web/) is written by boink and is not in git: each directory has a .gitignore,
-# committed, which lists the module and its .roc.map (the block that 0.0.2's `boink gen`
-# wrote; 0.0.3 writes no .gitignore and no module beside the sources). plugin.json
-# marks .boink `compiles`, so the host never serves the modules, CI never compiles this
-# plugin, and the BUILD-PROOF digest leaves them out. After a change to a template or a pin:
-#   plugins/boink/scripts/gen-templates.sh          (boink emit --out=. in each directory)
+# Build output. boink stages a complete copy of an app, with the module of each .boink (and
+# of each .steps, through its plugin), in .boink/<app>/ beside it. Nothing generated is beside
+# the sources, and .boink/ is not in git. plugin.json marks the languages `compiles` with
+# `stage: ".boink"`: the gate checks .boink/app/app.roc in place of app.roc, the host never
+# serves a module, CI never compiles this plugin, and the BUILD-PROOF digest leaves the stage
+# out. After a change to a template or a pin, from the roc-syntax-mcp root:
+#   .tmp/heavy-run plugins/boink/scripts/gen-templates.sh   (boink check in each directory)
 #   roc-syntax-mcp plugin validate plugins/boink --attest
 # and commit BUILD-PROOF. The boink must be the release's (above), because boink's output
 # follows core: modules from one boink do not check against another release's core.
 # templates/boink_frontend needs a boink with the gauge target: .tmp/boink-gauge, built
 # from the checkout at the tag by scripts/build-gauge-boink.sh (git archive of zig/boink,
 # the schemas and templates/new; adds gauge to zig/boink/build.zig and schema.zig; zig
-# build -Dversion=TAG). `scripts/gen-templates.sh --check` reports a module that differs
-# from what the current boink emits.
+# build -Dversion=TAG).
 #
 # The pinned nightly crashes plain `roc check`, `roc test` and `roc run` on these apps with
 # SIGTRAP (exit 133, no output); `--specialize=yes` passes (upstream docs/gpu/
 # roc-compiler-bugs.md, bugs 11 and 16, roc-lang/roc#13687). boink passes the flag itself.
 # plugin.json's `rocFlags` makes this host's gates and the roc_check tool pass it too, so
 # `plugin validate` runs with the plain nightly as ROC. On 0.0.2, with no cache,
-# topics/boink_l3.roc still dies without it (exit 133).
+# topics/boink_l3.roc still dies without it (exit 133). On 0.0.7 with 0107675 and no cache, 4 of 10
+# apps tried die the same way (boink_l3, verify/counter, boink_await, boink_android).
+
+# Repin 0.0.4 -> 0.0.7 (369 commits, the nightly 67e986d -> 0107675), checked with the release
+# boink and roc 0107675: boink check of every template directory (the gauge frontend with
+# .tmp/boink-gauge at 0.0.7), boink test of each topic with expects, roc test of
+# topics/boink_l3.roc, and `boink build` plus `--boink-ui --boink-check` on Blitz for boink_lists,
+# boink_query (with a local HTTP server), boink_tree, boink_storage, boink_testhost, boink_pointer,
+# boink_shared_state and boink_reactivity: the counts written there are the same as on 0.0.4.
+# What broke, and where the plugin now says it:
+# - BL0, BL2: a block handle is `Template.Block` (a U64), so the `ops` annotation of every app.roc
+#   changed (it was U32). docs/platforms.md.
+# - WN7: the windowed list is gone (`window=`, `Html.list_window`, `each_window`, `Mac.ListWindow`):
+#   Desk.boink, Anims.boink, topics/boink_l3.roc and upstream's Contacts.boink use `lazy`. `Ui.table`
+#   lost its `labels` argument and `Ui.table_state` is a value: Widgets.boink.
+# - F11: `Html.load` is gone: topics/boink_l3.roc uses `View.query` and an effect.
+# - Fixed, TRAP removed: R1 (`<boink:persist>` binds any type; boink_storage), R2 (FORM PATH checks
+#   `check_later!`; boink_forms), R3 (`--route=` under `--boink-ui`, run), R4 (`boink new --routes
+#   --platform=blitz`, run), F12 (`.credentials(Include)` on native hosts, not run here). `boink test`
+#   of boink_storage no longer dies in monotype with ~/.cache/roc.
+# - New topics, each probed (the errors they name were produced): boink_lists (lazy, scroll_to!, an
+#   each over `iter`, edit statements), boink_query, boink_tree (recursive snippets, `{@render e}`,
+#   Md.parse) in corpus boink; boink_android in the new corpus boink-android (`boink check` and an
+#   x64glibc archive ran; no APK, no device). New corpora boink-markdown and boink-mobile.
+# - Found here, not in upstream's docs, reported as TRAPs:
+#   - MsgPack: a record with an absent `Try(_, [Missing])` or `?:` field encodes a map header that
+#     counts it, so the bytes do not read back (0.0.4 too). boink_storage; the `expect` on `absent`
+#     in its app.roc fails when it is fixed.
+#   - `xs = xs.map(f)` and `drop_if` report only when the `{#each}` shows `xs` itself: over
+#     `xs.keep_if(...)` boink explain shows a full write and gives no reason. boink_lists.
+#   - A missing `is_eq` at `{@render e}` is roc's "missing method", not VIEW KEY as GUIDE says.
+# - boink_web_build: the site also has the default favicon and the locks add-on (run).
+# - Served with a neighbour since this repin, because the scope boink-android (named twice in the
+#   get_roc_syntax description) took the room: templates/boink_macos_anim in boink_macos,
+#   boink_specs in boink_testhost, boink_drag_drop in boink_pointer.
+# - boink_playwright pins basic-cli 0.33.0, as upstream's tests do. With it and 0107675 the
+#   roc-playwright 0.15.1 warning is gone, so scripts/gate-overrides.json lost its entry.
+# - The modules are no longer written beside the templates (`boink emit --out=.`), only staged by
+#   `boink check`; the notes on gen-templates.sh in the older entries below describe the old way.
+# - docs/recipes.md recopied from the tag.
 
 # Repin 0.0.3 -> 0.0.4 (135 commits, the same nightly), checked with the release boink and
 # roc 67e986d: boink check of every template directory (the gauge frontend with

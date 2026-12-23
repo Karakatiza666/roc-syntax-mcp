@@ -1,7 +1,7 @@
 ## `{#await}` in a desktop template: a pending part while a task runs, then the
 ## part for its result (`{:then v}`) or its error (`{:catch e}`), plus
 ## `<boink:effect>` and the writers of `ctx.at(...)`. Lookup.boink is the template; boink
-## compiles it into the vendored Lookup.roc.
+## compiles it into the module Lookup (.boink/app/Lookup.roc).
 ##
 ## | Rule | Detail |
 ## |---|---|
@@ -10,6 +10,8 @@
 ## | Retry | Read a counter in the task (or in `key=`) and increment it in `{:catch}` |
 ## | Cancel | A new key, a hidden `{#if}` branch or a removed `{#each}` item. A canceled task settles nothing, so a stale answer never shows |
 ## | Short form | `{#await t then v}...{/await}`: no pending part |
+## | No flash | `{#await t delay={150}}`: the pending part shows only when the task takes longer |
+## | Keep the value | `{#await}` loads again at each mount: a cache by key is topic boink_query |
 ##
 ## Limits, each a boink error: `AWAIT EACH` (writes, `bind:`, `select=` or
 ## `ctx` in the item of an `{#each}` over a part value); `AWAIT TARGET` (a target
@@ -21,9 +23,9 @@
 ## `Html.await` in a plain Roc view mounted with `{@render}`, which settles.
 
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 import core.App
@@ -44,5 +46,5 @@ view = Lookup.view
 
 # The op list with the template's read and write sets. `main` names it, so the platform
 # runs it in place of lowering `view`.
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Lookup.ops

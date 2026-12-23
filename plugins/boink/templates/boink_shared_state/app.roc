@@ -1,7 +1,7 @@
 ## State shared across components: the model's `shared` field, composables (Cart.roc),
 ## template components that bind it (CartBadge.boink), and the L3 parts `Html.Shared`,
 ## `Html.each_with` and `Lift.focus_shared` (Store.boink's script). Store.boink is the
-## template; boink compiles it and CartBadge.boink into the vendored Store.roc and CartBadge.roc.
+## template; boink compiles it and CartBadge.boink into the modules Store and CartBadge (in .boink/app/).
 ##
 ## | Want | In a template | In L3 |
 ## |---|---|---|
@@ -11,9 +11,9 @@
 ## | One scope that uses it | any element | `Lift.focus_shared(local_lens, view)` |
 ## | Logic declared once | A composable module: functions on the state, called with the path | The same module: functions on `Cart.In(q, r)` |
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
 }
 
 # What reruns. Measured with `boink build app.roc` and the headless harness
@@ -61,7 +61,7 @@ init! = |args, ctx| Store.init!(args, ctx)
 view : View(Model)
 view = Store.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Store.ops
 
 # `init!` is effectful, so an `expect` cannot call it: the first model as a value.

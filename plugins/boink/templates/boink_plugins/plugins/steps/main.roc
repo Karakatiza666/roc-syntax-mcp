@@ -3,5 +3,5 @@
 package
 	[Steps]
 	{
-		plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst",
+		plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-plugin-api-2dzQuHNumUX257EpVyZkcW3MVm6MdsaAgibFHMiQCSQJ.tar.zst",
 	}

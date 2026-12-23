@@ -1,6 +1,6 @@
 ## Pointer input (Boink 0.0.4): hover, a context menu and a long press, ink from `e.samples`,
 ## wheel and pinch zoom (`e.zoom`, `Input.Pointers`), Shift-click range select (`e.mods`),
-## pointer lock. Pointer.boink is the template; a drag with `|capture` is boink_drag_drop.
+## pointer lock. Pointer.boink is the template; a drag with `|capture` and dropped files are in Board.boink.
 ##
 ## | Need | Write |
 ## |---|---|
@@ -35,9 +35,9 @@
 ##   click #look, click #free       then: expect text #lock "free" (`ctx.unlock_pointer!()`)
 ## The harness has no Shift-click and no context click; the expects below cover those.
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 import core.App
@@ -58,7 +58,7 @@ view : View(Model)
 view = Pointer.view
 
 # The op list that boink generates; `main` names it, so the platform runs it.
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Pointer.ops
 
 # `boink test app.roc` runs these. TestHost sends the host's wire: whole numbers, points in

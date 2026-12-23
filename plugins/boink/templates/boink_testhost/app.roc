@@ -1,7 +1,7 @@
 app [Model, main] {
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 # Unit tests of a template app with core.TestHost, plus the desktop's headless harness,
@@ -31,7 +31,7 @@ init! = |args, ctx| Groceries.init!(args, ctx)
 view : View(Model)
 view = Groceries.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Groceries.ops
 
 empty : Model
@@ -139,7 +139,7 @@ expect {
 # - A failed step prints a `FAIL ...` line, the script goes on, and the exit status is 1. A
 #   script needs no window or display, so it is the desktop's CI test.
 # - The `.scm` spec runner for the desktop (`--boink-spec`) is NOT in this host. It is a
-#   test-only build of the host from the Boink repository (see boink_specs).
+#   test-only build of the host from the Boink repository (see Shopping.boink).
 #
 # To get a PNG of the real window instead (this opens a window, so it needs a display):
 #   ./app --boink-screenshot first.png --boink-screenshot-end last.png --boink-exit-after 3000

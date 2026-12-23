@@ -1,8 +1,8 @@
 ## A contact list: 10,000 rows in a windowed list, a filter, a selection and a detail pane
 app [Model, main] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
-	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
+	core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+	html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
 }
 
 import core.App
@@ -11,9 +11,9 @@ import core.Ctx
 import core.Template
 import Contacts
 
-# A contact list as a template (docs/TEMPLATES_DESIGN.md 5.13, step LW7): a windowed list
+# A contact list as a template (docs/TEMPLATES_DESIGN.md 5.13, a lazy list
 # of 10,000 contacts with a search filter, `{#each contacts.keep_if(|c| matches(query, c))
-# as c (c.id) window={win}}`, a selection and a detail pane. Run with
+# as c (c.id) lazy}`, a selection and a detail pane. Run with
 # tests/e2e/contacts_tpl_test.roc (scripts/l3-sets.sh, and the e2e-web suite).
 Model : Contacts.Model
 
@@ -25,5 +25,5 @@ init! = |flags, ctx| Contacts.init!(flags, ctx)
 view : View(Model)
 view = Contacts.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Contacts.ops

@@ -1,6 +1,6 @@
 ## The html-widgets package `ui` (roc-boink-html-widgets) from a .boink template on Blitz:
 ## select, menu, slider, tree, table, dialog and toasts. Widgets.boink is the template; boink
-## compiles it into the vendored Widgets.roc.
+## compiles it into the module Widgets (in .boink/app/).
 ##
 ## | Widget | State in the model (`init!`) | View (in the script) |
 ## |---|---|---|
@@ -17,11 +17,11 @@
 ## a `Lens`. The same views work on the web platform. Each names its parts `ID-...`, so the
 ## select's options are `#fruit-opt-<value>` and a toast is `#toasts-<n>`.
 app [Model, main] {
-  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-blitz-Fi8AzUT4ze6sjUYWPS2oJNzbqKYDfUGXTwbGjYGZWgni.tar.zst",
-  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-core-6K9CeJ11m8SMhoGGPrS7LT6AoXW8FjHWnUsF6frBafCf.tar.zst",
-  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-FvwTRcQpNQFdMLZHa8CioYKD4WXxzheJFJ1DGzcxoSBg.tar.zst",
+  pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-blitz-HvwiRVGmkNiF2qhWp2GfcvrnCf4ssiL4HWNe4A65fmV5.tar.zst",
+  core: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-core-HANZqx1L1K1ni4MJ7zGrCUty9kJnqCPEcZqb1Li5JR97.tar.zst",
+  html: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-EiVHtUFJEwpGyPN1ezJYqgmpHwK5FPVd5NfFvm7tUdu.tar.zst",
   # ui names the same core and html by their release URLs: pin all four from one release.
-  ui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-html-widgets-95WGpK3ZXLLrNAMt9icdiC4hnprGoW8prsUzW7BH2otq.tar.zst",
+  ui: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-html-widgets-Gyefm2CA5SBLcXzDzyZmufpb1NUJyaCHuG9tTrecU1EV.tar.zst",
 }
 
 import core.App
@@ -40,5 +40,5 @@ init! = |args, ctx| Widgets.init!(args, ctx)
 view : View(Model)
 view = Widgets.view
 
-ops : (U32 -> Ctx(Model)), (U32, View(Model) => {}) -> Template(Model)
+ops : (Template.Block -> Ctx(Model)), (Template.Block, View(Model) => {}) -> Template(Model)
 ops = Widgets.ops

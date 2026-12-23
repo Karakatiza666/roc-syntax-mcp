@@ -9,12 +9,14 @@
 ## | `Web.site("dist").urls(Hash)` | `index.html` and `404.html` only, no rewrite rule | `#/posts/3` | a file server with no rewrites |
 ## | `Web.single("app.html")` | one file: the wasm (base64), runtime, add-ons, CSS, a CSP | `/posts/3`, `#/...` from disk | an attachment, an offline demo |
 ##
-## The site of this app (`Web.site("dist")`), as boink 0.0.4 built it:
+## The site of this app (`Web.site("dist")`), as boink 0.0.7 built it:
 ##   dist/index.html, 404.html          the shell (your www/index.html, or boink's own)
 ##   dist/about.html, about/index.html  one pair for each static route (also docs, login, posts,
 ##                                      posts/new); none for a route with a parameter
 ##   dist/_boink/boot.js                the boot (the one name that is not hashed)
-##   dist/_boink/{runtime,app,router,pointer,stream}.<hash>.{js,wasm}
+##   dist/_boink/{runtime,app,router,pointer,stream,locks}.<hash>.{js,wasm}
+##   dist/favicon.svg, favicon.ico      the Boink logo, only when the app has no icon: your own is
+##                                      www/favicon.svg, www/favicon.ico or a `<link rel="icon">`
 ##   dist/_redirects, _headers, staticwebapp.config.json, .htaccess, .nojekyll
 ##   .boink/app/hosts/{vercel.json,firebase.json,nginx.conf,Caddyfile}   (to merge into yours)
 ## and its summary:
@@ -36,8 +38,8 @@
 ## history fallback, and builds again on a change. `boink site --wasm=app.wasm app.roc` writes the
 ## site of a wasm built already. `boink build --output=x.wasm` writes only the wasm.
 app [build] {
-	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-52uEzr56B5HVBeYoH7ZnirJPadPpqta1GnVm3G2q5wJC.tar.zst",
-	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.4/roc-boink-plugin-api-dcZNoMLWL2GYVWeXMvy6rBcLTCtSs394xKaY5poJ79L.tar.zst",
+	pf: platform "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-plugin-CbZskMf1GRkWTmoDAyLU8hNncVkT1Ugj5dfUwqpZZ42p.tar.zst",
+	plugin: "https://github.com/Karakatiza666/roc-boink/releases/download/0.0.7/roc-boink-plugin-api-2dzQuHNumUX257EpVyZkcW3MVm6MdsaAgibFHMiQCSQJ.tar.zst",
 }
 
 import plugin.Build

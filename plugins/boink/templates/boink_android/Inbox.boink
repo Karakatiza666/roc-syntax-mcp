@@ -1,0 +1,76 @@
+<script lang="roc">
+import core.Ctx
+import core.Io
+import core.Http
+import core.Stored
+import core.Codec
+
+Mail : { id : U64, title : Str, read : Bool }
+
+Model : { mails : List(Mail), draft : Str, next_id : U64, filter : Str, page : U64, menu : Bool }
+
+shows : Str, Mail -> Bool
+shows = |filter, m| filter == "All" or !m.read
+
+add : Model -> Model
+add = |m| { ..m, mails: [{ id: m.next_id, title: m.draft, read: Bool.False }].concat(m.mails), draft: "", next_id: m.next_id + 1 }
+
+tip! : U64, Io({}) => Try(Str, Http.Error)
+tip! = |page, io| Http.get("https://example.com/tip").query("page", page.to_str()).send!(io, Http.as_text)
+
+filter_key : Stored(Str)
+filter_key = Stored.local("filter", Codec.text)
+
+# `mobile.MobileAnim` is the animation engine of this target. It is in scope with no import. A
+# spring has no `duration`; `fade` takes a curve only. `.stagger(60)` starts each mark 60 ms
+# after the one before it.
+drop_in : {} -> MobileAnim
+drop_in = |{}| MobileAnim.fly({ y: -24, timing: Spring({ stiffness: 300, damping: 20 }) }).stagger(60)
+
+# A loop is `play:`. `.forever()` on `in:` or `out:` does not play.
+pulse : {} -> MobileAnim
+pulse = |{}| MobileAnim.between({ duration: 800, closed: {}, open: { opacity: 0.4 } }).forever().alternate()
+
+# A `pose` is the state an element is drawn in: the host plays from the drawn state to it.
+menu_at : Bool -> MobileAnim.Pose
+menu_at = |open| if open { timing: Spring({}) } else { dy: 120, opacity: 0, timing: Spring({}) }
+</script>
+
+<script module lang="roc">
+init! : Str, Ctx(Model) => Model
+init! = |_args, _ctx| { mails: [], draft: "", next_id: 0, filter: "All", page: 1, menu: Bool.False }
+</script>
+
+<!-- A typed attribute takes a `Mobile` tag in braces: `padding={All(16)}`, `width={Fill}`. -->
+<column spacing={8} padding={All(16)} width={Fill}>
+  <boink:persist stored={filter_key} bind:value={filter} onproblem={|_| filter = "All"} />
+  <form spacing={8} onsubmit={|_| model = add(model)}>
+    <text-field bind:value={draft} placeholder="A new mail" width={Fill} />
+    <button submit variant={Filled}>Add</button>
+  </form>
+  <picker choices={["All", "Unread"]} bind:value={filter} />
+  <!-- `lazy` goes on the each that is the only child of a `<list>`. A `<list>` does not animate the
+       moves of its rows: `animate:flip` goes in a `<column>`, `<row>` or `<form>`. -->
+  <list id="mails" width={Fill} height={Fill}>
+    {#each mails.keep_if(|m| shows(filter, m)) as mail (mail.id) lazy}
+      <row spacing={8} align={Center} in:drop_in out:fade={{ duration: 200 }}>
+        <checkbox title={mail.title} bind:checked={mail.read} width={Fill} />
+        <button variant={Text} onclick={|_| drop(mail)}>Delete</button>
+      </row>
+    {/each}
+  </list>
+  <!-- `delay` keeps a quick answer from flashing the spinner: the pending part shows only after
+       150 ms. `<progress value={sent} max={total} />` is a bar. -->
+  {#await |io| tip!(page, io) delay={150}}
+    <progress indeterminate aria-label="Loading" />
+  {:then tip}
+    <text>{tip}</text>
+  {:catch err}
+    <text play:pulse>{Http.message(err)}</text>
+  {/await}
+  <row spacing={8}>
+    <button variant={Text} onclick={|_| page = page + 1}>Next tip</button>
+    <button variant={Text} onclick={|_| menu = !menu}>Menu</button>
+  </row>
+  <text pose={menu_at(menu)}>{mails.count_if(|m| !m.read)} unread</text>
+</column>

@@ -6,7 +6,7 @@
 ##
 ## The test is NOT a Boink app. It is a basic-cli program that drives Chromium through the
 ## Playwright driver, while the Boink app runs in the page. So the header pins the basic-cli
-## fork and roc-playwright, and never core, html or a Boink platform: those belong to the
+## release that roc-playwright runs on, and roc-playwright, and never core, html or a Boink platform: those belong to the
 ## app under test, which is built and served on its own. These two URLs are the ones that
 ## Boink's own suite pins (tests/e2e/*_test.roc), on the same Roc nightly as Boink.
 ##
@@ -15,7 +15,7 @@
 ##        mkdir -p site
 ##        boink build --roc=roc --opt=speed --target=wasm32 --wasm-stack-size=1048576 \
 ##          --output=site/app.wasm app.roc
-##      (roc 67e986d refuses --wasm-memory=0: "a multiple of 65536". Without the flag roc
+##      (roc refuses --wasm-memory=0: "a multiple of 65536". Without the flag roc
 ##      sizes the memory from the data segments and the stack.)
 ##      (or `boink check`, then the same flags to `roc build .boink/app/app.roc`).
 ##   2. Put next to it the bundle's runtime.js (www/runtime.js inside the roc-boink-web
@@ -30,8 +30,6 @@
 ##      install chromium`). roc-playwright spawns `playwright run-driver`, and it bundles
 ##      no browser.
 ##   5. roc build --output=counter_test app.roc && ./counter_test
-##      roc build exits 2 because roc-playwright 0.15.1 itself has one warning, "private
-##      type in exposed field" in Playwright.roc, but it writes the binary all the same.
 ##
 ## Screenshots: roc-playwright 0.15.1 has no screenshot call (nothing named screenshot in
 ## Playwright.roc). Take a PNG of the served page with the Node CLI instead:
@@ -40,9 +38,9 @@
 ## It loads the page fresh, so it cannot click first. For a PNG after clicks and typing, use
 ## the desktop harness's `screenshot PATH` step (boink_testhost) on a desktop build.
 app [main!] {
-	pf: platform "https://github.com/niclas-ahden/basic-cli/releases/download/0.32.0/3MnQnCrtfe6XS5qx58MnAGU6iWk8i1N24MYfoejcWeax.tar.zst",
+	pf: platform "https://github.com/niclas-ahden/basic-cli/releases/download/0.33.0/Fq5bDZLSFweKhmVmrg3pQQykCJmvqZsmijkN9fLwARv2.tar.zst",
 	playwright: "https://github.com/niclas-ahden/roc-playwright/releases/download/0.15.1/3tP6sNB4zffazkHJkdzQTxcme4m7x2Fk6fzL7zFKj4C6.tar.zst",
-	roc: "nightly-2026-11-30-67e986d",
+	roc: "nightly-2026-12-16-0107675",
 }
 
 import pf.Cmd

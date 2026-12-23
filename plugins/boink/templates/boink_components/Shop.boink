@@ -22,16 +22,18 @@ init! = |_args, _ctx| {
 <main>
   <!-- A snippet is expanded where it is rendered. A path argument (title) is an alias: -->
   <!-- `text = e` writes title. Any other argument is a constant. The body sees only its -->
-  <!-- parameters and the model fields, not an {#each} item of the render site. -->
-  {#snippet field(label, text)}
+  <!-- parameters and the model fields, not an {#each} item of the render site. A parameter -->
+  <!-- can have a type: each argument is then checked at its {@render}, at no cost in the -->
+  <!-- build. A snippet that renders itself needs the types: topic boink_tree. -->
+  {#snippet field(label : Str, text : Str)}
     <label>{label} <input value={text} oninput={|e| text = e} /></label>
   {/snippet}
   {@render field("Title", title)}
   {@render field("Note", note)}
   <!-- Every field of Binds needs a bind:, and each is a path (a model field or an item's, -->
   <!-- with fields after it); every prop of Props needs a value. A missing one, a bind: of -->
-  <!-- a prop or a value for a bind is COMPONENT PROP. A bind of the wrong type is roc's -->
-  <!-- type error at this tag. -->
+  <!-- a prop or a value for a bind is COMPONENT PROP. A bind or a prop of the wrong type is -->
+  <!-- roc's type error at the value (`label={budget.value}`: "Convert it to a Str"). -->
   <Stepper bind:value={budget.value} bind:step={budget.step} label={title} unit="EUR" />
   <ul>
     {#each items as item (item.id)}
